@@ -9,6 +9,7 @@ public class PlayerCam : MonoBehaviour
     public float sensY;
 
     public Transform orientation;
+    public Transform cameraPos;
 
     private float xRot;
     private float yRot;
@@ -33,5 +34,6 @@ public class PlayerCam : MonoBehaviour
         
         transform.localRotation = Quaternion.Euler(xRot, yRot, 0);
         orientation.localRotation = Quaternion.Euler(0, yRot, 0);
+        transform.position = cameraPos.position;    
     }
 }
