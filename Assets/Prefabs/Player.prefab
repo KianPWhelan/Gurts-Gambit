@@ -174,7 +174,7 @@ Transform:
   m_GameObject: {fileID: 3082889353960280296}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -31.9, y: 0.4, z: -50.43}
+  m_LocalPosition: {x: -2.32, y: 0.4, z: 8.39}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -232,7 +232,6 @@ MonoBehaviour:
   jumpCooldown: 0.25
   airMultiplier: 0.4
   JumpCount: 1
-  DoubleJumpForce: 0
   crouchSpeed: 5
   crouchYScale: 0.5
   slideDecaySpeed: 0.1
@@ -261,6 +260,7 @@ MonoBehaviour:
   unlockedDash: 1
   unlockedWallRun: 1
   unlockedDive: 1
+  movementEnabled: 0
 --- !u!114 &5120281934558160693
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -313,6 +313,7 @@ MonoBehaviour:
   maxWallRunTime: 1.5
   wallRunCooldown: 0.2
   fallOffWRCooldown: 3
+  isGravOn: 0
   wallCheckDistance: 0.7
   minJumpHeight: 1
   wallJumpSideForce: 20
@@ -407,7 +408,7 @@ Transform:
   m_GameObject: {fileID: 7815135520732218793}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.444, z: 0}
+  m_LocalPosition: {x: 0, y: 1.36, z: 0.17}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

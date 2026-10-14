@@ -1,0 +1,121 @@
+
+using System.Collections;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using UnityEngine;
+using Unity.Cinemachine;
+using Unity.VisualScripting;
+
+
+public class LevelComplete : MonoBehaviour
+{
+    //private Collider other;
+    public CinemachineCamera camera;
+
+    public Transform firstPersonPosition;
+
+    public GameObject Card;
+
+    public Transform spawnpoint;
+
+    private void OnTriggerEnter(Collider other)
+    {
+        PlayerMovement player = other.GetComponent<PlayerMovement>();
+
+        ;
+        //Stop player movement basically so he dont slide into frame
+
+
+        ThirdPersonCam camScript = camera.GetComponent<ThirdPersonCam>();
+
+        CinemachineOrbitalFollow orbitalFollow = camera.GetComponent<CinemachineOrbitalFollow>();
+
+        CinemachineDecollider decollider = camera.GetComponent<CinemachineDecollider>();
+
+        CinemachineRotationComposer rotationComposer = camera.GetComponent<CinemachineRotationComposer>();
+
+        CinemachineInputAxisController axisController = camera.GetComponent<CinemachineInputAxisController>();
+
+        if (player == null)
+        {
+            player = other.GetComponentInParent<PlayerMovement>();
+
+        }
+
+        axisController.enabled = false;
+        rotationComposer.enabled = false;
+        decollider.enabled = false;
+        orbitalFollow.enabled = false;
+        camScript.enabled = false;
+
+        player.movementEnabled = false;
+
+        StartCoroutine(MoveCamera());
+
+        Cursor.visible = true;
+
+        Cursor.lockState = CursorLockMode.None;
+        
+        
+    }
+
+    IEnumerator MoveCamera()
+    {
+        float time = 1.2f;
+        Vector3 cameraPosition = camera.transform.position;
+
+        Quaternion startRotation = camera.transform.rotation;
+        Quaternion cameraRotation = Quaternion.Euler(-15f, 0f, 0f);
+
+        float elapsedTime = 0f;
+        while (time > elapsedTime)
+        {
+            elapsedTime += Time.deltaTime;
+            float percentageComplete = elapsedTime / time;
+
+            float easedPercentage = Mathf.SmoothStep(0f, 1f, percentageComplete);
+
+            camera.transform.position = Vector3.Lerp(cameraPosition, firstPersonPosition.position, easedPercentage);
+            camera.transform.rotation = Quaternion.Slerp(startRotation, cameraRotation, easedPercentage);
+            yield return null;
+        }
+
+        camera.transform.position = firstPersonPosition.position;
+        // 1. Calculate the spawn position 3 units in front of the spawn point
+        Vector3 spawnPos = spawnpoint.TransformPoint(new Vector3(0, 1f, 5f));
+
+        // 2. Calculate the desired rotation (facing back at the player/spawnpoint)
+        Quaternion spawnRot = spawnpoint.rotation * Quaternion.Euler(0f, 180f, 0f);
+
+        // 3. FIX: Pass the corrected 'spawnRot' directly into Instantiate
+        GameObject card = Instantiate(Card, spawnPos, spawnRot);
+
+
+        List<Transform> children = new List<Transform>();
+        foreach (Transform child in card.transform)
+        {
+            children.Add(child);
+            BoxCollider boxCollider = child.GetComponent<BoxCollider>();
+            if (boxCollider == null)
+            {
+                boxCollider = child.GetComponentInParent<BoxCollider>();
+            }
+
+            boxCollider.enabled = false;
+        }
+
+        yield return new WaitForSeconds(4.78f/1.5f);
+
+        foreach (Transform child in children)
+        {
+            BoxCollider boxCollider = child.GetComponent<BoxCollider>();
+            if (boxCollider == null)
+            {
+                boxCollider = child.GetComponentInParent<BoxCollider>();
+            }
+            boxCollider.enabled = true;
+        }
+
+        yield return null;
+    }
+}

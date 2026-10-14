@@ -1,10 +1,6 @@
 using UnityEngine;
 using System.Collections;
-using System.Diagnostics;
-using Unity.Cinemachine;
-using Unity.Mathematics.Geometry;
-using UnityEngine.InputSystem.Controls;
-using Debug = UnityEngine.Debug;
+
 
 public class PlayerMovement : MonoBehaviour
 {
@@ -24,8 +20,9 @@ public class PlayerMovement : MonoBehaviour
     //Just 
     public int JumpCount = 1;
     private int JumpsLeft;
-    public float DoubleJumpForce;
-    private float jmpFrcHolder;
+    private bool hasJumped;
+    
+    
     [Header("Crouching")] 
     public float crouchSpeed;
     public float crouchYScale;
@@ -90,7 +87,7 @@ public class PlayerMovement : MonoBehaviour
     public bool wallRunning;
     public bool diving;
     private bool sliding;
-
+    public bool crouching;
     private bool alreadyDived = false;
     
     //Unlocked Abilities as Booleans
@@ -107,8 +104,13 @@ public class PlayerMovement : MonoBehaviour
     private Vector3 crouchScale;
     private Vector3 startScale;
 
+
+    public bool movementEnabled = true;
+    
+    
     void Start()
     {
+        movementEnabled = true;
         rb = GetComponent<Rigidbody>();
         rb.freezeRotation = true;
 
@@ -117,73 +119,78 @@ public class PlayerMovement : MonoBehaviour
         startYscale = transform.localScale.y;
         crouchScale = new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
         startScale = new Vector3(transform.localScale.x, startYscale, transform.localScale.z);
-
-        jmpFrcHolder = jumpForce;
+        
     }
 
     private void Update()
     {
-        //Checking if grounded
-        grounded = Physics.Raycast(groundCheck.position, Vector3.down, playerHeight* 0.5f + 0.3f, whatIsGround);
         
-        Inputs();
-        
-        //Double jump count (if we have them)
-        if (grounded || wallRunning)
-        {
-            JumpsLeft = JumpCount;
-        }
-        //Change movespeed when wr
-        if (wallRunning)
-        {
-            moveSpeed = wallRunSpeed;
-        }
-        
-        
-        //(Lerp crouch for smoothness)
-        if (Input.GetKey(crouchKey) && unlockedCrouch)
-        {
-            transform.localScale = Vector3.Lerp(transform.localScale, crouchScale, 10f * Time.deltaTime);
-            if (transform.localScale.y < crouchYScale + 0.1f)
-            {
-                transform.localScale =
-                    new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
-            }
-        }
-        
-        SpeedControl();
-        StateHandler();
+            //Checking if grounded
+            grounded = Physics.Raycast(groundCheck.position, Vector3.down, playerHeight * 0.5f + 0.3f, whatIsGround);
 
-        //Drag
-        if (grounded || wallRunning)
-            rb.linearDamping = groundDrag;
-        else 
-            rb.linearDamping = 1;
+            Inputs();
 
-        if (Input.GetKeyDown(DiveKey))
-        { 
-            if (!diving && !alreadyDived) 
+            //Double jump count (if we have them)
+            if (grounded || wallRunning)
             {
-                TryDive();
-            }
-        }
-
-        //Detect if dash
-        if (Input.GetKeyDown(sprintKey))
-        {
-            if (Time.time - lastShiftPress <= doubleTapWindow && unlockedDash)
-            {
-                state = MovementState.dashing;
-                TryDash();
-            }
-            //Guarantee either order works.
-            else if (((Input.GetKey(crouchKey) && Input.GetKey(sprintKey)) || (Input.GetKey(sprintKey) && Input.GetKey(crouchKey))) && unlockedSlide)
-            {
-                TrySlide();
+                JumpsLeft = JumpCount;
             }
 
-            lastShiftPress = Time.time;
-        }
+            //Change movespeed when wr
+            if (wallRunning)
+            {
+                moveSpeed = wallRunSpeed;
+            }
+
+
+            //(Lerp crouch for smoothness)
+            if (Input.GetKey(crouchKey) && unlockedCrouch)
+            {
+                transform.localScale = Vector3.Lerp(transform.localScale, crouchScale, 10f * Time.deltaTime);
+                if (transform.localScale.y < crouchYScale + 0.1f)
+                {
+                    transform.localScale =
+                        new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
+                }
+            }
+
+            SpeedControl();
+            StateHandler();
+
+            //Drag
+            if (grounded || wallRunning)
+            {
+                rb.linearDamping = groundDrag;
+                alreadyDived = false;
+            }
+            else
+                rb.linearDamping = 1;
+
+            if (Input.GetKeyDown(DiveKey))
+            {
+                if (!diving && !alreadyDived)
+                {
+                    TryDive();
+                }
+            }
+
+            //Detect if dash
+            if (Input.GetKeyDown(sprintKey))
+            {
+                if (Time.time - lastShiftPress <= doubleTapWindow && unlockedDash)
+                {
+                    state = MovementState.dashing;
+                    TryDash();
+                }
+                //Guarantee either order works.
+                else if (((Input.GetKey(crouchKey) && Input.GetKey(sprintKey)) ||
+                          (Input.GetKey(sprintKey) && Input.GetKey(crouchKey))) && unlockedSlide)
+                {
+                    TrySlide();
+                }
+
+                lastShiftPress = Time.time;
+            }
         
     }
 
@@ -191,71 +198,75 @@ public class PlayerMovement : MonoBehaviour
     {
         Movement();
     }
+
     private void Inputs()
     {
-       horizontal = Input.GetAxisRaw("Horizontal");
+        if (movementEnabled == false)
+        {
+            return;
+        }
+        
+        horizontal = Input.GetAxisRaw("Horizontal");
         vertical = Input.GetAxisRaw("Vertical");
-        
-        if (Input.GetKeyDown(jumpKey)  &&  (grounded || JumpsLeft > 1) && readyToJump && unlockedJump )
-        {
-            if (!grounded)
-            {
-                jumpForce = DoubleJumpForce;
-            }
-            
-            if (JumpsLeft <= 1)
-            {
-                readyToJump = false;
-            }
 
-            JumpsLeft--;
-            
-            Jump();
-
-            jumpForce = jmpFrcHolder;
-            
-            Invoke(nameof(ResetJump),  jumpCooldown);
-        }
-
-        //Crouch
-        if (Input.GetKeyDown(crouchKey) && unlockedCrouch)
+        if (Input.GetKeyDown(jumpKey) && (grounded || JumpsLeft > 1) && readyToJump && unlockedJump)
         {
-            rb.AddForce(Vector3.down,  ForceMode.Impulse);
-            //Make SURE that every frame its crouch speed
-            if (Input.GetKey(crouchKey))
-            { 
-                moveSpeed = crouchSpeed;
-            }
-            
-        }
-        
-        //Stop Crouch
-        if (!Input.GetKey(crouchKey))
-        {
-            if (transform.localScale.y < startYscale)
-            {
-                if (CanUncrouch())
+                if (JumpsLeft <= 1)
                 {
-                    
-                    transform.localScale = Vector3.Lerp(transform.localScale, startScale, 10f*Time.deltaTime);
-                    if (transform.localScale.y > startYscale - 0.1f)
+                    JumpsLeft = -1;
+                    readyToJump = false;
+                }
+
+                JumpsLeft--;
+
+                Jump();
+
+                hasJumped = true;
+
+                Invoke(nameof(ResetJump), jumpCooldown);
+        }
+
+            //Crouch
+            if (Input.GetKeyDown(crouchKey) && unlockedCrouch)
+            {
+                rb.AddForce(Vector3.down, ForceMode.Impulse);
+                //Make SURE that every frame its crouch speed
+                if (Input.GetKey(crouchKey))
+                {
+                    crouching = true;
+                    moveSpeed = crouchSpeed;
+                }
+
+            }
+
+            //Stop Crouch
+            if (!Input.GetKey(crouchKey))
+            {
+                if (transform.localScale.y < startYscale)
+                {
+                    if (CanUncrouch())
                     {
-                        transform.localScale = new Vector3(transform.localScale.x, startYscale, transform.localScale.z);
+                        crouching = false;
+                        transform.localScale = Vector3.Lerp(transform.localScale, startScale, 10f * Time.deltaTime);
+                        if (transform.localScale.y > startYscale - 0.1f)
+                        {
+                            transform.localScale =
+                                new Vector3(transform.localScale.x, startYscale, transform.localScale.z);
+                        }
+
+                    }
+                    else
+                    {
+                        transform.localScale =
+                            new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
+
                     }
 
                 }
-                else
-                {
-                    transform.localScale = new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
-                    
-                }
-
             }
-            
-        }
-            
+        
     }
-    
+
 
     private void StateHandler()
     {
@@ -314,6 +325,11 @@ public class PlayerMovement : MonoBehaviour
 
     private void Movement()
     {
+
+        if (movementEnabled == false)
+        {
+            return;
+        }
         moveDirection = orientation.forward * vertical + orientation.right * horizontal;
 
 
@@ -378,7 +394,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void Jump()
     {
-        if (!unlockedJump)
+        if (!unlockedJump || !movementEnabled)
         {
             return;
         }
@@ -426,13 +442,16 @@ public class PlayerMovement : MonoBehaviour
 
     private void TryDive()
     {
-        if (!unlockedDive) return;
-        if (alreadyDived || diving || sliding || state == MovementState.diving) return;
+        if (!unlockedDive || !movementEnabled) return;
+        if (alreadyDived || diving || sliding || state == MovementState.diving || wallRunning) return;
         StartCoroutine(Dive());
     }
 
     public IEnumerator Dive()
     {
+
+        hasJumped = false;
+        
         float timeElapsed = 0f;
         
         diving = true;
@@ -444,10 +463,16 @@ public class PlayerMovement : MonoBehaviour
         if(diveDir == Vector3.zero) diveDir = orientation.forward;
         diveDir = diveDir.normalized;
         
+        
         //Initial boost
         rb.AddForce(0f, 15f, 0f, ForceMode.Impulse);
         while (diving)
         {
+
+            if (Input.GetKeyDown(jumpKey)  && hasJumped)
+            {
+                break;
+            }
             
             Vector3 steerDir = (orientation.forward * vertical + orientation.right * horizontal).normalized;
 
@@ -463,14 +488,25 @@ public class PlayerMovement : MonoBehaviour
             
             timeElapsed += Time.deltaTime;
         }
+        
+        
+        
         diving = false;
         alreadyDived = false;
+        
+        if (!grounded && readyToJump && hasJumped)
+        {
+            diving = false;
+            alreadyDived = true;
+            yield return new WaitForSeconds(2f);
+        }
+        
         yield return new WaitForSeconds(2f);
     }
 
     private void TryDash()
     {
-        if (!unlockedDash) return;
+        if (!unlockedDash || !movementEnabled) return;
         if (!canDash || dashing || sliding || diving || state == MovementState.crouching) return;
         StartCoroutine(Dash());
     }
@@ -500,7 +536,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void TrySlide()
     {
-        if (!unlockedSlide) return;
+        if (!unlockedSlide || !movementEnabled) return;
         if (!grounded || sliding || dashing) return;
         StartCoroutine(Slide());
     }

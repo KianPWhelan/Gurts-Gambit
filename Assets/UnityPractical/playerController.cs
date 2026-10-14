@@ -61,7 +61,7 @@ public class PlayerController : MonoBehaviour
 
 		//rb.velocity = dir * currentSpeed;
 		//NEW
-		rb.velocity = new Vector2((dir * currentSpeed).x, rb.velocity.y);
+		rb.linearVelocity = new Vector2((dir * currentSpeed).x, rb.linearVelocity.y);
 
 		if (horizontal < 0)
 		{
@@ -73,7 +73,7 @@ public class PlayerController : MonoBehaviour
 		}
 		//NEW
 		//jumping 1
-		if (vertical > 0 && Mathf.Approximately(rb.velocity.y, 0))
+		if (vertical > 0 && Mathf.Approximately(rb.linearVelocity.y, 0))
 		{
 			rb.AddRelativeForce(new Vector2(0, JUMP_FORCE), ForceMode2D.Impulse);
 		}

@@ -111,7 +111,7 @@ public class WallRunning : MonoBehaviour
         bool wallDetected = (wallLeft || wallRight) && AboveGround();
 
         // --- Start wall run ---
-        if (wallDetected && !move.wallRunning && canWallRun && move.unlockedWallRun )
+        if (wallDetected && !move.wallRunning && canWallRun && move.unlockedWallRun && !move.crouching)
         {
             StartWallRun();
         }

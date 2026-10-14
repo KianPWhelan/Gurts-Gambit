@@ -1,0 +1,554 @@
+﻿// using UnityEngine;
+// using System.Collections;
+//
+//
+// public class PlayerMovement : MonoBehaviour
+// {
+//     [Header("Movement")]
+//     public float moveSpeed;
+//     public float walkSpeed;
+//     public float groundDrag;
+//     public float sprintSpeed;
+//     public float wallRunSpeed;
+//     public float diveSpeed;
+//     
+//     [Header("Jumping")]
+//     public float jumpForce;
+//     public float jumpCooldown;
+//     public float airMultiplier;
+//     bool readyToJump;
+//     //Just 
+//     public int JumpCount = 1;
+//     private int JumpsLeft;
+//     private bool hasJumped;
+//     
+//     
+//     [Header("Crouching")] 
+//     public float crouchSpeed;
+//     public float crouchYScale;
+//     public float slideDecaySpeed;
+//     private float startYscale;
+//     
+//
+//     [Header("Slope Handling")] 
+//     public float maxSlopeAngle;
+//     private RaycastHit slopeHit;
+//     private bool exitingSlope;
+//     
+//     [Header("Dashing")]
+//     public float dashSpeed;
+//     public float dashDuration;
+//     public float dashCooldown;
+//
+//     private float doubleTapWindow = 0.3f;
+//     private float lastShiftPress = -10f;
+//     private bool canDash = true;
+//     private bool dashing = false;
+//     
+//
+//     [Header("Keybinds")]
+//     public KeyCode jumpKey =  KeyCode.Space;
+//     public KeyCode sprintKey = KeyCode.LeftShift;
+//     public KeyCode crouchKey = KeyCode.LeftControl;
+//     public KeyCode DiveKey = KeyCode.E;
+//
+//
+//     [Header("Ground Check")]
+//     public float playerHeight;
+//     public LayerMask whatIsGround;
+//     public Transform groundCheck;
+//     public bool grounded;
+//     
+//     
+//     public Transform orientation;
+//     
+//     
+//     
+//     float horizontal;
+//     float vertical;
+//
+//     private Vector3 moveDirection;
+//
+//     private Rigidbody rb;
+//
+//     public MovementState state;
+//     public enum MovementState
+//     {
+//         walking,
+//         sprinting,
+//         wallRunning,
+//         crouching,
+//         sliding, //TODO
+//         diving,
+//         dashing,
+//         air
+//     }
+//
+//     public bool wallRunning;
+//     public bool diving;
+//     private bool sliding;
+//
+//     private bool alreadyDived = false;
+//     
+//     //Unlocked Abilities as Booleans
+//     //Temp true. All False on game start
+//         
+//     public bool unlockedJump = true;
+//     public bool unlockedCrouch = true;
+//     public bool unlockedSprint = true;
+//     public bool unlockedSlide = true;
+//     public bool unlockedDash = true;
+//     public bool unlockedWallRun = true;
+//     public bool unlockedDive = true;
+//
+//     private Vector3 crouchScale;
+//     private Vector3 startScale;
+//
+//     void Start()
+//     {
+//         rb = GetComponent<Rigidbody>();
+//         rb.freezeRotation = true;
+//
+//         readyToJump = true;
+//         
+//         startYscale = transform.localScale.y;
+//         crouchScale = new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
+//         startScale = new Vector3(transform.localScale.x, startYscale, transform.localScale.z);
+//         
+//     }
+//
+//     private void Update()
+//     {
+//         //Checking if grounded
+//         grounded = Physics.Raycast(groundCheck.position, Vector3.down, playerHeight* 0.5f + 0.3f, whatIsGround);
+//         
+//         Inputs();
+//         
+//         //Double jump count (if we have them)
+//         if (grounded || wallRunning)
+//         {
+//             JumpsLeft = JumpCount;
+//         }
+//         //Change movespeed when wr
+//         if (wallRunning)
+//         {
+//             moveSpeed = wallRunSpeed;
+//         }
+//         
+//         
+//         //(Lerp crouch for smoothness)
+//         if (Input.GetKey(crouchKey) && unlockedCrouch)
+//         {
+//             transform.localScale = Vector3.Lerp(transform.localScale, crouchScale, 10f * Time.deltaTime);
+//             if (transform.localScale.y < crouchYScale + 0.1f)
+//             {
+//                 transform.localScale =
+//                     new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
+//             }
+//         }
+//         
+//         SpeedControl();
+//         StateHandler();
+//
+//         //Drag
+//         if (grounded || wallRunning)
+//         {
+//             rb.linearDamping = groundDrag;
+//             alreadyDived = false;
+//         }
+//         else 
+//             rb.linearDamping = 1;
+//
+//         if (Input.GetKeyDown(DiveKey))
+//         { 
+//             if (!diving && !alreadyDived) 
+//             {
+//                 TryDive();
+//             }
+//         }
+//
+//         //Detect if dash
+//         if (Input.GetKeyDown(sprintKey))
+//         {
+//             if (Time.time - lastShiftPress <= doubleTapWindow && unlockedDash)
+//             {
+//                 state = MovementState.dashing;
+//                 TryDash();
+//             }
+//             //Guarantee either order works.
+//             else if (((Input.GetKey(crouchKey) && Input.GetKey(sprintKey)) || (Input.GetKey(sprintKey) && Input.GetKey(crouchKey))) && unlockedSlide)
+//             {
+//                 TrySlide();
+//             }
+//
+//             lastShiftPress = Time.time;
+//         }
+//         
+//     }
+//
+//     private void FixedUpdate()
+//     {
+//         Movement();
+//     }
+//     private void Inputs()
+//     {
+//        horizontal = Input.GetAxisRaw("Horizontal");
+//         vertical = Input.GetAxisRaw("Vertical");
+//         
+//         if (Input.GetKeyDown(jumpKey)  &&  (grounded || JumpsLeft > 1) && readyToJump && unlockedJump )
+//         {
+//                        
+//             
+//             if (JumpsLeft <= 1)
+//             {
+//                 JumpsLeft = -1;
+//                 readyToJump = false;
+//             }
+//
+//             JumpsLeft--;
+//             
+//             Jump();
+//             
+//             hasJumped = true;
+//             
+//             Invoke(nameof(ResetJump),  jumpCooldown);
+//         }
+//
+//         //Crouch
+//         if (Input.GetKeyDown(crouchKey) && unlockedCrouch)
+//         {
+//             rb.AddForce(Vector3.down,  ForceMode.Impulse);
+//             //Make SURE that every frame its crouch speed
+//             if (Input.GetKey(crouchKey))
+//             { 
+//                 moveSpeed = crouchSpeed;
+//             }
+//             
+//         }
+//         
+//         //Stop Crouch
+//         if (!Input.GetKey(crouchKey))
+//         {
+//             if (transform.localScale.y < startYscale)
+//             {
+//                 if (CanUncrouch())
+//                 {
+//                     
+//                     transform.localScale = Vector3.Lerp(transform.localScale, startScale, 10f*Time.deltaTime);
+//                     if (transform.localScale.y > startYscale - 0.1f)
+//                     {
+//                         transform.localScale = new Vector3(transform.localScale.x, startYscale, transform.localScale.z);
+//                     }
+//
+//                 }
+//                 else
+//                 {
+//                     transform.localScale = new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
+//                     
+//                 }
+//
+//             }
+//             
+//         }
+//             
+//     }
+//     
+//
+//     private void StateHandler()
+//     {
+//         //Mode - WallRunning
+//         if (wallRunning && unlockedWallRun)
+//         {
+//             if (diving)
+//             {
+//                 StopCoroutine(Dive());
+//                 diving = false;
+//             }
+//             state = MovementState.wallRunning;
+//             moveSpeed = sprintSpeed;
+//         }
+//
+//         if (unlockedDive && diving)
+//         {
+//             state = MovementState.diving;
+//             moveSpeed = diveSpeed;
+//         }
+//
+//         //Mode - Crouching
+//         else if (grounded && (Input.GetKey(sprintKey) && Input.GetKey(crouchKey)) ||
+//                  (Input.GetKey(crouchKey) && Input.GetKey(sprintKey)) && unlockedSlide)
+//         {
+//             state = MovementState.sliding;
+//         }
+//
+//         else if (grounded && Input.GetKey(crouchKey) && unlockedCrouch)
+//         {
+//             state = MovementState.crouching;
+//             moveSpeed = crouchSpeed;
+//         }
+//
+//         //Mode - Walking
+//         else if (grounded && !Input.GetKey(sprintKey))
+//         {
+//             state = MovementState.walking;
+//             moveSpeed = walkSpeed;
+//         }
+//
+//
+//
+//
+//         //Mode - Sprinting
+//         else if (grounded && Input.GetKey(sprintKey) && unlockedSprint)
+//         {
+//             state = MovementState.sprinting;
+//             moveSpeed = sprintSpeed;
+//         }
+//         else
+//         {
+//             state = MovementState.air;
+//         }
+//     }
+//
+//     private void Movement()
+//     {
+//         moveDirection = orientation.forward * vertical + orientation.right * horizontal;
+//
+//
+//         if (OnSlope() && !exitingSlope)
+//         {
+//             rb.AddForce(GetSlopeMoveDirection() * moveSpeed * 20f, ForceMode.Force);
+//
+//             if (rb.linearVelocity.y > 0f)
+//             {
+//                 rb.AddForce(Vector3.down * 80f,  ForceMode.Force);
+//             }
+//         }
+//         
+//         else if (grounded)
+//         {
+//             rb.AddForce(moveDirection.normalized * moveSpeed * 10f, ForceMode.Force);
+//         }
+//         else if(!grounded)
+//         {
+//             rb.AddForce(moveDirection.normalized * moveSpeed * airMultiplier * 10f, ForceMode.Force);
+//         }
+//
+//         rb.useGravity = !OnSlope();
+//     }
+//
+//     public void SpeedControl()
+//     {
+//         //Limit slope speed
+//         if (OnSlope() && !exitingSlope)
+//         {
+//             if (rb.linearVelocity.magnitude > moveSpeed)
+//             {
+//                 rb.linearVelocity = rb.linearVelocity.normalized * moveSpeed;
+//             }
+//         }
+//
+//         //Limit on ground or in air
+//         else
+//         {
+//
+//             if (!grounded)
+//             {
+//                 Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+//
+//                 if (flatVel.magnitude > moveSpeed)
+//                 {
+//                     Vector3 limitedVel = Vector3.MoveTowards(flatVel, flatVel.normalized * moveSpeed,
+//                         airMultiplier * Time.deltaTime);
+//                     rb.linearVelocity = new Vector3(limitedVel.x, rb.linearVelocity.y, limitedVel.z);
+//                 }
+//
+//                 if (flatVel.magnitude > moveSpeed * 1.5f)
+//                 {
+//                     Vector3 limitedVel =  flatVel.normalized * moveSpeed*1.5f;
+//                     rb.linearVelocity = new Vector3(limitedVel.x, rb.linearVelocity.y, limitedVel.z);
+//                     
+//                     
+//                 }
+//             }
+//         }
+//     }
+//
+//     private void Jump()
+//     {
+//         if (!unlockedJump)
+//         {
+//             return;
+//         }
+//         if (OnSlope())
+//         {
+//             exitingSlope = true;
+//         }
+//         readyToJump = false;
+//         rb.linearVelocity = new Vector3(rb.linearVelocity.x, jumpForce, rb.linearVelocity.z);
+//         
+//         rb.AddForce(transform.up * jumpForce, ForceMode.Impulse);
+//         
+//     }
+//
+//     private void ResetJump()
+//     {
+//         readyToJump = true;
+//         exitingSlope = false;
+//     }
+//
+//     
+//
+//     private bool OnSlope()
+//     {
+//         if (Physics.Raycast(transform.position, Vector3.down, out slopeHit, playerHeight * 0.5f + 0.3f))
+//         {
+//             float angle = Vector3.Angle(Vector3.up, slopeHit.normal);
+//             return angle < maxSlopeAngle && angle != 0;
+//         }
+//
+//         return false;
+//     }
+//
+//     private Vector3 GetSlopeMoveDirection()
+//     {
+//         return Vector3.ProjectOnPlane(moveDirection, slopeHit.normal).normalized;
+//     }
+//
+//     private bool CanUncrouch()
+//     {
+//         //Returns False unless smth is above it, so would be stuck crouched. 
+//         //Used ! to make it True unless something's above you.
+//         return !Physics.Raycast(transform.position, Vector3.up, playerHeight + 0.5f);
+//     }
+//
+//     private void TryDive()
+//     {
+//         if (!unlockedDive) return;
+//         if (alreadyDived || diving || sliding || state == MovementState.diving || wallRunning) return;
+//         StartCoroutine(Dive());
+//     }
+//
+//     public IEnumerator Dive()
+//     {
+//
+//         hasJumped = false;
+//         
+//         float timeElapsed = 0f;
+//         
+//         diving = true;
+//         alreadyDived = true;
+//
+//         float steerInfluence = 0.3f;
+//
+//         Vector3 diveDir = orientation.forward * vertical + orientation.right * horizontal;
+//         if(diveDir == Vector3.zero) diveDir = orientation.forward;
+//         diveDir = diveDir.normalized;
+//         
+//         
+//         //Initial boost
+//         rb.AddForce(0f, 15f, 0f, ForceMode.Impulse);
+//         while (diving)
+//         {
+//
+//             if (Input.GetKeyDown(jumpKey)  && hasJumped)
+//             {
+//                 break;
+//             }
+//             
+//             Vector3 steerDir = (orientation.forward * vertical + orientation.right * horizontal).normalized;
+//
+//             Vector3 finalVector = diveDir + (steerDir * steerInfluence);
+//
+//             rb.linearVelocity = new Vector3(finalVector.x * diveSpeed, rb.linearVelocity.y, finalVector.z * diveSpeed);
+//             if (wallRunning) break;
+//             if (timeElapsed > 0.2f)
+//             {
+//                 if (grounded) break;
+//             }
+//             yield return null;
+//             
+//             timeElapsed += Time.deltaTime;
+//         }
+//         
+//         if (!grounded && readyToJump && hasJumped)
+//         {
+//             diving = false;
+//             yield return new WaitForSeconds(2f);
+//         }
+//         
+//         diving = false;
+//         alreadyDived = false;
+//         yield return new WaitForSeconds(2f);
+//     }
+//
+//     private void TryDash()
+//     {
+//         if (!unlockedDash) return;
+//         if (!canDash || dashing || sliding || diving || state == MovementState.crouching) return;
+//         StartCoroutine(Dash());
+//     }
+//
+//     private IEnumerator Dash()
+//     {
+//         
+//         dashing = true;
+//         canDash = false;
+//         Vector3 dashDir = orientation.forward * vertical + orientation.right * horizontal;
+//         if (dashDir == Vector3.zero) dashDir = orientation.forward;
+//         dashDir = dashDir.normalized;
+//  
+//         float endTime = Time.time + dashDuration;
+//         while (Time.time < endTime)
+//         {
+//             rb.linearVelocity = new Vector3(dashDir.x * dashSpeed, 0, dashDir.z * dashSpeed);
+//             yield return null;
+//         }
+//  
+//         dashing = false;
+//         moveSpeed = walkSpeed;
+//         yield return new WaitForSeconds(dashCooldown);
+//         canDash = true;
+//         
+//     }
+//
+//     private void TrySlide()
+//     {
+//         if (!unlockedSlide) return;
+//         if (!grounded || sliding || dashing) return;
+//         StartCoroutine(Slide());
+//     }
+//  
+//     private IEnumerator Slide()
+//     {
+//         sliding = true;
+//         state = MovementState.sliding;
+//  
+//         Vector3 slideDir = orientation.forward * vertical + orientation.right * horizontal;
+//         if (slideDir == Vector3.zero) slideDir = orientation.forward;
+//         slideDir = slideDir.normalized;
+//
+//         float slideDecayOrig = slideDecaySpeed;
+//         float currentSlideSpeed = sprintSpeed*1.5f;
+//         slideDecaySpeed = 0.0001f;
+//         float timer = Time.time;
+//         
+//         while (grounded && Input.GetKey(crouchKey) && currentSlideSpeed > crouchSpeed + 0.05f)
+//         {
+//             currentSlideSpeed = Mathf.Lerp(currentSlideSpeed, crouchSpeed, slideDecaySpeed * Time.deltaTime);
+//             rb.linearVelocity = new Vector3(slideDir.x * currentSlideSpeed, rb.linearVelocity.y, slideDir.z * currentSlideSpeed);
+//             if (timer > 3)
+//             {
+//                 slideDecaySpeed = slideDecayOrig;
+//                 timer = 0f;
+//             }
+//             slideDecaySpeed *= 1.25f;
+//             yield return null;
+//         }
+//         slideDecaySpeed = slideDecayOrig;
+//         state = MovementState.crouching;
+//         moveSpeed = crouchSpeed;
+//         sliding = false;
+//     }
+//     
+//     
+// }
