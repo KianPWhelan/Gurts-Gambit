@@ -40,8 +40,47 @@ public class ThirdPersonCam : MonoBehaviour
         Combat
     }
 
+    
+    private void Awake()
+    {
+        // 1. Get the master container (Player&Cam)
+        Transform masterContainer = transform.parent;
+
+        if (masterContainer != null)
+        {
+            // 2. Find the child object explicitly named "Player"
+            Transform playerSibling = masterContainer.Find("Player");
+
+            if (playerSibling != null)
+            {
+                // Set the main player reference
+                if (player == null) player = playerSibling;
+
+                // Set the Rigidbody
+                if (rb == null) rb = playerSibling.GetComponent<Rigidbody>();
+
+                // Find "PlayerObj" inside the Player child container
+                if (playerObj == null) playerObj = playerSibling.Find("PlayerObj");
+
+                // Find "Orientation" inside the Player child container
+                if (orientation == null) orientation = playerSibling.Find("Orientation");
+
+                // Find "CombatLookat" inside the Player child container
+                if (combatLookat == null) combatLookat = playerSibling.Find("CombatLookat");
+            }
+        }
+
+        // Fallback: If your prefab structure is slightly deeper, search the whole local tree
+        if (rb == null) rb = transform.root.GetComponentInChildren<Rigidbody>();
+        if (player == null && rb != null) player = rb.transform;
+        if (orientation == null && player != null) orientation = player.Find("Orientation");
+        if (playerObj == null && player != null) playerObj = player.Find("PlayerObj");
+        if (combatLookat == null && player != null) combatLookat = player.Find("CombatLookat");
+    }
+
     private void Start()
     {
+        
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 

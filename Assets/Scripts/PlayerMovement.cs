@@ -308,9 +308,6 @@ public class PlayerMovement : MonoBehaviour
             moveSpeed = walkSpeed;
         }
 
-
-
-
         //Mode - Sprinting
         else if (grounded && Input.GetKey(sprintKey) && unlockedSprint)
         {
@@ -389,6 +386,18 @@ public class PlayerMovement : MonoBehaviour
                     
                 }
             }
+            // else if (grounded)
+            // {
+            //     Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+            //
+            //     // If your current physical velocity exceeds your active state speed
+            //     if (flatVel.magnitude > moveSpeed)
+            //     {
+            //         Vector3 limitedVel = flatVel.normalized * moveSpeed;
+            //         rb.linearVelocity = new Vector3(limitedVel.x, rb.linearVelocity.y, limitedVel.z);
+            //     }
+            // }
+            // }
         }
     }
 
