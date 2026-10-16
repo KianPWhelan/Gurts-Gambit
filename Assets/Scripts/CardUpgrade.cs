@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Unity.Cinemachine;
 using Unity.VectorGraphics;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -9,6 +10,8 @@ using Random = UnityEngine.Random;
 public class CardUpgrade : MonoBehaviour
 {
     private BoxCollider boxCollider;
+    
+    private LevelComplete levelcomplete;
 
     private Collider other;
 
@@ -16,7 +19,9 @@ public class CardUpgrade : MonoBehaviour
     
     public int setRandomAbility;
 
-    public Camera camera;
+    public CinemachineCamera camera;
+    public Camera mainCam;
+    private Transform thirdpersonCamPos;
 
     private PlayerMovement movement;
 
@@ -27,28 +32,49 @@ public class CardUpgrade : MonoBehaviour
     private Animator siblingAnimator;
 
     private GameObject gurt;
-
     public GameObject GurtGrabCard;
+    
+    //Camera
+    private ThirdPersonCam camScript;
+    private CinemachineOrbitalFollow orbitalFollow;
+    private CinemachineDecollider decollider;
+    private CinemachineRotationComposer rotationComposer;
+    private CinemachineInputAxisController axisController;
     private void Start()
     {
-
-        camera = Camera.main;
+        camera = FindAnyObjectByType<CinemachineCamera>();
+        mainCam = Camera.main;
         randomAbility = Random.Range(1, 4);
         //setRandomAbility = 3;
-        
+
         //randomAbility = setRandomAbility;
-        
+
         parent = transform.parent.gameObject;
-        
+
         GurtGrabCard = GameObject.Find("GurtCardGrab");
         gurt = null;
+        
+        camScript = camera.GetComponent<ThirdPersonCam>();
+        
+        orbitalFollow = camera.GetComponent<CinemachineOrbitalFollow>();
+
+        decollider = camera.GetComponent<CinemachineDecollider>();
+
+        rotationComposer = camera.GetComponent<CinemachineRotationComposer>();
+        
+        axisController = camera.GetComponent<CinemachineInputAxisController>();
+
+        levelcomplete =  FindObjectOfType<LevelComplete>();
+        thirdpersonCamPos = levelcomplete.camPosStore;
+        
+        
     }
 
     void Update()
     {
         if (Mouse.current.leftButton.wasPressedThisFrame)
         {
-            Ray ray = camera.ScreenPointToRay(Mouse.current.position.ReadValue());
+            Ray ray = mainCam.ScreenPointToRay(Mouse.current.position.ReadValue());
             if (Physics.Raycast(ray, out RaycastHit hit))
             {
                 if (hit.collider.gameObject == this.gameObject || hit.transform.IsChildOf(transform))
@@ -123,12 +149,12 @@ public class CardUpgrade : MonoBehaviour
                     //Should always be true, but just to make sure it only does this once
                     if (gurt == null)
                     {
-                        GameObject gurt = Instantiate(GurtGrabCard, this.transform.position, this.transform.rotation);
-                        gurt.transform.position = siblings[random].transform.position + new Vector3(0f, 0f, 0.333f);
+                        Vector3 gurtSpawn = siblings[random].TransformPoint(new Vector3(0f, 0f, -0.333f));
+                        GameObject gurt = Instantiate(GurtGrabCard, gurtSpawn, siblings[random].rotation);
                         
                         GameObject sibling = siblings[random].gameObject;
                     
-                        StartCoroutine(animateCardRisingThenDestroy(gurt, sibling));
+                        StartCoroutine(AnimateCardRisingThenDestroy(gurt, sibling));
                     
                         //Get Gurt's and Card's Animators, then trigger them. Hopefully it lines up
                         siblings[random].TryGetComponent<Animator>(out siblingAnimator);
@@ -137,13 +163,55 @@ public class CardUpgrade : MonoBehaviour
                         gurtAnimator.SetTrigger("GrabCard");
                         siblingAnimator.SetTrigger("CardGrabbed");
                         
+                        
                     }
                 }
             }
         }
-    } 
+    }
 
-    IEnumerator animateCardRisingThenDestroy(GameObject gurt, GameObject sibling)
+    //TODO: Return to normal camera settings.
+
+    IEnumerator MoveCam3rdPerson()
+    {
+        float time = 1.2f;
+        Vector3 cameraPosition = camera.transform.position;
+
+        Quaternion startRotation = camera.transform.rotation;
+        Quaternion cameraRotation = Quaternion.Euler(-15f, 0f, 0f);
+
+        float elapsedTime = 0f;
+
+        while (time > elapsedTime)
+        {
+            elapsedTime += Time.deltaTime;
+            float percentageComplete = elapsedTime / time;
+
+            float easedPercentage = Mathf.SmoothStep(0f, 1f, percentageComplete);
+
+            camera.transform.position = Vector3.Lerp(cameraPosition, thirdpersonCamPos.position, easedPercentage);
+            camera.transform.rotation = Quaternion.Slerp(startRotation, cameraRotation, easedPercentage);
+            yield return null;
+        }
+        camera.transform.position = thirdpersonCamPos.position;
+        
+        axisController.enabled = true;
+        rotationComposer.enabled = true;
+        decollider.enabled = true;
+        orbitalFollow.enabled = true;
+        camScript.enabled = true;
+        
+        Debug.Log("Camera Enabled");
+
+        Cursor.visible = false;
+
+        Cursor.lockState = CursorLockMode.Locked;
+
+
+        yield return null;
+    }
+
+    IEnumerator AnimateCardRisingThenDestroy(GameObject gurt, GameObject sibling)
     {
         float time = 0f;
         Vector3 startPos = this.transform.position;
@@ -168,10 +236,23 @@ public class CardUpgrade : MonoBehaviour
         } 
         
         yield return new WaitForSeconds(3f);
+
+        movement.movementEnabled = true;
         
-        SceneManager.LoadScene("FirstSceneCopy");
+        this.GetComponentInChildren(typeof(MeshRenderer)).GetComponent<MeshRenderer>().enabled = false;
         
-        //Destroy(gameObject);
+        this.transform.parent = null;
+        DontDestroyOnLoad(this);
+        
+        //Just forcing the next scene manually
+        int sceneIndex = SceneManager.GetActiveScene().buildIndex + 1;
+        SceneManager.LoadScene(sceneIndex);
+        
+        StartCoroutine(MoveCam3rdPerson());
+        
+        yield return new WaitForSeconds(3f);
+        
+        Destroy(gameObject);
     }
     
 }

@@ -68,6 +68,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e976aea02b44820429c16643cb3c91bb, type: 3}
       insertIndex: -1
       addedObject: {fileID: -3813772127546617158}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e976aea02b44820429c16643cb3c91bb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: -197338130695361646}
   m_SourcePrefab: {fileID: 100100000, guid: e976aea02b44820429c16643cb3c91bb, type: 3}
 --- !u!1 &5370524120895873309 stripped
 GameObject:
@@ -159,3 +162,25 @@ LODGroup:
     renderers: []
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
+--- !u!95 &-197338130695361646
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5370524120895873309}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: c8c3bda5d3e6868449fce370f2bd465d, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0

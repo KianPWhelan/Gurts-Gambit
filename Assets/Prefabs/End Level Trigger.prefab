@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 5296111116714544775}
   m_Layer: 0
   m_Name: End Level Trigger
-  m_TagString: Untagged
+  m_TagString: End
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -27,8 +27,8 @@ Transform:
   m_GameObject: {fileID: 6494758004588030164}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -4.94597, y: 2.86, z: 15.26}
-  m_LocalScale: {x: 1, y: 1, z: 0.28845}
+  m_LocalPosition: {x: -4.94597, y: 2.86, z: 12.877}
+  m_LocalScale: {x: 0.39315698, y: 0.72703, z: 1.265517}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -67,6 +67,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   camera: {fileID: 0}
+  camPosStore: {fileID: 0}
   firstPersonPosition: {fileID: 0}
-  Card: {fileID: 0}
+  Card: {fileID: 3590834392882176517, guid: f45313f291a4e8d4cb7898d05c4620fb, type: 3}
   spawnpoint: {fileID: 0}
+  orientation: {fileID: 0}

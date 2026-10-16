@@ -159,7 +159,7 @@ GameObject:
   - component: {fileID: 5120281934558160693}
   - component: {fileID: 2853956689562338298}
   m_Layer: 0
-  m_Name: Player
+  m_Name: OldPlayer
   m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -253,6 +253,7 @@ MonoBehaviour:
   state: 0
   wallRunning: 0
   diving: 0
+  crouching: 0
   unlockedJump: 1
   unlockedCrouch: 1
   unlockedSprint: 1
@@ -260,7 +261,7 @@ MonoBehaviour:
   unlockedDash: 1
   unlockedWallRun: 1
   unlockedDive: 1
-  movementEnabled: 0
+  movementEnabled: 1
 --- !u!114 &5120281934558160693
 MonoBehaviour:
   m_ObjectHideFlags: 0

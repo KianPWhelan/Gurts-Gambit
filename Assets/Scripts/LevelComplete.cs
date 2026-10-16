@@ -12,16 +12,25 @@ public class LevelComplete : MonoBehaviour
     //private Collider other;
     public CinemachineCamera camera;
 
+    public Transform camPosStore;
+
     public Transform firstPersonPosition;
 
     public GameObject Card;
 
     public Transform spawnpoint;
 
+    public Transform orientation;
+
+    private GameObject parent;
+
+
     private void OnTriggerEnter(Collider other)
     {
+        
         PlayerMovement player = other.GetComponent<PlayerMovement>();
 
+        parent = other.transform.parent.gameObject;
         ;
         //Stop player movement basically so he dont slide into frame
 
@@ -35,12 +44,15 @@ public class LevelComplete : MonoBehaviour
         CinemachineRotationComposer rotationComposer = camera.GetComponent<CinemachineRotationComposer>();
 
         CinemachineInputAxisController axisController = camera.GetComponent<CinemachineInputAxisController>();
+        
 
         if (player == null)
         {
             player = other.GetComponentInParent<PlayerMovement>();
-
         }
+        
+
+        camPosStore = camera.transform;
 
         axisController.enabled = false;
         rotationComposer.enabled = false;
@@ -50,7 +62,7 @@ public class LevelComplete : MonoBehaviour
 
         player.movementEnabled = false;
 
-        StartCoroutine(MoveCamera());
+        StartCoroutine(MoveCamera(player.transform));
 
         Cursor.visible = true;
 
@@ -59,14 +71,30 @@ public class LevelComplete : MonoBehaviour
         
     }
 
-    IEnumerator MoveCamera()
+    //TODO
+    //Fix Camera always turning left when completing a level
+    IEnumerator MoveCamera(Transform player)
     {
+        
+        foreach (Transform child in parent.transform)
+        {
+            if (child.name == "Orientation")
+            {
+                Debug.Log("Orientation found");
+                orientation = child;
+            }
+        }
+        
         float time = 1.2f;
         Vector3 cameraPosition = camera.transform.position;
 
         Quaternion startRotation = camera.transform.rotation;
-        Quaternion cameraRotation = Quaternion.Euler(-15f, 0f, 0f);
 
+        float targetY = orientation != null ? orientation.eulerAngles.y : camera.transform.eulerAngles.y;
+        
+        Quaternion cameraRotation = Quaternion.Euler(-15f ,targetY , 0f);
+        
+        
         float elapsedTime = 0f;
         while (time > elapsedTime)
         {
@@ -80,12 +108,14 @@ public class LevelComplete : MonoBehaviour
             yield return null;
         }
 
+
+        Transform refOrientation = orientation != null ? orientation : player;
         camera.transform.position = firstPersonPosition.position;
         // 1. Calculate the spawn position 3 units in front of the spawn point
-        Vector3 spawnPos = spawnpoint.TransformPoint(new Vector3(0, 1f, 5f));
+        Vector3 spawnPos = refOrientation.position + (refOrientation.transform.forward * 5f) + (Vector3.up * 3f); 
 
         // 2. Calculate the desired rotation (facing back at the player/spawnpoint)
-        Quaternion spawnRot = spawnpoint.rotation * Quaternion.Euler(0f, 180f, 0f);
+        Quaternion spawnRot = refOrientation.rotation * Quaternion.Euler(0f, 180f, 0f);
 
         // 3. FIX: Pass the corrected 'spawnRot' directly into Instantiate
         GameObject card = Instantiate(Card, spawnPos, spawnRot);
