@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 8646521586715395478}
   - component: {fileID: 4491440223340675694}
   - component: {fileID: 2381939874500915120}
+  - component: {fileID: 5871492515620038942}
   m_Layer: 0
   m_Name: Collectible
   m_TagString: Untagged
@@ -11586,7 +11587,7 @@ MonoBehaviour:
   m_PreserveMeshAssetOnDestroy: 0
   assetGuid: 
   m_Mesh: {fileID: 0}
-  m_VersionIndex: 4696
+  m_VersionIndex: 4705
   m_IsSelectable: 1
   m_SelectedFaces: 
   m_SelectedEdges: []
@@ -11692,3 +11693,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Collectible
   rotationSpeed: 180
+  scoreValue: 25
+--- !u!135 &5871492515620038942
+SphereCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7062566957692034810}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Radius: 0.43116483
+  m_Center: {x: 0.000000014901165, y: 0, z: -0.000000014901161}
