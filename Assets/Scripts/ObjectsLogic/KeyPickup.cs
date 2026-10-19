@@ -7,6 +7,7 @@ public class KeyPickup : MonoBehaviour
         if(other.tag == "Player")
         {
             Debug.Log("Key Picked up");
+            GameManager.instance.Score += 10;
             Destroy(gameObject);
         }
     }
