@@ -50,7 +50,7 @@ public class LevelComplete : MonoBehaviour
         {
             player = other.GetComponentInParent<PlayerMovement>();
         }
-        
+        GetComponentInChildren<MeshRenderer>().enabled = false; //disable visuals for level exit
 
         camPosStore = camera.transform;
 

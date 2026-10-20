@@ -87,7 +87,7 @@ public class PlatformMover : MonoBehaviour
         }
     }
 
-    // Draws the path in the Scene view so you can see it while placing platforms
+    // Draws the path in the Scene view
     void OnDrawGizmos()
     {
         if (travelPoints.Count == 0) return;
