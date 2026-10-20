@@ -14,5 +14,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/3rdScene.unity
     guid: 796eb1cc2d75dfd4992bf258faaa240a
+  - enabled: 1
+    path: Assets/Scenes/LevelChunks.unity
+    guid: 6890273d9f1cef94d9a48f817cb47a95
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
