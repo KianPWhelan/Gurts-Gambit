@@ -25,7 +25,7 @@ public class LockedDoor : MonoBehaviour
         foreach (TextMeshPro text in doorTextList) 
         {
             text.enabled = true;
-            text.text = keyCount + " keys needed";
+            text.text = keyCount + " more keys needed";
         }
         StartCoroutine(HideText());
     }
