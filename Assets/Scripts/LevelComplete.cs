@@ -31,7 +31,7 @@ public class LevelComplete : MonoBehaviour
         PlayerMovement player = other.GetComponent<PlayerMovement>();
 
         parent = other.transform.parent.gameObject;
-        ;
+        
         //Stop player movement basically so he dont slide into frame
 
 

@@ -242,14 +242,21 @@ public class CardUpgrade : MonoBehaviour
         this.GetComponentInChildren(typeof(MeshRenderer)).GetComponent<MeshRenderer>().enabled = false;
         
         this.transform.parent = null;
-        DontDestroyOnLoad(this);
+        //DontDestroyOnLoad(this);
         
         //Just forcing the next scene manually
         int sceneIndex = SceneManager.GetActiveScene().buildIndex + 1;
-        SceneManager.LoadScene(sceneIndex);
-        
-        StartCoroutine(MoveCam3rdPerson());
-        
+        if (sceneIndex >= SceneManager.sceneCountInBuildSettings)
+        {
+            SceneManager.LoadScene(0);
+        }
+        else 
+        {
+            SceneManager.LoadScene(sceneIndex);
+        }
+
+        //StartCoroutine(MoveCam3rdPerson());
+
         yield return new WaitForSeconds(3f);
         
         Destroy(gameObject);
