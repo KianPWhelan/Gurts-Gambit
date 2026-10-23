@@ -1454,7 +1454,7 @@ GameObject:
   - component: {fileID: 163899657}
   - component: {fileID: 163899656}
   - component: {fileID: 163899655}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Cube (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9808,19 +9808,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1769229027031384896, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.75777453
+      value: 0.7579909
       objectReference: {fileID: 0}
     - target: {fileID: 1769229027031384896, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0.04598532
+      value: 0.045998454
       objectReference: {fileID: 0}
     - target: {fileID: 1769229027031384896, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.6496989
+      value: 0.64944655
       objectReference: {fileID: 0}
     - target: {fileID: 1769229027031384896, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.039426785
+      value: -0.039411463
       objectReference: {fileID: 0}
     - target: {fileID: 3173819662344510991, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
       propertyPath: m_LocalPosition.x
@@ -9856,19 +9856,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6779207827270636411, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.7577744
+      value: 0.7579909
       objectReference: {fileID: 0}
     - target: {fileID: 6779207827270636411, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0.04598531
+      value: 0.045998443
       objectReference: {fileID: 0}
     - target: {fileID: 6779207827270636411, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.6496991
+      value: 0.6494465
       objectReference: {fileID: 0}
     - target: {fileID: 6779207827270636411, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.039426792
+      value: -0.03941146
       objectReference: {fileID: 0}
     - target: {fileID: 7388990311573054164, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
       propertyPath: Radius
@@ -21131,6 +21131,50 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 0
         m_IndexCount: 0
+--- !u!1 &894935312
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 894935314}
+  - component: {fileID: 894935313}
+  m_Layer: 0
+  m_Name: UI Inputs
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &894935313
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 894935312}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 511a0ad2b9c5ff04c88cc8f573c8b7bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InputsUI
+--- !u!4 &894935314
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 894935312}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 5.07597, y: 43.05814, z: -69}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!43 &905064758
 Mesh:
   m_ObjectHideFlags: 0
@@ -22726,7 +22770,7 @@ GameObject:
   - component: {fileID: 976742958}
   - component: {fileID: 976742957}
   - component: {fileID: 976742956}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Cube
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -55948,3 +55992,4 @@ SceneRoots:
   - {fileID: 1912032833}
   - {fileID: 188565255}
   - {fileID: 195935290}
+  - {fileID: 894935314}

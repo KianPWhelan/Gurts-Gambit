@@ -154,7 +154,7 @@ public class PlayerMovement : MonoBehaviour
                 }
             }
 
-            SpeedControl();
+            //SpeedControl();
             StateHandler();
 
             //Drag
@@ -196,6 +196,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
+        SpeedControl();
         Movement();
     }
 
