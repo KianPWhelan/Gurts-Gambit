@@ -6,7 +6,10 @@ using UnityEngine;
 
 public class LockedDoor : MonoBehaviour
 {
-    [SerializeField] GameObject[] keysRequired;
+    [SerializeField] KeyPickup keyPrefab;
+    [SerializeField] List<KeyPickup> keysRequired = new List<KeyPickup>();
+    [SerializeField] int numKeys = 1;
+    [SerializeField] List<Transform> keySpawnPoints = new List<Transform>();
     private List<TextMeshPro> doorTextList = new List<TextMeshPro>();
 
     private void Start()
@@ -17,7 +20,16 @@ public class LockedDoor : MonoBehaviour
             text.enabled = false;
             
         }
-        Debug.Log(doorTextList.Count);
+        for (int i = 0; i < numKeys; i++)
+        {
+            int randomIndex = Random.Range(0, keySpawnPoints.Count - 1);
+            Vector3 spawnPoint = keySpawnPoints[randomIndex].position;
+            keySpawnPoints.RemoveAt(randomIndex);
+            Debug.Log(keySpawnPoints.Count);
+            KeyPickup newKey = Instantiate(keyPrefab, Vector3.zero, Quaternion.identity);
+            newKey.transform.position = spawnPoint;
+            keysRequired.Add(newKey);
+        }
     }
 
     private void showText(int keyCount)
@@ -42,7 +54,7 @@ public class LockedDoor : MonoBehaviour
         if (other.tag == "Player")
         {
 
-            for (int i = 0; i < keysRequired.Length; i++) 
+            for (int i = 0; i < keysRequired.Count; i++) 
             {
                 if (keysRequired[i] == null) 
                 {
@@ -51,11 +63,11 @@ public class LockedDoor : MonoBehaviour
                    
             }
         }
-        if (count >= keysRequired.Length)
+        if (count >= keysRequired.Count)
             Destroy(gameObject);
         else
         {
-            showText(keysRequired.Length - count);
+            showText(keysRequired.Count - count);
         }
     }
 }
