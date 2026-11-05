@@ -119,7 +119,9 @@ public class PlayerMovement : MonoBehaviour
         startYscale = transform.localScale.y;
         crouchScale = new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
         startScale = new Vector3(transform.localScale.x, startYscale, transform.localScale.z);
-        
+        Debug.Log($"[{name}] mass={rb.mass} drag={rb.linearDamping} walk={walkSpeed} sprint={sprintSpeed} " +
+             $"movers={FindObjectsByType<PlayerMovement>().Length} " +
+             $"bodies={GetComponentsInChildren<Rigidbody>().Length}");
     }
 
     private void Update()
@@ -160,7 +162,7 @@ public class PlayerMovement : MonoBehaviour
             //Drag
             if (grounded || wallRunning)
             {
-                rb.linearDamping = groundDrag;
+                //rb.linearDamping = groundDrag;
                 alreadyDived = false;
             }
             else
@@ -191,7 +193,10 @@ public class PlayerMovement : MonoBehaviour
 
                 lastShiftPress = Time.time;
             }
-        
+
+      //  Debug.Log($"grounded={grounded} state={state} drag={rb.linearDamping} " +
+      //$"speed={new Vector3(rb.linearVelocity.x, 0, rb.linearVelocity.z).magnitude:F1} " + $"damping={rb.linearDamping}");
+
     }
 
     private void FixedUpdate()
@@ -387,17 +392,17 @@ public class PlayerMovement : MonoBehaviour
                     
                 }
             }
-            // else if (grounded)
-            // {
-            //     Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
-            //
-            //     // If your current physical velocity exceeds your active state speed
-            //     if (flatVel.magnitude > moveSpeed)
-            //     {
-            //         Vector3 limitedVel = flatVel.normalized * moveSpeed;
-            //         rb.linearVelocity = new Vector3(limitedVel.x, rb.linearVelocity.y, limitedVel.z);
-            //     }
-            // }
+            else if (grounded)
+            {
+                Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+
+                // If your current physical velocity exceeds your active state speed
+                if (flatVel.magnitude > moveSpeed && !dashing && !sliding && !diving)
+                {
+                    Vector3 limitedVel = flatVel.normalized * moveSpeed;
+                    rb.linearVelocity = new Vector3(limitedVel.x, rb.linearVelocity.y, limitedVel.z);
+                }
+            }
             // }
         }
     }

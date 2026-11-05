@@ -364,6 +364,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1965134223563201256}
   - component: {fileID: 217526299549731566}
+  - component: {fileID: 4624512682054322870}
+  - component: {fileID: 9044815923304742976}
   m_Layer: 0
   m_Name: GoblinFixedRun
   m_TagString: Untagged
@@ -413,6 +415,41 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.257554, y: 2.0171928, z: 1.0843086}
   m_Center: {x: -0.012271404, y: 1.0189888, z: 0.042154312}
+--- !u!195 &4624512682054322870
+NavMeshAgent:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1156967186527600722}
+  m_Enabled: 1
+  m_AgentTypeID: 0
+  m_Radius: 0.5
+  m_Speed: 3.5
+  m_Acceleration: 8
+  avoidancePriority: 50
+  m_AngularSpeed: 120
+  m_StoppingDistance: 0
+  m_AutoTraverseOffMeshLink: 1
+  m_AutoBraking: 1
+  m_AutoRepath: 1
+  m_Height: 2
+  m_BaseOffset: 0
+  m_WalkableMask: 4294967295
+  m_ObstacleAvoidanceType: 4
+--- !u!114 &9044815923304742976
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1156967186527600722}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e523305f75859948b16bf2788573720, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GoblinAI
+  targetPlayer: {fileID: 0}
 --- !u!1 &1449839594454686059
 GameObject:
   m_ObjectHideFlags: 0
