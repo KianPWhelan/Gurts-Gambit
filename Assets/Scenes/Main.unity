@@ -533,8 +533,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelManager
   startingChunk: {fileID: 2651451511695543148, guid: 96ae32f6cfe51684a9224697f76d334d, type: 3}
   chunkPrefabs:
-  - {fileID: 2651451511695543148, guid: 96ae32f6cfe51684a9224697f76d334d, type: 3}
   - {fileID: 6707645286874818839, guid: 69fd54a7bbd956a4f9fd6bd51f7e9ece, type: 3}
+  - {fileID: 2651451511695543148, guid: 96ae32f6cfe51684a9224697f76d334d, type: 3}
   player: {fileID: 1054830395476567458, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
   totalActiveChunks: 3
 --- !u!4 &339095896
