@@ -31,6 +31,8 @@ public class GameManager : MonoBehaviour
 
     public int collectibleTotal = 0;
 
+    public Ability unlockedAbilities { get; private set; } = Ability.None;
+
     private void Awake()
     {
         if (instance != null && instance != this)
@@ -41,6 +43,7 @@ public class GameManager : MonoBehaviour
         {
             instance = this;
             DontDestroyOnLoad(gameObject);
+            UnlockAll();
         }
     }
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -53,5 +56,15 @@ public class GameManager : MonoBehaviour
     {
         collectibleTotal = FindObjectsByType<Collectible>().Length;
     }
-    
+    public void UnlockAll()
+    {
+        Unlock(Ability.Crouch);
+        Unlock(Ability.Sprint);
+        Unlock(Ability.WallRun);
+        Unlock(Ability.Slide);
+        Unlock(Ability.Dash);
+        Unlock(Ability.Dive);
+    }
+    public void Unlock(Ability a) { unlockedAbilities |= a;}
+    public bool HasAbility(Ability a) => (unlockedAbilities & a) == a;
 }
