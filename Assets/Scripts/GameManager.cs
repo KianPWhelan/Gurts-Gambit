@@ -50,7 +50,6 @@ public class GameManager : MonoBehaviour
     void Start()
     {
         SetTotalCollectibles();
-        //UnlockAll();
     }
 
     public void SetTotalCollectibles()
