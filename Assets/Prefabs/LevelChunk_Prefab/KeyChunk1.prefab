@@ -42430,6 +42430,7 @@ MonoBehaviour:
   startConnection: {fileID: 2551978054556819692}
   spawnPoint: {fileID: 6880534621325751647}
   player: {fileID: 8277742879203635362, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
+  requiredAbilities: 16
 --- !u!1 &8744719770195260493
 GameObject:
   m_ObjectHideFlags: 0

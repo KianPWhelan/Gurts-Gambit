@@ -106,10 +106,20 @@ public class PlayerMovement : MonoBehaviour
 
 
     public bool movementEnabled = true;
-    
-    
+
+    private GameManager gm;
     void Start()
     {
+        //check unlocks
+        gm = GameManager.instance;
+        unlockedCrouch = gm.HasAbility(Ability.Crouch);
+        unlockedDash = gm.HasAbility(Ability.Dash);
+        unlockedDive = gm.HasAbility(Ability.Dive);
+        unlockedSlide = gm.HasAbility(Ability.Slide);
+        unlockedWallRun = gm.HasAbility(Ability.WallRun);
+        unlockedSprint = gm.HasAbility(Ability.Sprint);
+
+
         movementEnabled = true;
         rb = GetComponent<Rigidbody>();
         rb.freezeRotation = true;

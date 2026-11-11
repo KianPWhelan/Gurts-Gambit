@@ -1,3 +1,4 @@
+using NUnit.Framework;
 using UnityEngine;
 
 public class LevelChunk : MonoBehaviour
@@ -9,7 +10,9 @@ public class LevelChunk : MonoBehaviour
     [SerializeField] private Transform spawnPoint;
     [SerializeField] GameObject player;
 
+    
 
+    public Ability requiredAbilities = Ability.None;
    
 
     public void spawnPlayer()
