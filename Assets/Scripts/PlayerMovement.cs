@@ -110,19 +110,23 @@ public class PlayerMovement : MonoBehaviour
     private GameManager gm;
     void Start()
     {
-        //check unlocks
-        gm = GameManager.instance;
-        unlockedCrouch = gm.HasAbility(Ability.Crouch);
-        unlockedDash = gm.HasAbility(Ability.Dash);
-        unlockedDive = gm.HasAbility(Ability.Dive);
-        unlockedSlide = gm.HasAbility(Ability.Slide);
-        unlockedWallRun = gm.HasAbility(Ability.WallRun);
-        unlockedSprint = gm.HasAbility(Ability.Sprint);
-
-
-        movementEnabled = true;
+        // Grab the Rigidbody first so an ability-lookup problem can never leave rb null.
         rb = GetComponent<Rigidbody>();
         rb.freezeRotation = true;
+
+        //check unlocks
+        gm = GameManager.instance;
+        if (gm != null)
+        {
+            unlockedCrouch = gm.HasAbility(Ability.Crouch);
+            unlockedDash = gm.HasAbility(Ability.Dash);
+            unlockedDive = gm.HasAbility(Ability.Dive);
+            unlockedSlide = gm.HasAbility(Ability.Slide);
+            unlockedWallRun = gm.HasAbility(Ability.WallRun);
+            unlockedSprint = gm.HasAbility(Ability.Sprint);
+        }
+
+        movementEnabled = true;
 
         readyToJump = true;
         

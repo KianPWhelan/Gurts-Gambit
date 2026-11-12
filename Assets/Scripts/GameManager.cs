@@ -3,7 +3,26 @@ using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
-    public static GameManager instance { get; private set; }
+    private static GameManager _instance;
+
+    // Lazily finds or creates the manager so scenes without a GameManager object (1stScene, 2ndScene)
+    // or scripts that run before it exists never see null.
+    public static GameManager instance
+    {
+        get
+        {
+            if (_instance == null)
+            {
+                _instance = FindFirstObjectByType<GameManager>();
+                if (_instance == null)
+                {
+                    _instance = new GameObject("GameManager").AddComponent<GameManager>();
+                }
+            }
+            return _instance;
+        }
+        private set => _instance = value;
+    }
     public event Action<int> OnScoreChanged;
     public event Action<int> OnCollectiblesChanged;
 
@@ -35,13 +54,13 @@ public class GameManager : MonoBehaviour
 
     private void Awake()
     {
-        if (instance != null && instance != this)
+        if (_instance != null && _instance != this)
         {
             Destroy(this);
         }
         else
         {
-            instance = this;
+            _instance = this;
             DontDestroyOnLoad(gameObject);
             UnlockAll();
         }
