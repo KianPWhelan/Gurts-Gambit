@@ -13,10 +13,18 @@ public class LevelManager : MonoBehaviour
 
     private Vector3 nextSpawnPosition;
     private List<LevelChunk> activeChunks = new List<LevelChunk>(); // Swapped to a List for precise indexing
+    public List<LevelChunk> chunksCanSpawn = new List<LevelChunk>();
 
     private void Awake()
     {
         nextSpawnPosition = Vector3.zero;
+        
+    }
+
+    void Start()
+    {
+        Debug.Log(FindAnyObjectByType<PlayerMovement>());
+        CreateSpawnableList();
 
         // Spawn Chunk 1
         SpawnSpecificChunk(startingChunk);
@@ -26,11 +34,6 @@ public class LevelManager : MonoBehaviour
         {
             SpawnRandomChunk();
         }
-    }
-
-    void Start()
-    {
-        Debug.Log(FindAnyObjectByType<PlayerMovement>());
 
         player = FindAnyObjectByType<PlayerMovement>().GetComponent<Transform>();
     }
@@ -63,8 +66,8 @@ public class LevelManager : MonoBehaviour
 
     private void SpawnRandomChunk()
     {
-        int randomIndex = Random.Range(0, chunkPrefabs.Length);
-        SpawnSpecificChunk(chunkPrefabs[randomIndex]);
+        int randomIndex = Random.Range(0, chunksCanSpawn.Count);
+        SpawnSpecificChunk(chunksCanSpawn[randomIndex]);
     }
 
     private void SpawnSpecificChunk(LevelChunk chunkToSpawn)
@@ -84,6 +87,17 @@ public class LevelManager : MonoBehaviour
         if (newChunk.isStartChunk)
         {
             newChunk.spawnPlayer();
+        }
+    }
+
+    private void CreateSpawnableList()
+    {
+        for (int i = 0; i < chunkPrefabs.Length; i++)
+        {
+            if (GameManager.instance.HasAbility(chunkPrefabs[i].requiredAbilities))
+            {
+                chunksCanSpawn.Add(chunkPrefabs[i]);
+            }
         }
     }
 }
