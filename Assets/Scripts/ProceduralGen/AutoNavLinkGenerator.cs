@@ -79,6 +79,12 @@ public class AutoNavLinkGenerator : MonoBehaviour
                 ProbeFromEdgePoint(edgeHit.position, outwardDir);
             }
         }
+
+        // New links are enabled by default; let every Gurt re-filter them against his current jump stats.
+        foreach (GoblinAI gurt in FindObjectsByType<GoblinAI>(FindObjectsSortMode.None))
+        {
+            gurt.UpdateAvailableJumps();
+        }
     }
 
     // Uniform XZ grid (aligned to world multiples of edgeSampleSpacing) rasterized over every NavMesh triangle,
@@ -175,7 +181,7 @@ public class AutoNavLinkGenerator : MonoBehaviour
             if (dist > maxHorizontalJumpDist) continue;
             Vector3 probeOrigin = highPoint + outwardDir * dist + Vector3.up * 2.5f;
 
-            if (!Physics.Raycast(probeOrigin, Vector3.down, out RaycastHit hit, maxDropDownHeight + 3.0f, obstacleMask, QueryTriggerInteraction.Ignore))
+            if (!Physics.Raycast(probeOrigin, Vector3.down, out RaycastHit hit, Mathf.Infinity, obstacleMask, QueryTriggerInteraction.Ignore))
                 continue;
             if (!NavMesh.SamplePosition(hit.point, out NavMeshHit lowerNavHit, 1.0f, NavMesh.AllAreas)) continue;
 
@@ -187,18 +193,14 @@ public class AutoNavLinkGenerator : MonoBehaviour
             float horizDist = Vector2.Distance(new Vector2(highPoint.x, highPoint.z), new Vector2(lowPoint.x, lowPoint.z));
             if (horizDist > maxHorizontalJumpDist) continue;
 
-            bool isJumpUp = deltaY >= -0.5f && deltaY <= maxJumpUpHeight;
-            bool isDrop = deltaY > maxJumpUpHeight && deltaY <= maxDropDownHeight;
-            if (!isJumpUp && !isDrop) continue;
-
             int levelKey = Mathf.RoundToInt(lowPoint.y * 2f);
             if (linkedLevels.Contains(levelKey)) continue;
 
             if (!HasJumpArcClearance(lowPoint, highPoint)) continue;
 
             linkedLevels.Add(levelKey);
-            if (isJumpUp) TryCreateLink(lowPoint, highPoint, bidirectional: true);
-            else TryCreateLink(highPoint, lowPoint, bidirectional: false);
+            // Pre-bake every geometric possibility; the agent filters links by its current upgrades at runtime.
+            TryCreateLink(lowPoint, highPoint);
         }
     }
 
@@ -249,8 +251,14 @@ public class AutoNavLinkGenerator : MonoBehaviour
         return Physics.SphereCast(from, JumpClearanceRadius, delta / dist, out RaycastHit _, dist, obstacleMask, QueryTriggerInteraction.Ignore);
     }
 
-    private void TryCreateLink(Vector3 startWorld, Vector3 endWorld, bool bidirectional)
+    private void TryCreateLink(Vector3 pointA, Vector3 pointB)
     {
+        // startPoint is always the higher ledge, so a one-way link is always a drop.
+        bool aIsHigher = pointA.y >= pointB.y;
+        Vector3 startWorld = aIsHigher ? pointA : pointB;
+        Vector3 endWorld = aIsHigher ? pointB : pointA;
+        bool bidirectional = startWorld.y - endWorld.y <= maxJumpUpHeight;
+
         foreach (var existing in createdLinks)
         {
             if (Vector3.Distance(existing.start, startWorld) < minLinkSpacing && Vector3.Distance(existing.end, endWorld) < minLinkSpacing) return;
