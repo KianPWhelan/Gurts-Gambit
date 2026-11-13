@@ -198,7 +198,8 @@ public class GoblinAI : MonoBehaviour
 
     private void TryAcquirePlayer()
     {
-        GameObject playerObj = GameObject.FindGameObjectWithTag("Player") ?? GameObject.Find("Player");
+        //GameObject playerObj = GameObject.FindGameObjectWithTag("Player") ?? GameObject.Find("Player");
+        PlayerMovement playerObj = FindAnyObjectByType<PlayerMovement>();
         if (playerObj != null)
         {
             targetPlayer = playerObj.transform;

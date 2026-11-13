@@ -450,6 +450,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GoblinAI
   targetPlayer: {fileID: 0}
+  moveSpeed: 10
+  acceleration: 18
+  angularSpeed: 360
+  velocityPredictionTime: 0.25
+  maxNavJumpDistance: 10
+  jumpArcHeight: 3
+  jumpSpeedMultiplier: 1.15
+  maxEmergencyLeapDistance: 16
+  maxEmergencyLeapHeight: 10
+  stuckBeforeLeapTime: 2
+  catchDistance: 1.35
+  reloadOnCatch: 1
 --- !u!1 &1449839594454686059
 GameObject:
   m_ObjectHideFlags: 0
