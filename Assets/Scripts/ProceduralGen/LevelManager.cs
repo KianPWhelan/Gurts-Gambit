@@ -9,14 +9,15 @@ public class LevelManager : MonoBehaviour
 
     [Header("Generation Settings")]
     public Transform player;
+    public int levelSize = 5;
     public int totalActiveChunks = 3; // Exactly how many chunks exist at once
-
-    private Vector3 nextSpawnPosition;
-    private List<LevelChunk> activeChunks = new List<LevelChunk>(); // Swapped to a List for precise indexing
     public List<LevelChunk> chunksCanSpawn = new List<LevelChunk>();
 
+    private List<LevelChunk> activeChunks = new List<LevelChunk>(); // Swapped to a List for precise indexing
+    private Vector3 nextSpawnPosition;
+    private AutoNavLinkGenerator navLinkGenerator;
     int chunkCount = 0;
-    int levelSize = 1;
+    
 
     private void Awake()
     {
@@ -26,19 +27,23 @@ public class LevelManager : MonoBehaviour
 
     void Start()
     {
-        Debug.Log(FindAnyObjectByType<PlayerMovement>());
+        navLinkGenerator = FindAnyObjectByType<AutoNavLinkGenerator>();
+
         CreateSpawnableList();
 
         // Spawn Chunk 1
         SpawnSpecificChunk(startingChunk);
 
         // Spawn Chunk 2 and Chunk 3
-        for (int i = 0; i < totalActiveChunks - 1; i++)
+        for (int i = 0; i < levelSize; i++)
         {
             SpawnRandomChunk();
         }
 
         player = FindAnyObjectByType<PlayerMovement>().GetComponent<Transform>();
+
+        navLinkGenerator.ClearGeneratedLinks();
+        navLinkGenerator.BakeAndGenerateLinks();
     }
 
     void Update()
@@ -54,18 +59,18 @@ public class LevelManager : MonoBehaviour
             Debug.Log($"playerPos.x: {player.position.z}, enPoint.x: {currentChunk.endConnection.position.z}");
 
             // The millisecond your X position crosses the end of your current chunk...
-            if (player.position.z > currentChunk.endConnection.position.z)
-            {
-                // 1. Instantly delete the oldest chunk (Chunk 1)
-                LevelChunk oldestChunk = activeChunks[0];
-                activeChunks.RemoveAt(0);
-                Destroy(oldestChunk.gameObject);
+            //if (player.position.z > currentChunk.endConnection.position.z)
+            //{
+            //    // 1. Instantly delete the oldest chunk (Chunk 1)
+            //    LevelChunk oldestChunk = activeChunks[0];
+            //    activeChunks.RemoveAt(0);
+            //    Destroy(oldestChunk.gameObject);
 
-                // 2. Instantly spawn the newest chunk (Chunk 4) at the end of the track
-                SpawnRandomChunk();
+            //    // 2. Instantly spawn the newest chunk (Chunk 4) at the end of the track
+            //    SpawnRandomChunk();
                 
 
-            }
+            //}
         }
     }
 
@@ -93,6 +98,7 @@ public class LevelManager : MonoBehaviour
         if (newChunk.isStartChunk)
         {
             newChunk.spawnPlayer();
+            newChunk.spawnGurt();
         }
         if (isFinalChunk)
         {

@@ -5,8 +5,7 @@ public class GameManager : MonoBehaviour
 {
     private static GameManager _instance;
 
-    // Lazily finds or creates the manager so scenes without a GameManager object (1stScene, 2ndScene)
-    // or scripts that run before it exists never see null.
+
     public static GameManager instance
     {
         get

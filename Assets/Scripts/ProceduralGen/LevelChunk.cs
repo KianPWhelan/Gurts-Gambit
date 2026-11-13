@@ -4,22 +4,34 @@ using UnityEngine;
 public class LevelChunk : MonoBehaviour
 {
     public bool isStartChunk = false;
+
+    [Header("Connection Points")]
     [Tooltip("The exact point where the next chunk will spawn")]
     public Transform endConnection;
     public Transform startConnection;
+
+    [Header("Spawn Points")]
     [SerializeField] Transform endLevelPoint;
     [SerializeField] private Transform spawnPoint;
+    [SerializeField] Transform gurtSpawnPoint;
+
+    [Header("Spawned Objects")]
+    [SerializeField] GoblinAI gurt;
     [SerializeField] GameObject player;
     [SerializeField] LevelComplete levelEnd;
 
-    
 
+    [Header("Ability Flags")]
+    [Tooltip("Abilities the player must aquire for this chunk to be spawned")]
     public Ability requiredAbilities = Ability.None;
    
-
+    public void spawnGurt()
+    {
+        GoblinAI gurtToSpawn = Instantiate(gurt, gurtSpawnPoint.position, Quaternion.identity);
+    }
     public void spawnPlayer()
     {
-            GameObject playerToSpawn = Instantiate(player, spawnPoint.position, Quaternion.identity); 
+        GameObject playerToSpawn = Instantiate(player, spawnPoint.position, Quaternion.identity); 
     }
 
     public void spawnEnd()
