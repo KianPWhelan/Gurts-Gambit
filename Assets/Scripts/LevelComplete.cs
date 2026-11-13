@@ -24,15 +24,32 @@ public class LevelComplete : MonoBehaviour
 
     private GameObject parent;
 
+    private PlayerMovement playerInit;
 
+    private void Start()
+    {
+        playerInit = FindAnyObjectByType<PlayerMovement>();
+        camera = FindAnyObjectByType<CinemachineCamera>();
+        for (int i = 0; i < playerInit.GetComponentsInChildren<Transform>().Length; i++)
+        {
+            if (playerInit.GetComponentsInChildren<Transform>()[i].name == "CameraPos")
+            {
+                firstPersonPosition = playerInit.GetComponentsInChildren<Transform>()[i];
+            }
+            if(playerInit.GetComponentsInChildren<Transform>()[i].name == "Orientation")
+            {
+                orientation = playerInit.GetComponentsInChildren<Transform>()[i];
+            }
+        }
+        
+    }
     private void OnTriggerEnter(Collider other)
     {
-        
+
         PlayerMovement player = other.GetComponent<PlayerMovement>();
 
         parent = other.transform.parent.gameObject;
-        
-        //Stop player movement basically so he dont slide into frame
+
 
 
         ThirdPersonCam camScript = camera.GetComponent<ThirdPersonCam>();
@@ -44,13 +61,19 @@ public class LevelComplete : MonoBehaviour
         CinemachineRotationComposer rotationComposer = camera.GetComponent<CinemachineRotationComposer>();
 
         CinemachineInputAxisController axisController = camera.GetComponent<CinemachineInputAxisController>();
-        
+
 
         if (player == null)
         {
             player = other.GetComponentInParent<PlayerMovement>();
         }
         GetComponentInChildren<MeshRenderer>().enabled = false; //disable visuals for level exit
+
+        //Stop player movement basically so he dont slide into frame
+        if (player != null) 
+        {
+            playerInit.GetComponent<Rigidbody>().linearVelocity = Vector3.zero;
+        }    
 
         camPosStore = camera.transform;
 

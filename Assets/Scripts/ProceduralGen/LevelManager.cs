@@ -15,6 +15,9 @@ public class LevelManager : MonoBehaviour
     private List<LevelChunk> activeChunks = new List<LevelChunk>(); // Swapped to a List for precise indexing
     public List<LevelChunk> chunksCanSpawn = new List<LevelChunk>();
 
+    int chunkCount = 0;
+    int levelSize = 1;
+
     private void Awake()
     {
         nextSpawnPosition = Vector3.zero;
@@ -60,6 +63,8 @@ public class LevelManager : MonoBehaviour
 
                 // 2. Instantly spawn the newest chunk (Chunk 4) at the end of the track
                 SpawnRandomChunk();
+                
+
             }
         }
     }
@@ -67,10 +72,11 @@ public class LevelManager : MonoBehaviour
     private void SpawnRandomChunk()
     {
         int randomIndex = Random.Range(0, chunksCanSpawn.Count);
-        SpawnSpecificChunk(chunksCanSpawn[randomIndex]);
+        chunkCount++;
+        SpawnSpecificChunk(chunksCanSpawn[randomIndex], chunkCount >= levelSize);
     }
 
-    private void SpawnSpecificChunk(LevelChunk chunkToSpawn)
+    private void SpawnSpecificChunk(LevelChunk chunkToSpawn, bool isFinalChunk = false)
     {
         LevelChunk newChunk = Instantiate(chunkToSpawn, Vector3.zero, Quaternion.identity);
 
@@ -87,6 +93,10 @@ public class LevelManager : MonoBehaviour
         if (newChunk.isStartChunk)
         {
             newChunk.spawnPlayer();
+        }
+        if (isFinalChunk)
+        {
+            newChunk.spawnEnd();
         }
     }
 
