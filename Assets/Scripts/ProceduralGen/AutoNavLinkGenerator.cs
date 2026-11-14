@@ -10,6 +10,8 @@ public class AutoNavLinkGenerator : MonoBehaviour
     public bool generateOnStart = true;
     public float edgeSampleSpacing = 1.5f;
     public float[] outwardProbeDistances = new float[] { 2f, 4f, 6f, 8f, 10f };
+    [Tooltip("Maximum downward distance the laser will check for a landing spot when baking.")]
+    public float maxDropRaycastDistance = 20f;
 
     [Header("Gurt Jump Constraints")]
     public float maxJumpUpHeight = 6.0f;
@@ -81,7 +83,7 @@ public class AutoNavLinkGenerator : MonoBehaviour
         }
 
         // New links are enabled by default; let every Gurt re-filter them against his current jump stats.
-        foreach (GoblinAI gurt in FindObjectsByType<GoblinAI>(FindObjectsSortMode.None))
+        foreach (GoblinAI gurt in FindObjectsByType<GoblinAI>())
         {
             gurt.UpdateAvailableJumps();
         }
@@ -181,7 +183,7 @@ public class AutoNavLinkGenerator : MonoBehaviour
             if (dist > maxHorizontalJumpDist) continue;
             Vector3 probeOrigin = highPoint + outwardDir * dist + Vector3.up * 2.5f;
 
-            if (!Physics.Raycast(probeOrigin, Vector3.down, out RaycastHit hit, Mathf.Infinity, obstacleMask, QueryTriggerInteraction.Ignore))
+            if (!Physics.Raycast(probeOrigin, Vector3.down, out RaycastHit hit, maxDropRaycastDistance, obstacleMask, QueryTriggerInteraction.Ignore))
                 continue;
             if (!NavMesh.SamplePosition(hit.point, out NavMeshHit lowerNavHit, 1.0f, NavMesh.AllAreas)) continue;
 
