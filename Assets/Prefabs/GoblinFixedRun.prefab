@@ -190,7 +190,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -7091164038167747304, guid: b7d6b7bf067893d40b76f3eba0c01451, type: 3}
+  - {fileID: 2100000, guid: d0a5fbfb68fcf254aa9e238d10e59704, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -455,10 +455,20 @@ MonoBehaviour:
   angularSpeed: 360
   velocityPredictionTime: 0.25
   maxNavJumpDistance: 10
+  emergencyNavJumpDistance: 25
+  hasSpeedBuff: 0
+  speedBuffMultiplier: 1.5
+  hasJumpBuff: 0
+  jumpBuffMultiplier: 1.5
+  hasSpitUpgrade: 0
+  spitPrefab: {fileID: 0}
+  spitSpawnPoint: {fileID: 0}
+  spitMinCooldown: 2
+  spitMaxCooldown: 4
+  spitVelocity: 20
+  spitAimHeight: 1
   jumpArcHeight: 3
   jumpSpeedMultiplier: 1.15
-  maxEmergencyLeapDistance: 16
-  maxEmergencyLeapHeight: 10
   stuckBeforeLeapTime: 2
   catchDistance: 1.35
   reloadOnCatch: 1
@@ -519,7 +529,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -7091164038167747304, guid: b7d6b7bf067893d40b76f3eba0c01451, type: 3}
+  - {fileID: 2100000, guid: d0a5fbfb68fcf254aa9e238d10e59704, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1249,7 +1259,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -7091164038167747304, guid: b7d6b7bf067893d40b76f3eba0c01451, type: 3}
+  - {fileID: 2100000, guid: d0a5fbfb68fcf254aa9e238d10e59704, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1595,7 +1605,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -7091164038167747304, guid: b7d6b7bf067893d40b76f3eba0c01451, type: 3}
+  - {fileID: 2100000, guid: d0a5fbfb68fcf254aa9e238d10e59704, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1943,7 +1953,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -7091164038167747304, guid: b7d6b7bf067893d40b76f3eba0c01451, type: 3}
+  - {fileID: 2100000, guid: d0a5fbfb68fcf254aa9e238d10e59704, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

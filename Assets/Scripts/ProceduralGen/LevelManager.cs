@@ -79,6 +79,8 @@ public class LevelManager : MonoBehaviour
         int randomIndex = Random.Range(0, chunksCanSpawn.Count);
         chunkCount++;
         SpawnSpecificChunk(chunksCanSpawn[randomIndex], chunkCount >= levelSize);
+        RemoveChunkFromPool(randomIndex);
+
     }
 
     private void SpawnSpecificChunk(LevelChunk chunkToSpawn, bool isFinalChunk = false)
@@ -106,6 +108,14 @@ public class LevelManager : MonoBehaviour
         }
     }
 
+    private void RemoveChunkFromPool(int index)
+    {
+        chunksCanSpawn.RemoveAt(index);
+        if (chunksCanSpawn.Count == 0)
+        {
+            CreateSpawnableList();
+        }
+    }
     private void CreateSpawnableList()
     {
         for (int i = 0; i < chunkPrefabs.Length; i++)
