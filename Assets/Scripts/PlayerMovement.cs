@@ -106,10 +106,27 @@ public class PlayerMovement : MonoBehaviour
 
 
     public bool movementEnabled = true;
+    
+    public Transform playerModel;
+    public float turnspeed = 720f;
+
 
     private GameManager gm;
+
+    public Animator animator;
+
+    public readonly int IdleHash = Animator.StringToHash("idle");
+    public readonly int DiveHash = Animator.StringToHash("diving");
+    public readonly int WalkHash = Animator.StringToHash("walking");
+    public readonly int JumpHash = Animator.StringToHash("jump");
+    public readonly int FallHash =  Animator.StringToHash("falling");
     void Start()
     {
+        animator = GetComponentInChildren<Animator>();
+        if (playerModel == null)
+        {
+            playerModel = orientation; //Literally in case Yo isn't loaded in, just set a dummy value so it doesnt break.
+        }
         // Grab the Rigidbody first so an ability-lookup problem can never leave rb null.
         rb = GetComponent<Rigidbody>();
         rb.freezeRotation = true;
@@ -140,6 +157,11 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
+
+        if (!wallRunning)
+        {
+            RotateToInput();
+        }
         
             //Checking if grounded
             grounded = Physics.Raycast(groundCheck.position, Vector3.down, playerHeight * 0.5f + 0.3f, whatIsGround);
@@ -176,8 +198,13 @@ public class PlayerMovement : MonoBehaviour
             //Drag
             if (grounded || wallRunning)
             {
-                //rb.linearDamping = groundDrag;
+                rb.linearDamping = groundDrag;
                 alreadyDived = false;
+            }
+
+            if (grounded && !dashing && !sliding && !diving)
+            {
+                rb.linearDamping = groundDrag;
             }
             else
                 rb.linearDamping = 1;
@@ -208,9 +235,48 @@ public class PlayerMovement : MonoBehaviour
                 lastShiftPress = Time.time;
             }
 
+            UpdateAnimator();
       //  Debug.Log($"grounded={grounded} state={state} drag={rb.linearDamping} " +
       //$"speed={new Vector3(rb.linearVelocity.x, 0, rb.linearVelocity.z).magnitude:F1} " + $"damping={rb.linearDamping}");
 
+    }
+
+    private void UpdateAnimator()
+    {
+        if (animator == null)
+        {
+            return;
+        }
+
+        Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+        bool isMoving = grounded && flatVel.magnitude > 0.7f;
+
+        animator.SetBool(IdleHash, !isMoving && !diving && grounded && !wallRunning);
+        animator.SetBool(WalkHash, isMoving && !diving && grounded && !wallRunning);
+        animator.SetBool(JumpHash, hasJumped && !diving && !grounded && !wallRunning);
+        animator.SetBool(DiveHash, diving && !wallRunning);
+        animator.SetBool(FallHash, !diving && !grounded && !wallRunning);
+    }
+    
+   
+    
+    private Vector3 GetInputDir()
+    {
+        Vector3 camF = orientation.forward;
+        camF.y = 0f;
+        camF.Normalize();
+        Vector3 camR = orientation.right;
+        camR.y = 0f; camR.Normalize();
+        return (camF * vertical + camR * horizontal).normalized;
+    }
+
+    private void RotateToInput()
+    {
+        if (!movementEnabled || dashing || diving) return;
+        Vector3 inputDir = GetInputDir();
+        if (inputDir.sqrMagnitude < 0.01f) return;
+        Quaternion target = Quaternion.LookRotation(inputDir);
+        playerModel.rotation = Quaternion.RotateTowards(playerModel.rotation, target, turnspeed * Time.deltaTime);
     }
 
     private void FixedUpdate()
@@ -302,7 +368,7 @@ public class PlayerMovement : MonoBehaviour
             moveSpeed = sprintSpeed;
         }
 
-        if (unlockedDive && diving)
+        else if (unlockedDive && diving)
         {
             state = MovementState.diving;
             moveSpeed = diveSpeed;
@@ -478,7 +544,10 @@ public class PlayerMovement : MonoBehaviour
 
     public IEnumerator Dive()
     {
-
+        if (wallRunning)
+        {
+            yield break;
+        }
         hasJumped = false;
         
         float timeElapsed = 0f;
@@ -488,8 +557,8 @@ public class PlayerMovement : MonoBehaviour
 
         float steerInfluence = 0.3f;
 
-        Vector3 diveDir = orientation.forward * vertical + orientation.right * horizontal;
-        if(diveDir == Vector3.zero) diveDir = orientation.forward;
+        Vector3 diveDir = playerModel.forward * vertical + playerModel.right * horizontal;
+        if(diveDir == Vector3.zero) diveDir = playerModel.forward;
         diveDir = diveDir.normalized;
         
         
@@ -498,18 +567,18 @@ public class PlayerMovement : MonoBehaviour
         while (diving)
         {
 
+            if (wallRunning) break;
             if (Input.GetKeyDown(jumpKey)  && hasJumped)
             {
                 break;
             }
             
-            Vector3 steerDir = (orientation.forward * vertical + orientation.right * horizontal).normalized;
+            Vector3 steerDir = (playerModel.forward * vertical + playerModel.right * horizontal).normalized;
 
             Vector3 finalVector = diveDir + (steerDir * steerInfluence);
 
             rb.linearVelocity = new Vector3(finalVector.x * diveSpeed, rb.linearVelocity.y, finalVector.z * diveSpeed);
-            if (wallRunning) break;
-            if (timeElapsed > 0.2f)
+            if (timeElapsed > 0.5f)
             {
                 if (grounded) break;
             }

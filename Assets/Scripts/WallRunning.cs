@@ -4,6 +4,7 @@ using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 using System.Numerics;
+using Quaternion = UnityEngine.Quaternion;
 using Vector3 = UnityEngine.Vector3;
 
 public class WallRunning : MonoBehaviour
@@ -27,10 +28,7 @@ public class WallRunning : MonoBehaviour
     public float minJumpHeight;
 
     [Header("Detection")]
-    private RaycastHit leftWallHit;
-    private RaycastHit rightWallHit;
-    private bool wallLeft;
-    private bool wallRight;
+    private bool wallOnRight;
     
     [Header("WallJump")]
     
@@ -50,10 +48,15 @@ public class WallRunning : MonoBehaviour
 
     // NEW: tracks how long we've been wall running this run
     private float wallRunTimer;
+
+    public Animator animator;
     
+    public readonly int WRLHash = Animator.StringToHash("WR.L");
+    public readonly int WRRHash = Animator.StringToHash("WR.R");
 
     void Start()
     {
+        animator = GetComponentInChildren<Animator>();
         //cc = GetComponent<CharacterController>();
         rb = GetComponent<Rigidbody>();
         move = GetComponent<PlayerMovement>();
@@ -76,6 +79,13 @@ public class WallRunning : MonoBehaviour
         {
             rb.linearDamping = originallinearDamp;
         }
+
+        if (!move.wallRunning)
+        {
+            animator.SetBool(WRLHash, false);
+            animator.SetBool(WRRHash, false);
+            rb.useGravity = true;
+        }
     }
 
     private void FixedUpdate()
@@ -87,38 +97,58 @@ public class WallRunning : MonoBehaviour
         }
     }
 
+    private RaycastHit wallHit;
+    private bool hasWall;
+
     private void CheckForWalls()
     {
-        wallRight = Physics.Raycast(transform.position, orientation.right, out rightWallHit, wallCheckDistance, wallLayer);
-        wallLeft = Physics.Raycast(transform.position, -orientation.right, out leftWallHit, wallCheckDistance, wallLayer);
+        hasWall = false;
+        float best = float.MaxValue;
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 dir  = Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward;
+            if (Physics.Raycast(transform.position, dir, out RaycastHit hit, wallCheckDistance, wallLayer)
+                && hit.distance < best)
+            {
+                best = hit.distance;
+                wallHit = hit;
+                hasWall = true;
+            }
+            if (hasWall)
+                wallOnRight = Vector3.Dot(orientation.right, -wallHit.normal) > 0f;
+        }
     }
 
     private bool AboveGround()
     {
-        
-        return !Physics.Raycast(transform.localPosition, Vector3.down, minJumpHeight, groundLayer) && !move.grounded;
+        return !Physics.Raycast(transform.position, Vector3.down, minJumpHeight, groundLayer) && !move.grounded;
     }
 
+    private float lastWallTime;
     private void StateMachine()
     {
-        if (move.grounded)
-        {
-            canWallRun = true;
-        }
+        if (move.grounded) canWallRun = true;
+        
+
+        bool wallDetected = hasWall && AboveGround();
+        
+        lastWallTime = Time.time;
+        bool wallRecent = Time.time - lastWallTime < 0.05f;
+       
         horizontalInput = Input.GetAxis("Horizontal");
         verticalInput = Input.GetAxis("Vertical");
 
-        bool wallDetected = (wallLeft || wallRight) && AboveGround();
-
         // --- Start wall run ---
+       
         if (wallDetected && !move.wallRunning && canWallRun && move.unlockedWallRun && !move.crouching)
         {
+            
             StartWallRun();
         }
-
        
         if (move.wallRunning)
         {
+            
             //wallRunTimer += Time.deltaTime;
             rb.useGravity = false;
 
@@ -127,7 +157,7 @@ public class WallRunning : MonoBehaviour
                 WallJump();
                 wallRunTimer = maxWallRunTime;
             }
-            else if (wallRunTimer >= maxWallRunTime || !wallDetected)
+            else if (wallRunTimer >= maxWallRunTime || !wallRecent)
             {
                 rb.linearDamping = originallinearDamp;
                 StopWallRun();
@@ -139,17 +169,32 @@ public class WallRunning : MonoBehaviour
 
     private void StartWallRun()
     {
+
+        if (move.diving)
+        {
+            move.StopCoroutine(move.Dive());
+            move.diving = false;
+        }
         move.wallRunning = true;
         wallRunTimer = 0f;
-
         rb.useGravity = false;
         isGravOn = false;
-        rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+        
+        //rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+        //rb.AddForce(Vector3.up * 15f, ForceMode.Impulse);
+        Vector3 v = Vector3.ProjectOnPlane(rb.linearVelocity, wallHit.normal);
+        v.y = 0f;
+        rb.linearVelocity = Vector3.ClampMagnitude(v, move.wallRunSpeed);
+
         rb.AddForce(Vector3.up * 15f, ForceMode.Impulse);
     }
 
     private void WallRunningMovement()
     {
+        animator.SetBool(WRLHash, !wallOnRight);
+        animator.SetBool(WRRHash, wallOnRight);
+            
+        
         wallRunTimer += Time.deltaTime;
         if (rb.useGravity)
         {
@@ -164,13 +209,16 @@ public class WallRunning : MonoBehaviour
         
         rb.linearVelocity = new Vector3(rb.linearVelocity.x, tempGravity-(wallRunTimer*13), rb.linearVelocity.z);
         
-        Vector3 wallNormal = wallRight ? rightWallHit.normal : leftWallHit.normal;
+        Vector3 wallNormal = wallHit.normal;
         Vector3 wallForward = Vector3.Cross(wallNormal, transform.up);
-
-        if ((orientation.forward - wallForward).magnitude > (orientation.forward - -wallForward).magnitude)
-        {
-            wallForward = -wallForward;
-        }
+        
+        Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+        Vector3 intent = flatVel.sqrMagnitude > 1f ? flatVel : orientation.forward;
+        if (Vector3.Dot(wallForward, intent) < 0f) wallForward = -wallForward;
+        // if ((orientation.forward - wallForward).magnitude > (orientation.forward - -wallForward).magnitude)
+        // {
+        //     wallForward = -wallForward;
+        // }
         
         rb.AddForce(wallForward * wallRunForce, ForceMode.Force);
         rb.AddForce(-wallNormal * 12f, ForceMode.Force);
@@ -178,6 +226,10 @@ public class WallRunning : MonoBehaviour
 
     private void StopWallRun()
     {
+        //Set both to false, i dont wanna check individually
+        animator.SetBool(WRLHash, false);
+        animator.SetBool(WRRHash, false);
+        
         move.wallRunning = false;
         canWallRun = false;
         Invoke(nameof(ResetWallRun), fallOffWRCooldown);
@@ -193,10 +245,13 @@ public class WallRunning : MonoBehaviour
 
     private void WallJump()
     {
+        animator.SetBool(WRLHash, false);
+        animator.SetBool(WRRHash, false);
+
         //rb.useGravity = true;
         rb.linearDamping = originallinearDamp;
         isGravOn = true;
-        Vector3 wallNormal = wallRight ? rightWallHit.normal : leftWallHit.normal;
+        Vector3 wallNormal = wallHit.normal;
 
         Vector3 forceToApply = (wallNormal * wallJumpSideForce) + (transform.up * wallJumpUpForce);
         

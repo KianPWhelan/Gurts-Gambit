@@ -98,6 +98,7 @@ public class LevelComplete : MonoBehaviour
     //Fix Camera always turning left when completing a level
     IEnumerator MoveCamera(Transform player)
     {
+        GameObject yo = null;
         
         foreach (Transform child in parent.transform)
         {
@@ -106,7 +107,13 @@ public class LevelComplete : MonoBehaviour
                 Debug.Log("Orientation found");
                 orientation = child;
             }
+
+            if (child.name == "Yo")
+            {
+                yo = child.gameObject;
+            }
         }
+    ;
         
         float time = 1.2f;
         Vector3 cameraPosition = camera.transform.position;
@@ -130,8 +137,8 @@ public class LevelComplete : MonoBehaviour
             camera.transform.rotation = Quaternion.Slerp(startRotation, cameraRotation, easedPercentage);
             yield return null;
         }
-
-
+        
+        yo.SetActive(false);
         Transform refOrientation = orientation != null ? orientation : player;
         camera.transform.position = firstPersonPosition.position;
         // 1. Calculate the spawn position 3 units in front of the spawn point
@@ -141,6 +148,7 @@ public class LevelComplete : MonoBehaviour
         Quaternion spawnRot = refOrientation.rotation * Quaternion.Euler(0f, 180f, 0f);
 
         // 3. FIX: Pass the corrected 'spawnRot' directly into Instantiate
+        
         GameObject card = Instantiate(Card, spawnPos, spawnRot);
 
 
@@ -159,6 +167,7 @@ public class LevelComplete : MonoBehaviour
 
         yield return new WaitForSeconds(4.78f/1.5f);
 
+        
         foreach (Transform child in children)
         {
             BoxCollider boxCollider = child.GetComponent<BoxCollider>();
