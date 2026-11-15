@@ -3,7 +3,32 @@ guid: 8ba0e634bac17b348b51fd56c3337378
 ModelImporter:
   serializedVersion: 24501
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gloves
+    second: {fileID: 2100000, guid: 4fa3616d70a8324499229914706c66f2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Material
+    second: {fileID: 2100000, guid: 0519137308dfe5c459152f3a01af868f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Shirt,Hat
+    second: {fileID: 2100000, guid: ef07f1c77f46596459445f4b1ec5ee28, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: outline
+    second: {fileID: 2100000, guid: 0b2d09aff630f6046b9e6c5595778613, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: skin
+    second: {fileID: 2100000, guid: 5b54f7a2d4cc6b442811c8f6f3b9a55b, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
