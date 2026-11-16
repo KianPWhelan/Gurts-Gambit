@@ -16,6 +16,9 @@ public class LevelManager : MonoBehaviour
     private List<LevelChunk> activeChunks = new List<LevelChunk>(); // Swapped to a List for precise indexing
     private Vector3 nextSpawnPosition;
     private AutoNavLinkGenerator navLinkGenerator;
+    private LevelChunk playerChunk;
+    private LevelChunk mostRecentPlayerChunk;
+    private bool shouldMoveGurt = false;
     int chunkCount = 0;
     
 
@@ -48,30 +51,23 @@ public class LevelManager : MonoBehaviour
 
     void Update()
     {
-        
-        // We only run this check if we have enough chunks loaded
-        if (activeChunks.Count >= 2)
+        mostRecentPlayerChunk = playerChunk;
+        for (int i = 0; i < activeChunks.Count; i++) 
         {
-            // activeChunks[0] is the chunk behind you.
-            // activeChunks[1] is the chunk you are currently in.
-            // We want to know the exact moment you step out of [1] and into [2].
-            LevelChunk currentChunk = activeChunks[1];
-            Debug.Log($"playerPos.x: {player.position.z}, enPoint.x: {currentChunk.endConnection.position.z}");
-
-            // The millisecond your X position crosses the end of your current chunk...
-            //if (player.position.z > currentChunk.endConnection.position.z)
-            //{
-            //    // 1. Instantly delete the oldest chunk (Chunk 1)
-            //    LevelChunk oldestChunk = activeChunks[0];
-            //    activeChunks.RemoveAt(0);
-            //    Destroy(oldestChunk.gameObject);
-
-            //    // 2. Instantly spawn the newest chunk (Chunk 4) at the end of the track
-            //    SpawnRandomChunk();
-                
-
-            //}
+            Vector3 startOfChunk = activeChunks[i].startConnection.position;
+            Vector3 endOfchunk = activeChunks[i].endConnection.position;
+            if (player.position.z > startOfChunk.z && player.position.z < endOfchunk.z)
+            {
+                playerChunk = activeChunks[i];
+            }
         }
+
+        shouldMoveGurt = mostRecentPlayerChunk != playerChunk;
+        Debug.Log(shouldMoveGurt);
+        if (shouldMoveGurt) MoveGurt();
+        
+
+
     }
 
     private void SpawnRandomChunk()
@@ -125,5 +121,13 @@ public class LevelManager : MonoBehaviour
                 chunksCanSpawn.Add(chunkPrefabs[i]);
             }
         }
+    }
+
+    private void MoveGurt()
+    {
+        GoblinAI gurt = FindAnyObjectByType<GoblinAI>();
+        Destroy(gurt.gameObject);
+        playerChunk.spawnGurt();
+        shouldMoveGurt = false;
     }
 }

@@ -13,7 +13,7 @@ public class LevelChunk : MonoBehaviour
     [Header("Spawn Points")]
     [SerializeField] Transform endLevelPoint;
     [SerializeField] private Transform spawnPoint;
-    [SerializeField] Transform gurtSpawnPoint;
+    [SerializeField] public Transform gurtSpawnPoint;
 
     [Header("Spawned Objects")]
     [SerializeField] GoblinAI gurt;
