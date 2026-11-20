@@ -43,10 +43,16 @@ public class LevelManager : MonoBehaviour
             SpawnRandomChunk();
         }
 
-        player = FindAnyObjectByType<PlayerMovement>().GetComponent<Transform>();
+        
 
         navLinkGenerator.ClearGeneratedLinks();
         navLinkGenerator.BakeAndGenerateLinks();
+
+        activeChunks[0].spawnPlayer();
+        activeChunks[0].spawnGurt();
+
+
+        player = FindAnyObjectByType<PlayerMovement>().GetComponent<Transform>();
     }
 
     void Update()
@@ -92,11 +98,11 @@ public class LevelManager : MonoBehaviour
         nextSpawnPosition = newChunk.endConnection.position;
         activeChunks.Add(newChunk);
 
-        if (newChunk.isStartChunk)
-        {
-            newChunk.spawnPlayer();
-            newChunk.spawnGurt();
-        }
+        //if (newChunk.isStartChunk)
+        //{
+        //    newChunk.spawnPlayer();
+        //    newChunk.spawnGurt();
+        //}
         if (isFinalChunk)
         {
             newChunk.spawnEnd();

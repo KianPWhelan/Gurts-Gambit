@@ -79,7 +79,7 @@ public class GameManager : MonoBehaviour
         Unlock(Ability.Crouch);
         Unlock(Ability.Sprint);
         Unlock(Ability.WallRun);
-        //Unlock(Ability.Slide);
+        Unlock(Ability.DoubleJump);
         Unlock(Ability.Dash);
         Unlock(Ability.Dive);
     }
