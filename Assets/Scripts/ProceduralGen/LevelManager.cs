@@ -63,7 +63,6 @@ public class LevelManager : MonoBehaviour
         }
 
         shouldMoveGurt = mostRecentPlayerChunk != playerChunk;
-        Debug.Log(shouldMoveGurt);
         if (shouldMoveGurt) MoveGurt();
         
 
