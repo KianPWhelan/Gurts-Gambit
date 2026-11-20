@@ -50,7 +50,7 @@ public class LevelComplete : MonoBehaviour
 
         parent = other.transform.parent.gameObject;
 
-
+        
 
         ThirdPersonCam camScript = camera.GetComponent<ThirdPersonCam>();
 
@@ -68,7 +68,12 @@ public class LevelComplete : MonoBehaviour
             player = other.GetComponentInParent<PlayerMovement>();
         }
         GetComponentInChildren<MeshRenderer>().enabled = false; //disable visuals for level exit
+        if (player.crouching)
+        {
+            player.crouching = false;
+        }
 
+        player.movementEnabled = false;
         //Stop player movement basically so he dont slide into frame
         if (player != null) 
         {

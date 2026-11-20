@@ -20,7 +20,7 @@ public class PlayerMovement : MonoBehaviour
     //Just 
     public int JumpCount = 1;
     private int JumpsLeft;
-    private bool hasJumped;
+    public bool hasJumped;
     
     
     [Header("Crouching")] 
@@ -109,8 +109,11 @@ public class PlayerMovement : MonoBehaviour
     
     public Transform playerModel;
     public float turnspeed = 720f;
-
-
+    
+    private readonly float coyoteTimeMax = 1f;
+    private float coyoteTimeCurr;
+    public bool canCoyoteJump = false;
+    
     private GameManager gm;
 
     public Animator animator;
@@ -120,12 +123,22 @@ public class PlayerMovement : MonoBehaviour
     public readonly int WalkHash = Animator.StringToHash("walking");
     public readonly int JumpHash = Animator.StringToHash("jump");
     public readonly int FallHash =  Animator.StringToHash("falling");
+    public readonly int RunHash = Animator.StringToHash("sprint");
+    
     void Start()
     {
         animator = GetComponentInChildren<Animator>();
         if (playerModel == null)
         {
-            playerModel = orientation; //Literally in case Yo isn't loaded in, just set a dummy value so it doesnt break.
+            foreach (Transform child in this.transform)
+            {
+                if (child.name == "Yo")
+                {
+                    Debug.Log("Yo found.");
+                    playerModel = child;
+                    break;
+                }
+            }
         }
         // Grab the Rigidbody first so an ability-lookup problem can never leave rb null.
         rb = GetComponent<Rigidbody>();
@@ -157,7 +170,23 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
-
+        if (grounded && !wallRunning && !canCoyoteJump)
+        {
+            canCoyoteJump = true;
+            coyoteTimeCurr = 0f;
+            coyoteTimeCurr = 0f;
+            ResetJump();
+        }
+        else if (!grounded && !hasJumped && !diving && !wallRunning)
+        {
+            coyoteTimeCurr += Time.deltaTime;
+            if (Input.GetKey(jumpKey) && coyoteTimeCurr < coyoteTimeMax && canCoyoteJump)
+            {
+                Jump();
+                coyoteTimeCurr = coyoteTimeMax;
+            }
+        }
+        
         if (!wallRunning)
         {
             RotateToInput();
@@ -196,19 +225,7 @@ public class PlayerMovement : MonoBehaviour
             StateHandler();
 
             //Drag
-            if (grounded || wallRunning)
-            {
-                rb.linearDamping = groundDrag;
-                alreadyDived = false;
-            }
-
-            if (grounded && !dashing && !sliding && !diving)
-            {
-                rb.linearDamping = groundDrag;
-            }
-            else
-                rb.linearDamping = 1;
-
+        
             if (Input.GetKeyDown(DiveKey))
             {
                 if (!diving && !alreadyDived)
@@ -253,6 +270,7 @@ public class PlayerMovement : MonoBehaviour
 
         animator.SetBool(IdleHash, !isMoving && !diving && grounded && !wallRunning);
         animator.SetBool(WalkHash, isMoving && !diving && grounded && !wallRunning);
+        animator.SetBool(RunHash, !diving && !grounded && !wallRunning && sprinting);
         animator.SetBool(JumpHash, hasJumped && !diving && !grounded && !wallRunning);
         animator.SetBool(DiveHash, diving && !wallRunning);
         animator.SetBool(FallHash, !diving && !grounded && !wallRunning);
@@ -281,22 +299,40 @@ public class PlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
+        ApplyDrag();
         SpeedControl();
         Movement();
     }
 
-    private void Inputs()
+    private void ApplyDrag()
     {
-        if (movementEnabled == false)
+        if (wallRunning)
         {
+            alreadyDived = false;
             return;
         }
+    if (grounded && !dashing && !sliding && !diving)
+        {
+            rb.linearDamping = groundDrag;
+        }
+        else
+            rb.linearDamping = 1;
+
+    }
+
+    private void Inputs()
+    {
+       
         
         horizontal = Input.GetAxisRaw("Horizontal");
         vertical = Input.GetAxisRaw("Vertical");
 
         if (Input.GetKeyDown(jumpKey) && (grounded || JumpsLeft > 1) && readyToJump && unlockedJump)
         {
+            if (!movementEnabled)
+            {
+                return;
+            }
                 if (JumpsLeft <= 1)
                 {
                     JumpsLeft = -1;
@@ -315,18 +351,22 @@ public class PlayerMovement : MonoBehaviour
             //Crouch
             if (Input.GetKeyDown(crouchKey) && unlockedCrouch)
             {
-                rb.AddForce(Vector3.down, ForceMode.Impulse);
-                //Make SURE that every frame its crouch speed
-                if (Input.GetKey(crouchKey))
+                if (movementEnabled)
                 {
-                    crouching = true;
-                    moveSpeed = crouchSpeed;
+
+                    rb.AddForce(Vector3.down, ForceMode.Impulse);
+                    //Make SURE that every frame its crouch speed
+                    if (Input.GetKey(crouchKey))
+                    {
+                        crouching = true;
+                        moveSpeed = crouchSpeed;
+                    }
                 }
 
             }
 
             //Stop Crouch
-            if (!Input.GetKey(crouchKey))
+            if (!crouching || !Input.GetKey(crouchKey))
             {
                 if (transform.localScale.y < startYscale)
                 {
@@ -350,9 +390,11 @@ public class PlayerMovement : MonoBehaviour
 
                 }
             }
+            
         
     }
 
+    public bool sprinting = false;
 
     private void StateHandler()
     {
@@ -392,12 +434,14 @@ public class PlayerMovement : MonoBehaviour
         {
             state = MovementState.walking;
             moveSpeed = walkSpeed;
+            sprinting = false;
         }
 
         //Mode - Sprinting
         else if (grounded && Input.GetKey(sprintKey) && unlockedSprint)
         {
             state = MovementState.sprinting;
+            sprinting = true;
             moveSpeed = sprintSpeed;
         }
         else
@@ -406,36 +450,53 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
+    public float groundAccel = 7f;
+    public float groundDecel = 12f;
+
     private void Movement()
     {
-
-        if (movementEnabled == false)
+        if (movementEnabled)
         {
-            return;
-        }
-        moveDirection = orientation.forward * vertical + orientation.right * horizontal;
 
 
-        if (OnSlope() && !exitingSlope)
-        {
-            rb.AddForce(GetSlopeMoveDirection() * moveSpeed * 20f, ForceMode.Force);
 
-            if (rb.linearVelocity.y > 0f)
+            Vector3 dir = GetInputDir();
+            moveDirection = dir;
+
+            if (grounded && !OnSlope() && !dashing && !sliding && !diving)
             {
-                rb.AddForce(Vector3.down * 80f,  ForceMode.Force);
-            }
-        }
-        
-        else if (grounded)
-        {
-            rb.AddForce(moveDirection.normalized * moveSpeed * 10f, ForceMode.Force);
-        }
-        else if(!grounded)
-        {
-            rb.AddForce(moveDirection.normalized * moveSpeed * airMultiplier * 10f, ForceMode.Force);
-        }
+                Vector3 flat = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+                Vector3 target = dir * moveSpeed;
+                float rate = dir.sqrMagnitude > 0.01f ? groundAccel : groundDecel;
 
-        rb.useGravity = !OnSlope();
+                flat = Vector3.MoveTowards(flat, target, rate * Time.fixedDeltaTime);
+                rb.linearVelocity = new Vector3(flat.x, rb.linearVelocity.y, flat.z);
+            }
+
+            moveDirection = orientation.forward * vertical + orientation.right * horizontal;
+
+
+            if (OnSlope() && !exitingSlope)
+            {
+                rb.AddForce(GetSlopeMoveDirection() * moveSpeed * 20f, ForceMode.Force);
+
+                if (rb.linearVelocity.y > 0f)
+                {
+                    rb.AddForce(Vector3.down * 80f, ForceMode.Force);
+                }
+            }
+
+            else if (grounded)
+            {
+                rb.AddForce(moveDirection.normalized * moveSpeed * 10f, ForceMode.Force);
+            }
+            else if (!grounded)
+            {
+                rb.AddForce(moveDirection.normalized * moveSpeed * airMultiplier * 10f, ForceMode.Force);
+            }
+
+            rb.useGravity = !OnSlope();
+        }
     }
 
     public void SpeedControl()
@@ -489,6 +550,8 @@ public class PlayerMovement : MonoBehaviour
 
     private void Jump()
     {
+        canCoyoteJump = false;
+        coyoteTimeCurr = coyoteTimeMax;
         if (!unlockedJump || !movementEnabled)
         {
             return;
@@ -498,10 +561,14 @@ public class PlayerMovement : MonoBehaviour
             exitingSlope = true;
         }
         readyToJump = false;
+        if (!grounded)
+        {
+            rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+        }
         rb.linearVelocity = new Vector3(rb.linearVelocity.x, jumpForce, rb.linearVelocity.z);
         
         rb.AddForce(transform.up * jumpForce, ForceMode.Impulse);
-        
+
     }
 
     private void ResetJump()
@@ -557,7 +624,10 @@ public class PlayerMovement : MonoBehaviour
 
         float steerInfluence = 0.3f;
 
-        Vector3 diveDir = playerModel.forward * vertical + playerModel.right * horizontal;
+
+
+
+        Vector3 diveDir = playerModel.forward;// *vertical + playerModel.right * horizontal;
         if(diveDir == Vector3.zero) diveDir = playerModel.forward;
         diveDir = diveDir.normalized;
         
@@ -568,8 +638,9 @@ public class PlayerMovement : MonoBehaviour
         {
 
             if (wallRunning) break;
-            if (Input.GetKeyDown(jumpKey)  && hasJumped)
+            if (Input.GetKeyDown(jumpKey)  && JumpCount > 1)
             {
+                Jump();
                 break;
             }
             

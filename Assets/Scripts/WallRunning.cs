@@ -49,6 +49,10 @@ public class WallRunning : MonoBehaviour
     // NEW: tracks how long we've been wall running this run
     private float wallRunTimer;
 
+    public Transform position;
+
+    
+
     public Animator animator;
     
     public readonly int WRLHash = Animator.StringToHash("WR.L");
@@ -56,6 +60,11 @@ public class WallRunning : MonoBehaviour
 
     void Start()
     {
+        if (!position)
+        {
+            position = null;
+        }
+        
         animator = GetComponentInChildren<Animator>();
         //cc = GetComponent<CharacterController>();
         rb = GetComponent<Rigidbody>();
@@ -68,6 +77,7 @@ public class WallRunning : MonoBehaviour
 
     void Update()
     {
+        move.hasJumped = true; // So 2 jump actions dont happen at once
         wallRunForce = move.moveSpeed;
         if (!move.unlockedWallRun)
         {
@@ -75,10 +85,6 @@ public class WallRunning : MonoBehaviour
         }
         CheckForWalls();
         StateMachine();
-        if (move.grounded)
-        {
-            rb.linearDamping = originallinearDamp;
-        }
 
         if (!move.wallRunning)
         {
@@ -107,6 +113,16 @@ public class WallRunning : MonoBehaviour
         for (int i = 0; i < 8; i++)
         {
             Vector3 dir  = Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward;
+            if (position)
+            {
+                if (Physics.Raycast(position.position, dir, out RaycastHit hit, wallCheckDistance, wallLayer) &&
+                    hit.distance < best)
+                {
+                    best = hit.distance;
+                    wallHit = hit;
+                    hasWall = true;
+                }
+            }else
             if (Physics.Raycast(transform.position, dir, out RaycastHit hit, wallCheckDistance, wallLayer)
                 && hit.distance < best)
             {
@@ -115,8 +131,10 @@ public class WallRunning : MonoBehaviour
                 hasWall = true;
             }
             if (hasWall)
-                wallOnRight = Vector3.Dot(orientation.right, -wallHit.normal) > 0f;
+            {   wallOnRight = Vector3.Dot(orientation.right, -wallHit.normal) > 0f;}
+           
         }
+        
     }
 
     private bool AboveGround()
@@ -143,11 +161,16 @@ public class WallRunning : MonoBehaviour
         if (wallDetected && !move.wallRunning && canWallRun && move.unlockedWallRun && !move.crouching)
         {
             
+            move.canCoyoteJump = !move.canCoyoteJump;
             StartWallRun();
         }
        
         if (move.wallRunning)
         {
+            if (!hasWall)
+            {
+                StopWallRun();
+            }
             
             //wallRunTimer += Time.deltaTime;
             rb.useGravity = false;
@@ -165,6 +188,7 @@ public class WallRunning : MonoBehaviour
                 canWallRun = false;
             }
         }
+        
     }
 
     private void StartWallRun()
@@ -191,6 +215,8 @@ public class WallRunning : MonoBehaviour
 
     private void WallRunningMovement()
     {
+        move.grounded = !move.grounded;
+        move.canCoyoteJump = !move.canCoyoteJump;
         animator.SetBool(WRLHash, !wallOnRight);
         animator.SetBool(WRRHash, wallOnRight);
             
