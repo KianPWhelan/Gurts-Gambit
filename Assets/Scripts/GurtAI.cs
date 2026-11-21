@@ -48,6 +48,26 @@ public class GoblinAI : MonoBehaviour
     private float spitTimer;
     private Collider[] ownColliders;
 
+    [Header("Clone Upgrade")]
+    public bool hasCloneUpgrade;
+    [Tooltip("Mini Gurt prefab (must have MiniGurtAI and must NOT have GoblinAI, so clones can never spawn clones or end the game).")]
+    public MiniGurtAI miniGurtPrefab;
+    [Tooltip("Seconds between spawns while chasing. Can be changed at runtime.")]
+    public float cloneSpawnInterval = 6f;
+    [Tooltip("Maximum Mini Gurts alive from this Gurt at once. 0 = unlimited.")]
+    public int maxActiveClones = 8;
+    [Tooltip("Clones appear this far from Gurt, on a connected NavMesh point.")]
+    public float cloneSpawnRadius = 2.5f;
+    [Tooltip("Shared by every Mini Gurt. Edit at runtime to retune the whole horde.")]
+    public MiniGurtSettings miniGurtSettings = new MiniGurtSettings();
+
+    private float cloneTimer;
+    private bool warnedMissingClonePrefab;
+    private readonly List<MiniGurtAI> activeClones = new List<MiniGurtAI>();
+
+    private const int CloneSpawnAttempts = 6;
+    private const float CloneSpawnRetryDelay = 0.5f;
+
     [Header("Jumping & Off-Mesh Traversal")]
     public float jumpArcHeight = 3.0f;
     public float jumpSpeedMultiplier = 1.15f;
@@ -62,6 +82,7 @@ public class GoblinAI : MonoBehaviour
     private float stuckTimer = 0f;
     private bool forceRepath = false;
     private Coroutine desperationRoutine;
+    private int linkVersion = -1;
 
     private const float RepathInterval = 0.25f;
     private const float LedgeArriveTolerance = 2.0f;
@@ -85,6 +106,7 @@ public class GoblinAI : MonoBehaviour
         chasePath = new NavMeshPath();
         ownColliders = GetComponentsInChildren<Collider>(true);
         ResetSpitTimer();
+        cloneTimer = cloneSpawnInterval;
     }
 
     void Start()
@@ -121,63 +143,44 @@ public class GoblinAI : MonoBehaviour
     }
 
     // Call again whenever maxNavJumpDistance changes (e.g. after an upgrade) or new chunks/links appear.
+    // The scene's links are shared with the Mini Gurts, so this only reports Gurt's current jump limit to the
+    // coordinator, which keeps links enabled for the largest limit any unit needs.
     public void UpdateAvailableJumps()
     {
-        bool anyChanged = false;
-        NavMeshLink[] links = FindObjectsByType<NavMeshLink>(FindObjectsInactive.Include);
-        foreach (NavMeshLink link in links)
-        {
-            // startPoint/endPoint are local to the link transform, so compare in world space.
-            Vector3 startWorld = link.transform.TransformPoint(link.startPoint);
-            Vector3 endWorld = link.transform.TransformPoint(link.endPoint);
-            float horizontalDistance = Vector2.Distance(
-                new Vector2(startWorld.x, startWorld.z),
-                new Vector2(endWorld.x, endWorld.z));
+        NavLinkCoordinator.SetRequirement(this, maxNavJumpDistance, forceApply: true);
+        SyncLinkVersion();
+    }
 
-            // No flying squirrels: over-wide links are disabled outright.
-            if (horizontalDistance > maxNavJumpDistance)
-            {
-                if (link.enabled)
-                {
-                    link.enabled = false;
-                    anyChanged = true;
-                }
-                continue;
-            }
+    // Jump limits derived from the upgrades only, ignoring the temporary Desperation boost (Mini Gurts scale from these).
+    public float UpgradedJumpDistance => baseStatsSaved
+        ? (hasJumpBuff ? baseMaxNavJumpDist * jumpBuffMultiplier : baseMaxNavJumpDist)
+        : maxNavJumpDistance;
 
-            // Keep startPoint on the higher ledge so a one-way link always travels downward.
-            if (endWorld.y > startWorld.y)
-            {
-                (link.startPoint, link.endPoint) = (link.endPoint, link.startPoint);
-                anyChanged = true;
-            }
+    public float UpgradedEmergencyJumpDistance => baseStatsSaved
+        ? (hasJumpBuff ? baseEmergencyNavJumpDist * jumpBuffMultiplier : baseEmergencyNavJumpDist)
+        : emergencyNavJumpDistance;
 
-            float absHeight = Mathf.Abs(startWorld.y - endWorld.y);
-            // Too tall to climb: keep it as a one-way drop. Otherwise allow travel in both directions.
-            bool canJumpUp = absHeight <= maxNavJumpDistance;
-            if (link.bidirectional != canJumpUp)
-            {
-                link.bidirectional = canJumpUp;
-                anyChanged = true;
-            }
+    // The agent caches its corridor (and SetDestination is throttled), so drop any path that may route over a link
+    // that was just disabled (by this Gurt or by another unit's request).
+    private void SyncLinkVersion()
+    {
+        if (linkVersion == NavLinkCoordinator.Version) return;
+        linkVersion = NavLinkCoordinator.Version;
+        if (agent == null) return;
 
-            if (!link.enabled)
-            {
-                link.enabled = true;
-                anyChanged = true;
-            }
-        }
+        forceRepath = true;
+        if (agent.isOnNavMesh && !isTraversingJump && !agent.isOnOffMeshLink) agent.ResetPath();
+    }
 
-        // The agent caches its corridor (and SetDestination is throttled), so drop any path that may route over a link we just disabled.
-        if (anyChanged && agent != null)
-        {
-            forceRepath = true;
-            if (agent.isOnNavMesh && !isTraversingJump && !agent.isOnOffMeshLink) agent.ResetPath();
-        }
+    void OnDestroy()
+    {
+        NavLinkCoordinator.Release(this);
     }
 
     void Update()
     {
+        SyncLinkVersion();
+
         if (targetPlayer == null)
         {
             TryAcquirePlayer();
@@ -215,7 +218,71 @@ public class GoblinAI : MonoBehaviour
         }
 
         UpdateSpit();
+        UpdateCloneSpawner();
         CheckForEmergencyLeap();
+    }
+
+    public IReadOnlyList<MiniGurtAI> ActiveClones => activeClones;
+
+    // Same gating as the spit: reached only while Gurt is alive, has a target and is actively chasing.
+    private void UpdateCloneSpawner()
+    {
+        if (!hasCloneUpgrade || !agent.isOnNavMesh) return;
+
+        if (miniGurtPrefab == null)
+        {
+            if (!warnedMissingClonePrefab)
+            {
+                warnedMissingClonePrefab = true;
+                Debug.LogWarning("Clone Upgrade is enabled but no Mini Gurt prefab is assigned.", this);
+            }
+            return;
+        }
+
+        activeClones.RemoveAll(clone => clone == null);
+        if (maxActiveClones > 0 && activeClones.Count >= maxActiveClones) return;
+
+        // Clamp so shortening the interval at runtime takes effect right away.
+        cloneTimer = Mathf.Min(cloneTimer, Mathf.Max(0.1f, cloneSpawnInterval));
+        cloneTimer -= Time.deltaTime;
+        if (cloneTimer > 0f) return;
+
+        cloneTimer = TrySpawnClone() ? Mathf.Max(0.1f, cloneSpawnInterval) : CloneSpawnRetryDelay;
+    }
+
+    private bool TrySpawnClone()
+    {
+        // A prefab carrying GoblinAI would grab the player (reloading the scene) and could spawn clones of its own.
+        if (miniGurtPrefab.GetComponent<GoblinAI>() != null)
+        {
+            Debug.LogError("The Mini Gurt prefab contains a GoblinAI. Remove it (clones use MiniGurtAI only). Clone Upgrade disabled.", this);
+            hasCloneUpgrade = false;
+            return false;
+        }
+
+        if (!NavMesh.SamplePosition(transform.position, out NavMeshHit origin, 2f, NavMesh.AllAreas)) return false;
+
+        for (int attempt = 0; attempt < CloneSpawnAttempts; attempt++)
+        {
+            float angle = Random.value * Mathf.PI * 2f;
+            float radius = Random.Range(cloneSpawnRadius * 0.5f, cloneSpawnRadius);
+            Vector3 candidate = origin.position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
+
+            // Must be on the mesh and directly connected to Gurt (not across a wall or gap).
+            if (!NavMesh.SamplePosition(candidate, out NavMeshHit spawnHit, 2f, NavMesh.AllAreas)) continue;
+            if (NavMesh.Raycast(origin.position, spawnHit.position, out _, NavMesh.AllAreas)) continue;
+
+            Vector3 toPlayer = targetPlayer.position - spawnHit.position;
+            toPlayer.y = 0f;
+            Quaternion rotation = toPlayer.sqrMagnitude > 0.01f ? Quaternion.LookRotation(toPlayer) : Quaternion.identity;
+
+            MiniGurtAI clone = Instantiate(miniGurtPrefab, spawnHit.position, rotation);
+            clone.Init(miniGurtSettings, targetPlayer, this);
+            activeClones.Add(clone);
+            return true;
+        }
+
+        return false;
     }
 
     private void ResetSpitTimer()
@@ -265,6 +332,17 @@ public class GoblinAI : MonoBehaviour
         hasChaseTargetNav = true;
         if (chasePath == null) chasePath = new NavMeshPath();
         if (!agent.CalculatePath(chaseTargetNav, chasePath)) return;
+
+        // Links can be open for another unit's bigger jump (e.g. a desperate Mini Gurt). Stop at the ledge instead of
+        // committing to a crossing beyond Gurt's own limit; Desperation then widens it if he stays stuck there.
+        if (chasePath.status != NavMeshPathStatus.PathInvalid &&
+            NavLinkCoordinator.TryFindBlockedLink(chasePath.corners, maxNavJumpDistance, out int blockedIndex))
+        {
+            onPartialPath = true;
+            partialPathEnd = chasePath.corners[blockedIndex];
+            agent.SetDestination(partialPathEnd);
+            return;
+        }
 
         if (chasePath.status == NavMeshPathStatus.PathComplete)
         {

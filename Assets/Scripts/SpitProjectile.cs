@@ -38,7 +38,19 @@ public class SpitProjectile : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        // Destroys the spit instantly upon touching any non-ignored collider (player, wall, floor)
+        // Non-solid level triggers (end-level zones, pickups, bounce pads, ...) must not consume the spit
+        if (other.isTrigger) return;
+
+        // Mini Gurts are Gurt's own horde, so spit passes through them
+        if (other.GetComponentInParent<MiniGurtAI>() != null) return;
+
+        PlayerMovement player = other.GetComponentInParent<PlayerMovement>();
+        if (player != null)
+        {
+            player.ApplySlow();
+        }
+
+        // Player or solid geometry: the spit is spent
         Destroy(gameObject);
     }
 }

@@ -208,7 +208,7 @@ public class WallRunning : MonoBehaviour
         //rb.AddForce(Vector3.up * 15f, ForceMode.Impulse);
         Vector3 v = Vector3.ProjectOnPlane(rb.linearVelocity, wallHit.normal);
         v.y = 0f;
-        rb.linearVelocity = Vector3.ClampMagnitude(v, move.wallRunSpeed);
+        rb.linearVelocity = Vector3.ClampMagnitude(v, move.wallRunSpeed * move.SpeedMultiplier);
 
         rb.AddForce(Vector3.up * 15f, ForceMode.Impulse);
     }
@@ -246,7 +246,7 @@ public class WallRunning : MonoBehaviour
         //     wallForward = -wallForward;
         // }
         
-        rb.AddForce(wallForward * wallRunForce, ForceMode.Force);
+        rb.AddForce(wallForward * wallRunForce * move.SpeedMultiplier, ForceMode.Force);
         rb.AddForce(-wallNormal * 12f, ForceMode.Force);
     }
 

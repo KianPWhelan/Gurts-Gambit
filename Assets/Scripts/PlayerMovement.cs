@@ -11,6 +11,27 @@ public class PlayerMovement : MonoBehaviour
     public float sprintSpeed;
     public float wallRunSpeed;
     public float diveSpeed;
+
+    [Header("Slow Debuff")]
+    [Tooltip("Fraction of speed removed while slowed (0.4 = 40% slower).")]
+    [Range(0f, 0.95f)] public float slowPercent = 0.4f;
+    [Tooltip("Seconds the slow lasts. Re-applying while slowed refreshes this back to full.")]
+    public float slowDuration = 2f;
+
+    private float slowEndTime = float.NegativeInfinity;
+
+    public bool IsSlowed => Time.time < slowEndTime;
+
+    // 1 normally, (1 - slowPercent) while slowed. Applied only where speed is consumed, so moveSpeed
+    // and the walk/sprint/crouch/etc. base values are never modified and nothing can get stuck slow.
+    public float SpeedMultiplier => IsSlowed ? 1f - Mathf.Clamp(slowPercent, 0f, 0.95f) : 1f;
+
+    // Single entry point for anything that slows the player (spit, mini Gurts, ...). Non-stacking: re-applying
+    // only refreshes the remaining duration.
+    public void ApplySlow()
+    {
+        slowEndTime = Time.time + slowDuration;
+    }
     
     [Header("Jumping")]
     public float jumpForce;
@@ -460,13 +481,14 @@ public class PlayerMovement : MonoBehaviour
 
 
 
+            float speed = moveSpeed * SpeedMultiplier;
             Vector3 dir = GetInputDir();
             moveDirection = dir;
 
             if (grounded && !OnSlope() && !dashing && !sliding && !diving)
             {
                 Vector3 flat = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
-                Vector3 target = dir * moveSpeed;
+                Vector3 target = dir * speed;
                 float rate = dir.sqrMagnitude > 0.01f ? groundAccel : groundDecel;
 
                 flat = Vector3.MoveTowards(flat, target, rate * Time.fixedDeltaTime);
@@ -478,7 +500,7 @@ public class PlayerMovement : MonoBehaviour
 
             if (OnSlope() && !exitingSlope)
             {
-                rb.AddForce(GetSlopeMoveDirection() * moveSpeed * 20f, ForceMode.Force);
+                rb.AddForce(GetSlopeMoveDirection() * speed * 20f, ForceMode.Force);
 
                 if (rb.linearVelocity.y > 0f)
                 {
@@ -488,11 +510,11 @@ public class PlayerMovement : MonoBehaviour
 
             else if (grounded)
             {
-                rb.AddForce(moveDirection.normalized * moveSpeed * 10f, ForceMode.Force);
+                rb.AddForce(moveDirection.normalized * speed * 10f, ForceMode.Force);
             }
             else if (!grounded)
             {
-                rb.AddForce(moveDirection.normalized * moveSpeed * airMultiplier * 10f, ForceMode.Force);
+                rb.AddForce(moveDirection.normalized * speed * airMultiplier * 10f, ForceMode.Force);
             }
 
             rb.useGravity = !OnSlope();
@@ -501,12 +523,14 @@ public class PlayerMovement : MonoBehaviour
 
     public void SpeedControl()
     {
+        float speed = moveSpeed * SpeedMultiplier;
+
         //Limit slope speed
         if (OnSlope() && !exitingSlope)
         {
-            if (rb.linearVelocity.magnitude > moveSpeed)
+            if (rb.linearVelocity.magnitude > speed)
             {
-                rb.linearVelocity = rb.linearVelocity.normalized * moveSpeed;
+                rb.linearVelocity = rb.linearVelocity.normalized * speed;
             }
         }
 
@@ -518,16 +542,16 @@ public class PlayerMovement : MonoBehaviour
             {
                 Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
 
-                if (flatVel.magnitude > moveSpeed)
+                if (flatVel.magnitude > speed)
                 {
-                    Vector3 limitedVel = Vector3.MoveTowards(flatVel, flatVel.normalized * moveSpeed,
+                    Vector3 limitedVel = Vector3.MoveTowards(flatVel, flatVel.normalized * speed,
                         airMultiplier * Time.deltaTime);
                     rb.linearVelocity = new Vector3(limitedVel.x, rb.linearVelocity.y, limitedVel.z);
                 }
 
-                if (flatVel.magnitude > moveSpeed * 1.5f)
+                if (flatVel.magnitude > speed * 1.5f)
                 {
-                    Vector3 limitedVel =  flatVel.normalized * moveSpeed*1.5f;
+                    Vector3 limitedVel =  flatVel.normalized * speed*1.5f;
                     rb.linearVelocity = new Vector3(limitedVel.x, rb.linearVelocity.y, limitedVel.z);
                     
                     
@@ -538,9 +562,9 @@ public class PlayerMovement : MonoBehaviour
                 Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
 
                 // If your current physical velocity exceeds your active state speed
-                if (flatVel.magnitude > moveSpeed && !dashing && !sliding && !diving)
+                if (flatVel.magnitude > speed && !dashing && !sliding && !diving)
                 {
-                    Vector3 limitedVel = flatVel.normalized * moveSpeed;
+                    Vector3 limitedVel = flatVel.normalized * speed;
                     rb.linearVelocity = new Vector3(limitedVel.x, rb.linearVelocity.y, limitedVel.z);
                 }
             }
