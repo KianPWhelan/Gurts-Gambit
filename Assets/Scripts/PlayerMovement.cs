@@ -131,8 +131,10 @@ public class PlayerMovement : MonoBehaviour
     public Transform playerModel;
     public float turnspeed = 720f;
     
-    private readonly float coyoteTimeMax = 1f;
-    private float coyoteTimeCurr;
+    private readonly float coyoteTimeMax = .15f;
+    private float lastGroundTime = -10f;
+    private float lastJumpTime = -10f;
+    private float coyoteTimeCurr = 0f;
     public bool canCoyoteJump = false;
     
     private GameManager gm;
@@ -191,21 +193,31 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
-        if (grounded && !wallRunning && !canCoyoteJump)
+        
+        grounded = Physics.Raycast(groundCheck.position, Vector3.down, playerHeight * 0.5f + 0.3f, whatIsGround);
+
+        if (grounded && !wallRunning)
         {
-            canCoyoteJump = true;
-            coyoteTimeCurr = 0f;
-            coyoteTimeCurr = 0f;
+            // Don't refresh coyote time in the few frames right after a jump
+            if (Time.time - lastJumpTime > 0.2f)
+                lastGroundTime = Time.time;
+
             ResetJump();
         }
-        else if (!grounded && !hasJumped && !diving && !wallRunning)
+        
+        if (!grounded && !hasJumped && !diving && !wallRunning)
         {
             coyoteTimeCurr += Time.deltaTime;
-            if (Input.GetKey(jumpKey) && coyoteTimeCurr < coyoteTimeMax && canCoyoteJump)
+            if (Input.GetKey(jumpKey) && (coyoteTimeCurr < coyoteTimeMax) && canCoyoteJump)
             {
                 Jump();
                 coyoteTimeCurr = coyoteTimeMax;
             }
+            else if(coyoteTimeCurr >= coyoteTimeMax)
+            {
+                canCoyoteJump = false;
+            }
+            
         }
         
         if (!wallRunning)
@@ -214,8 +226,7 @@ public class PlayerMovement : MonoBehaviour
         }
         
             //Checking if grounded
-            grounded = Physics.Raycast(groundCheck.position, Vector3.down, playerHeight * 0.5f + 0.3f, whatIsGround);
-
+            
             Inputs();
 
             //Double jump count (if we have them)
@@ -291,7 +302,7 @@ public class PlayerMovement : MonoBehaviour
 
         animator.SetBool(IdleHash, !isMoving && !diving && grounded && !wallRunning);
         animator.SetBool(WalkHash, isMoving && !diving && grounded && !wallRunning);
-        animator.SetBool(RunHash, !diving && !grounded && !wallRunning && sprinting);
+        animator.SetBool(RunHash, isMoving && !diving && grounded && !wallRunning && sprinting);
         animator.SetBool(JumpHash, hasJumped && !diving && !grounded && !wallRunning);
         animator.SetBool(DiveHash, diving && !wallRunning);
         animator.SetBool(FallHash, !diving && !grounded && !wallRunning);
@@ -343,12 +354,12 @@ public class PlayerMovement : MonoBehaviour
 
     private void Inputs()
     {
-       
-        
+
+        bool isCoyoteAvailable = Time.time - lastGroundTime <= coyoteTimeMax;
         horizontal = Input.GetAxisRaw("Horizontal");
         vertical = Input.GetAxisRaw("Vertical");
 
-        if (Input.GetKeyDown(jumpKey) && (grounded || JumpsLeft > 1) && readyToJump && unlockedJump)
+        if (Input.GetKeyDown(jumpKey) && (grounded || JumpsLeft > 1 || isCoyoteAvailable) && readyToJump && unlockedJump)
         {
             if (!movementEnabled)
             {
@@ -574,15 +585,15 @@ public class PlayerMovement : MonoBehaviour
 
     private void Jump()
     {
-        canCoyoteJump = false;
-        coyoteTimeCurr = coyoteTimeMax;
+        lastJumpTime = Time.time;
+        lastGroundTime = -10f;
         if (!unlockedJump || !movementEnabled)
         {
             return;
         }
         if (OnSlope())
         {
-            exitingSlope = true;
+            exitingSlope = true; 
         }
         readyToJump = false;
         if (!grounded)

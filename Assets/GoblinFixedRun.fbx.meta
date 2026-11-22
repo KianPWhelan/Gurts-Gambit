@@ -35,7 +35,7 @@ ModelImporter:
       name: Armature|1-Idle
       takeName: Armature|1-Idle
       internalID: -6139384491929262676
-      firstFrame: 1
+      firstFrame: 2
       lastFrame: 143
       wrapMode: 0
       orientationOffsetY: 0
@@ -93,7 +93,7 @@ ModelImporter:
       name: Armature|3-Run
       takeName: Armature|3-Run
       internalID: 6050694688933118861
-      firstFrame: 0
+      firstFrame: 1
       lastFrame: 20
       wrapMode: 0
       orientationOffsetY: 0
@@ -101,8 +101,8 @@ ModelImporter:
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 0
-      loopBlend: 0
+      loopTime: 1
+      loopBlend: 1
       loopBlendOrientation: 0
       loopBlendPositionY: 0
       loopBlendPositionXZ: 0

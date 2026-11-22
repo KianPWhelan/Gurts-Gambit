@@ -367,6 +367,7 @@ GameObject:
   - component: {fileID: 4624512682054322870}
   - component: {fileID: 7251901448088972640}
   - component: {fileID: 5726262621307115539}
+  - component: {fileID: 4932851926324468899}
   m_Layer: 0
   m_Name: MiniGurt
   m_TagString: Untagged
@@ -477,6 +478,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 81f4dcb725b172b4a88fd9af8ebd73ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniGurtAI
+--- !u!95 &4932851926324468899
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1156967186527600722}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 128edfe92fefb6848bf1291ac1a03ead, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &1449839594454686059
 GameObject:
   m_ObjectHideFlags: 0

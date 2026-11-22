@@ -138,6 +138,12 @@ public class MiniGurtAI : MonoBehaviour
     public float EmergencyLeapLimit => Mathf.Max(BaseLeapLimit, ownerEmergencyJump * settings.emergencyLeapMultiplier);
     public float LeapLimit => desperate ? EmergencyLeapLimit : BaseLeapLimit;
 
+    public Animator animator;
+    public readonly int idleHash =  Animator.StringToHash("Idle");
+    public readonly int ChaseHash =  Animator.StringToHash("Chase");
+    public readonly int jumpHash =  Animator.StringToHash("Jump");
+    public readonly int FallHash =  Animator.StringToHash("Fall");
+
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
@@ -180,6 +186,11 @@ public class MiniGurtAI : MonoBehaviour
 
     private void Start()
     {
+        animator = GetComponent<Animator>();
+        if (animator == null)
+        {
+            animator = GetComponentInChildren<Animator>();
+        }
         if (playerTransform == null) TryAcquirePlayer();
         ApplyTuning();
         SyncLeapRequirement();
@@ -242,7 +253,16 @@ public class MiniGurtAI : MonoBehaviour
         SyncLeapRequirement();
         SyncLinkVersion();
 
-        if (state != State.Chasing) return;
+        if (state == State.Chasing)
+        {
+            animator.SetBool(ChaseHash, true);
+        }
+        else
+        {
+            animator.SetBool(ChaseHash, false);
+            return;
+        }
+        
         if (playerTransform == null)
         {
             TryAcquirePlayer();
@@ -263,13 +283,27 @@ public class MiniGurtAI : MonoBehaviour
         ApplyTuning();
         UpdateSpeedWave();
         if (isJumping) return;
-
+        animator.SetBool(jumpHash, false);
+        animator.SetBool(FallHash, false);
+        
         lastNavPosition = agent.nextPosition;
 
         if (IsTouchingPlayer())
         {
             StartCoroutine(TumbleRoutine());
             return;
+        }
+        bool isMoving = agent.velocity.magnitude > 0.1f;
+
+        if (!isMoving)
+        {
+            animator.SetBool(idleHash, true);
+            animator.SetBool(ChaseHash,false);
+        }
+        else
+        {
+            animator.SetBool(idleHash, false);
+            animator.SetBool(ChaseHash,true);
         }
 
         if (agent.isOnOffMeshLink)
@@ -407,6 +441,8 @@ public class MiniGurtAI : MonoBehaviour
         {
             if (isJumping)
             {
+                animator.SetBool(jumpHash, true);
+                animator.SetBool(FallHash, true);
                 wasJumping = true;
                 yield return null;
                 continue;
@@ -414,6 +450,8 @@ public class MiniGurtAI : MonoBehaviour
 
             if (wasJumping)
             {
+                animator.SetBool(jumpHash, false);
+                animator.SetBool(FallHash, false);
                 wasJumping = false;
                 stepDeadline = Time.time + DesperationStepTimeout;
             }
@@ -452,6 +490,9 @@ public class MiniGurtAI : MonoBehaviour
 
     private IEnumerator JumpRoutine(Vector3 landingPos)
     {
+        
+        animator.SetBool(jumpHash, true);
+        animator.SetBool(FallHash, true);
         isJumping = true;
         Vector3 startPos = transform.position;
         float distance = Vector3.Distance(startPos, landingPos);
@@ -477,6 +518,7 @@ public class MiniGurtAI : MonoBehaviour
         transform.position = landingPos;
         if (agent.isOnNavMesh) agent.CompleteOffMeshLink();
         isJumping = false;
+        animator.SetBool(jumpHash, false);
         nextRepathTime = 0f;
         needsFreshPlan = true;
     }

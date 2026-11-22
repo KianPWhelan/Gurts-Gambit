@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 using Unity.AI.Navigation;
+using Unity.Cinemachine;
 
 [RequireComponent(typeof(NavMeshAgent))]
 public class GoblinAI : MonoBehaviour
@@ -100,7 +101,13 @@ public class GoblinAI : MonoBehaviour
     private Vector3 chaseTargetNav;
     private Vector3 lastChaseTarget = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
     private float nextRepathTime = 0f;
-
+    
+    public Animator animator;
+    private readonly int idleHash =  Animator.StringToHash("Idle");
+    private readonly int ChaseHash =  Animator.StringToHash("Chase");
+    private readonly int jumpHash =  Animator.StringToHash("Jump");
+    private readonly int FallHash =  Animator.StringToHash("Fall");
+    public bool isMoving;
     void Awake()
     {
         chasePath = new NavMeshPath();
@@ -111,6 +118,11 @@ public class GoblinAI : MonoBehaviour
 
     void Start()
     {
+        animator = GetComponentInParent<Animator>();
+        if (animator == null)
+        {
+            animator = GetComponentInChildren<Animator>();
+        }
         baseMoveSpeed = moveSpeed;
         baseMaxNavJumpDist = maxNavJumpDistance;
         baseEmergencyNavJumpDist = emergencyNavJumpDistance;
@@ -179,13 +191,19 @@ public class GoblinAI : MonoBehaviour
 
     void Update()
     {
+        
+        
         SyncLinkVersion();
 
         if (targetPlayer == null)
         {
+            animator.SetBool(idleHash, true);
             TryAcquirePlayer();
+            
             return;
         }
+        
+        
 
         agent.speed = moveSpeed;
 
@@ -196,11 +214,33 @@ public class GoblinAI : MonoBehaviour
         }
 
         if (isTraversingJump) return;
+        if (agent.isOnNavMesh)
+        { 
+            animator.SetBool(jumpHash, false);
+            animator.SetBool(FallHash, false);
+        }
 
         if (agent.isOnOffMeshLink)
         {
             StartCoroutine(PerformParabolicJump(agent.currentOffMeshLinkData.endPos, isOffMeshLink: true));
             return;
+        }
+
+        if (targetPlayer)
+        {
+            animator.SetBool(ChaseHash, true);
+        }
+        isMoving = agent.velocity.magnitude > 0.1f;
+
+        if (!isMoving)
+        {
+            animator.SetBool(idleHash, true);
+            animator.SetBool(ChaseHash,false);
+        }
+        else
+        {
+            animator.SetBool(idleHash, false);
+            animator.SetBool(ChaseHash,true);
         }
 
         Vector3 targetFloorPoint = GetPlayerProjectedFloorPosition();
@@ -427,6 +467,7 @@ public class GoblinAI : MonoBehaviour
             // Never judge or revert mid-jump; each landing counts as progress and refreshes the watchdog.
             if (isTraversingJump)
             {
+                animator.SetBool(jumpHash, true);
                 wasJumping = true;
                 yield return null;
                 continue;
@@ -436,6 +477,7 @@ public class GoblinAI : MonoBehaviour
             {
                 wasJumping = false;
                 stepDeadline = Time.time + DesperationStepTimeout;
+                animator.SetBool(jumpHash, false);
             }
 
             // forceRepath means the chase path is stale (just landed or links just changed); wait for a fresh plan.
@@ -493,8 +535,11 @@ public class GoblinAI : MonoBehaviour
         return false;
     }
 
+    
     private IEnumerator PerformParabolicJump(Vector3 landingPos, bool isOffMeshLink)
     {
+        animator.SetBool(jumpHash, true);
+        animator.SetBool(FallHash, true);
         isTraversingJump = true;
         Vector3 startPos = transform.position;
         if (!isOffMeshLink) agent.enabled = false; 
@@ -520,6 +565,9 @@ public class GoblinAI : MonoBehaviour
         }
 
         transform.position = landingPos;
+        animator.SetBool(FallHash, false);
+        animator.SetBool(ChaseHash,false);
+        yield return new WaitForSeconds(0.80f);
         if (isOffMeshLink) { if (agent.isOnNavMesh) agent.CompleteOffMeshLink(); }
         else
         {

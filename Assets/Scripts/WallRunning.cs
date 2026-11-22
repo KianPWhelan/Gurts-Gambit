@@ -161,7 +161,7 @@ public class WallRunning : MonoBehaviour
         if (wallDetected && !move.wallRunning && canWallRun && move.unlockedWallRun && !move.crouching)
         {
             
-            move.canCoyoteJump = !move.canCoyoteJump;
+            move.canCoyoteJump = false;
             StartWallRun();
         }
        
@@ -216,7 +216,7 @@ public class WallRunning : MonoBehaviour
     private void WallRunningMovement()
     {
         move.grounded = !move.grounded;
-        move.canCoyoteJump = !move.canCoyoteJump;
+        move.canCoyoteJump = !false;
         animator.SetBool(WRLHash, !wallOnRight);
         animator.SetBool(WRRHash, wallOnRight);
             
