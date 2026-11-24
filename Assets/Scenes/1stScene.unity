@@ -1833,37 +1833,6 @@ MonoBehaviour:
   m_Bidirectional: 0
   m_AutoUpdatePosition: 1
   m_Area: 0
---- !u!1 &56679705
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 56679706}
-  m_Layer: 0
-  m_Name: SpitSpawnPoint
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &56679706
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 56679705}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.329, z: 0.821}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 498178503}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &56749717
 GameObject:
   m_ObjectHideFlags: 0
@@ -18005,11 +17974,6 @@ MonoBehaviour:
   m_Bidirectional: 0
   m_AutoUpdatePosition: 1
   m_Area: 0
---- !u!4 &498178503 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 1965134223563201256, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-  m_PrefabInstance: {fileID: 2030083581}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &500588288
 GameObject:
   m_ObjectHideFlags: 0
@@ -77906,33 +77870,6 @@ MonoBehaviour:
   m_Bidirectional: 1
   m_AutoUpdatePosition: 1
   m_Area: 0
---- !u!1 &1956945831 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 1156967186527600722, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-  m_PrefabInstance: {fileID: 2030083581}
-  m_PrefabAsset: {fileID: 0}
---- !u!95 &1956945835
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1956945831}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 128edfe92fefb6848bf1291ac1a03ead, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &1959420156
 GameObject:
   m_ObjectHideFlags: 0
@@ -80791,22 +80728,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 217526299549731566, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: m_Size.x
-      value: 1.17
-      objectReference: {fileID: 0}
-    - target: {fileID: 217526299549731566, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: m_Size.y
-      value: 1.96
-      objectReference: {fileID: 0}
-    - target: {fileID: 217526299549731566, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: m_Size.z
-      value: 1.1
-      objectReference: {fileID: 0}
-    - target: {fileID: 217526299549731566, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: m_Center.x
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 1156967186527600722, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
       propertyPath: m_Name
       value: GoblinFixedRun
@@ -80851,168 +80772,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4624512682054322870, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: m_AutoBraking
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4624512682054322870, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: m_AutoTraverseOffMeshLink
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: moveSpeed
-      value: 5.49
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: spitPrefab
-      value: 
-      objectReference: {fileID: 568844258582844488, guid: e837cc16d88f5cc41bbe8258a07ea65b, type: 3}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: acceleration
-      value: 10.7
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: angularSpeed
-      value: 1500
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: hasSpeedBuff
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: spitVelocity
-      value: 60
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: jumpArcHeight
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: spitAimHeight
-      value: 1.75
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: hasSpitUpgrade
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: miniGurtPrefab
-      value: 
-      objectReference: {fileID: 5726262621307115539, guid: 6728706b71bb2d543b462d495f1e04fc, type: 3}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: spitSpawnPoint
-      value: 
-      objectReference: {fileID: 56679706}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: hasCloneUpgrade
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: maxActiveClones
-      value: 8
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: spitMaxCooldown
-      value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: spitMinCooldown
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: cloneSpawnRadius
-      value: 3
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: cloneSpawnInterval
-      value: 6
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: maxNavJumpDistance
-      value: 5
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: speedBuffMultiplier
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: stuckBeforeLeapTime
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: maxEmergencyLeapHeight
-      value: 20
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: maxEmergencyLeapDistance
-      value: 20
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: miniGurtSettings.bounciness
-      value: 0.8
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: miniGurtSettings.spinTorque
-      value: 25
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: miniGurtSettings.bounceForce
-      value: 15
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: miniGurtSettings.acceleration
-      value: 100
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: miniGurtSettings.recoveryTime
-      value: 3
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: miniGurtSettings.spreadRadius
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: miniGurtSettings.bounceUpForce
-      value: 30
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: miniGurtSettings.jumpArcHeight
-      value: 1.25
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: miniGurtSettings.scaleMultiplier
-      value: 0.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: miniGurtSettings.speedWaveAmplitude
-      value: 0.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: miniGurtSettings.speedWaveMaxFrequency
-      value: 0.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: miniGurtSettings.speedWaveMinFrequency
-      value: 0.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: miniGurtSettings.emergencyLeapMultiplier
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      propertyPath: miniGurtSettings.stuckBeforeDesperationTime
-      value: 1.5
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects:
-    - targetCorrespondingSourceObject: {fileID: 1965134223563201256, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 56679706}
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 1156967186527600722, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1956945835}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
 --- !u!1 &2030181262
 GameObject:
@@ -86209,19 +85972,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 259428244081451561, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.75260794
+      value: 0.7561617
       objectReference: {fileID: 0}
     - target: {fileID: 259428244081451561, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0.07806928
+      value: 0.07843798
       objectReference: {fileID: 0}
     - target: {fileID: 259428244081451561, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.6503351
+      value: 0.6461995
       objectReference: {fileID: 0}
     - target: {fileID: 259428244081451561, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.06746034
+      value: -0.06703139
       objectReference: {fileID: 0}
     - target: {fileID: 329603093911498248, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: slowPercent
@@ -86245,19 +86008,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4972160260487393810, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.7526078
+      value: 0.75616163
       objectReference: {fileID: 0}
     - target: {fileID: 4972160260487393810, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0.07806927
+      value: 0.07843797
       objectReference: {fileID: 0}
     - target: {fileID: 4972160260487393810, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.65033513
+      value: 0.6461996
       objectReference: {fileID: 0}
     - target: {fileID: 4972160260487393810, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.06746034
+      value: -0.067031406
       objectReference: {fileID: 0}
     - target: {fileID: 5993934462872999152, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalPosition.x

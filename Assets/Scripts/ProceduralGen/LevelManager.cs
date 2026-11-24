@@ -45,7 +45,8 @@ public class LevelManager : MonoBehaviour
 
         
 
-        navLinkGenerator.ClearGeneratedLinks();
+        Physics.SyncTransforms();
+        //navLinkGenerator.ClearGeneratedLinks();
         navLinkGenerator.BakeAndGenerateLinks();
 
         activeChunks[0].spawnPlayer();
@@ -53,6 +54,7 @@ public class LevelManager : MonoBehaviour
 
 
         player = FindAnyObjectByType<PlayerMovement>().GetComponent<Transform>();
+        FindAnyObjectByType<GoblinAI>().UpdateAvailableJumps();
     }
 
     void Update()
@@ -74,7 +76,14 @@ public class LevelManager : MonoBehaviour
 
 
     }
-
+    [ContextMenu("Spawn Level")]
+    private void SpawnLevel()
+    {
+        for (int i = 0; i < levelSize; i++)
+        {
+            SpawnRandomChunk();
+        }
+    }
     private void SpawnRandomChunk()
     {
         int randomIndex = Random.Range(0, chunksCanSpawn.Count);
@@ -86,11 +95,9 @@ public class LevelManager : MonoBehaviour
 
     private void SpawnSpecificChunk(LevelChunk chunkToSpawn, bool isFinalChunk = false)
     {
-        LevelChunk newChunk = Instantiate(chunkToSpawn, Vector3.zero, Quaternion.identity);
+        Vector3 offset = chunkToSpawn.transform.position - chunkToSpawn.startConnection.position;
 
-        Vector3 offset = newChunk.transform.position - newChunk.startConnection.position;
-
-        newChunk.transform.position = nextSpawnPosition + offset;
+        LevelChunk newChunk = Instantiate(chunkToSpawn, nextSpawnPosition + offset, Quaternion.identity);
 
         if (activeChunks.Count == 0)
             newChunk.isStartChunk = true;
@@ -98,11 +105,6 @@ public class LevelManager : MonoBehaviour
         nextSpawnPosition = newChunk.endConnection.position;
         activeChunks.Add(newChunk);
 
-        //if (newChunk.isStartChunk)
-        //{
-        //    newChunk.spawnPlayer();
-        //    newChunk.spawnGurt();
-        //}
         if (isFinalChunk)
         {
             newChunk.spawnEnd();
@@ -117,6 +119,7 @@ public class LevelManager : MonoBehaviour
             CreateSpawnableList();
         }
     }
+    [ContextMenu("Create Spawn List")]
     private void CreateSpawnableList()
     {
         for (int i = 0; i < chunkPrefabs.Length; i++)
@@ -132,6 +135,12 @@ public class LevelManager : MonoBehaviour
     {
         GoblinAI gurt = FindAnyObjectByType<GoblinAI>();
         Destroy(gurt.gameObject);
+        MiniGurtAI[] miniGurts = FindObjectsByType<MiniGurtAI>();
+        foreach (MiniGurtAI mini in miniGurts) 
+        {
+            Destroy(mini.gameObject);
+        }
+
         playerChunk.spawnGurt();
         shouldMoveGurt = false;
     }
