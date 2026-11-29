@@ -258,17 +258,29 @@ PrefabInstance:
       propertyPath: m_Name
       value: ScenePathFinding
       objectReference: {fileID: 0}
+    - target: {fileID: 2216926466157015916, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
+      propertyPath: generateOnStart
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2216926466157015916, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
+      propertyPath: maxDropRaycastDistance
+      value: 30
+      objectReference: {fileID: 0}
+    - target: {fileID: 3714396660169205702, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
+      propertyPath: m_GenerateLinks
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8811590541865977611, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -63.8803
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8811590541865977611, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 102.57538
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8811590541865977611, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -279.51053
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8811590541865977611, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
       propertyPath: m_LocalRotation.w
@@ -299,7 +311,8 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 6822362377933347883, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
@@ -594,7 +607,7 @@ MonoBehaviour:
   - {fileID: 2651451511695543148, guid: 96ae32f6cfe51684a9224697f76d334d, type: 3}
   - {fileID: 1713688786070186638, guid: dc3fcf462bcd1c5489f41fe3efbeca1b, type: 3}
   player: {fileID: 1054830395476567458, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
-  levelSize: 5
+  levelSize: 3
   totalActiveChunks: 3
   chunksCanSpawn: []
 --- !u!4 &339095896

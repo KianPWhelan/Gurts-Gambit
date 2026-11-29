@@ -1,84 +1,133 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 using Unity.AI.Navigation;
 
-// The scene's NavMeshLinks are shared by main Gurt and every Mini Gurt, so no single unit may toggle them on its own.
-// Each unit instead reports the jump distance it currently needs; links are kept enabled for the LARGEST reported
-// distance. Every unit still enforces its own personal limit on its own routes via TryFindBlockedLink.
+// The scene's NavMeshLinks are shared by every unit of the same NavMesh agent type, so no single unit may toggle them
+// on its own. Each unit instead reports the jump distance it currently needs; links are kept enabled for the LARGEST
+// distance reported within that agent type. Every unit still enforces its own personal limit on its own routes via
+// TryFindBlockedLink. A NavMeshLink serves exactly one agentTypeID, so Humanoid (main Gurt) links and MiniGurt links are
+// tracked and toggled independently.
 public static class NavLinkCoordinator
 {
     private const float CacheLifetime = 2f;
     private const float MatchRadius = 1.5f;
 
-    private static readonly Dictionary<Object, float> requirements = new Dictionary<Object, float>();
-    private static readonly List<Object> deadOwners = new List<Object>();
-    private static NavMeshLink[] linkCache = new NavMeshLink[0];
-    private static float cacheTime = float.NegativeInfinity;
-    private static float appliedDistance = -1f;
+    private class Partition
+    {
+        public readonly Dictionary<Object, float> requirements = new Dictionary<Object, float>();
+        public NavMeshLink[] linkCache = new NavMeshLink[0];
+        public float cacheTime = float.NegativeInfinity;
+        public float appliedDistance = -1f;
+        public int version;
+    }
 
-    // Bumped whenever the set of enabled links / their directions actually changed, so units know to re-plan.
-    public static int Version { get; private set; }
+    private static readonly Dictionary<int, Partition> partitions = new Dictionary<int, Partition>();
+    private static readonly List<Object> deadOwners = new List<Object>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
-        requirements.Clear();
+        partitions.Clear();
         deadOwners.Clear();
-        linkCache = new NavMeshLink[0];
-        cacheTime = float.NegativeInfinity;
-        appliedDistance = -1f;
-        Version = 0;
     }
 
-    // Reports the jump distance 'owner' currently needs. Links are only re-evaluated when the overall maximum changes,
-    // unless forceApply is set (use it when new links may have appeared, e.g. after chunk generation).
-    public static void SetRequirement(Object owner, float jumpDistance, bool forceApply = false)
+    private static Partition GetPartition(int agentTypeID)
+    {
+        if (!partitions.TryGetValue(agentTypeID, out Partition partition))
+        {
+            partition = new Partition();
+            partitions[agentTypeID] = partition;
+        }
+        return partition;
+    }
+
+    // Bumped whenever the set of enabled links / their directions actually changed for that agent type, so its units
+    // know to re-plan.
+    public static int GetVersion(int agentTypeID)
+    {
+        return partitions.TryGetValue(agentTypeID, out Partition partition) ? partition.version : 0;
+    }
+
+    // Reports the jump distance 'owner' (an agent of type agentTypeID) currently needs. Links are only re-evaluated when
+    // that agent type's maximum changes, unless forceApply is set (use it when new links may have appeared, e.g. after
+    // chunk generation).
+    public static void SetRequirement(Object owner, int agentTypeID, float jumpDistance, bool forceApply = false)
     {
         if (owner == null) return;
-        requirements[owner] = Mathf.Max(0f, jumpDistance);
 
-        float max = GetMaxRequirement();
-        if (forceApply || !Mathf.Approximately(max, appliedDistance)) ApplyToLinks(max);
+        Partition partition = GetPartition(agentTypeID);
+        partition.requirements[owner] = Mathf.Max(0f, jumpDistance);
+
+        float max = GetMaxRequirement(partition);
+        if (forceApply || !Mathf.Approximately(max, partition.appliedDistance)) ApplyToLinks(agentTypeID, partition, max);
+    }
+
+    // Re-filters every tracked agent type's links against its current maximum (e.g. after new links were generated).
+    public static void ReapplyAll()
+    {
+        foreach (KeyValuePair<int, Partition> entry in partitions)
+        {
+            float max = GetMaxRequirement(entry.Value);
+            if (max >= 0f) ApplyToLinks(entry.Key, entry.Value, max);
+        }
     }
 
     public static void Release(Object owner)
     {
         // Reference check on purpose: a Unity object being destroyed compares equal to null but is still the dictionary key.
-        if (Object.ReferenceEquals(owner, null) || !requirements.Remove(owner)) return;
+        if (Object.ReferenceEquals(owner, null)) return;
 
-        float max = GetMaxRequirement();
-        if (max < 0f)
+        foreach (KeyValuePair<int, Partition> entry in partitions)
         {
-            appliedDistance = -1f;
-            return;
-        }
+            Partition partition = entry.Value;
+            if (!partition.requirements.Remove(owner)) continue;
 
-        if (!Mathf.Approximately(max, appliedDistance)) ApplyToLinks(max);
+            float max = GetMaxRequirement(partition);
+            if (max < 0f)
+            {
+                partition.appliedDistance = -1f;
+                continue;
+            }
+
+            if (!Mathf.Approximately(max, partition.appliedDistance)) ApplyToLinks(entry.Key, partition, max);
+        }
     }
 
-    private static float GetMaxRequirement()
+    private static float GetMaxRequirement(Partition partition)
     {
         deadOwners.Clear();
         float max = -1f;
-        foreach (KeyValuePair<Object, float> entry in requirements)
+        foreach (KeyValuePair<Object, float> entry in partition.requirements)
         {
             if (entry.Key == null) deadOwners.Add(entry.Key);
             else if (entry.Value > max) max = entry.Value;
         }
 
-        foreach (Object dead in deadOwners) requirements.Remove(dead);
+        foreach (Object dead in deadOwners) partition.requirements.Remove(dead);
         return max;
     }
 
-    private static void ApplyToLinks(float jumpDistance)
+    private static NavMeshLink[] FindLinksOfType(int agentTypeID)
+    {
+        NavMeshLink[] all = Object.FindObjectsByType<NavMeshLink>(FindObjectsInactive.Include);
+        List<NavMeshLink> matching = new List<NavMeshLink>(all.Length);
+        foreach (NavMeshLink link in all)
+        {
+            if (link.agentTypeID == agentTypeID) matching.Add(link);
+        }
+        return matching.ToArray();
+    }
+
+    private static void ApplyToLinks(int agentTypeID, Partition partition, float jumpDistance)
     {
         if (jumpDistance < 0f) return;
-        appliedDistance = jumpDistance;
+        partition.appliedDistance = jumpDistance;
 
         bool anyChanged = false;
-        NavMeshLink[] links = Object.FindObjectsByType<NavMeshLink>(FindObjectsInactive.Include);
-        linkCache = links;
-        cacheTime = Time.time;
+        NavMeshLink[] links = FindLinksOfType(agentTypeID);
+        partition.linkCache = links;
+        partition.cacheTime = Time.time;
 
         foreach (NavMeshLink link in links)
         {
@@ -123,27 +172,32 @@ public static class NavLinkCoordinator
             }
         }
 
-        if (anyChanged) Version++;
+        if (anyChanged) partition.version++;
     }
 
-    private static void RefreshCacheIfStale()
+    private static NavMeshLink[] GetCachedLinks(int agentTypeID)
     {
-        if (Time.time - cacheTime < CacheLifetime) return;
-        cacheTime = Time.time;
-        linkCache = Object.FindObjectsByType<NavMeshLink>(FindObjectsInactive.Include);
+        Partition partition = GetPartition(agentTypeID);
+        if (Time.time - partition.cacheTime >= CacheLifetime)
+        {
+            partition.cacheTime = Time.time;
+            partition.linkCache = FindLinksOfType(agentTypeID);
+        }
+        return partition.linkCache;
     }
 
     // Links may be open for another unit's larger jump. Off-mesh link endpoints appear as consecutive path corners, so
-    // this finds the first corner pair that crosses an enabled link beyond 'personalLimit' (too wide, or too tall to
-    // climb; drops are unlimited in depth). The returned index is the corner just before that link, i.e. the ledge.
-    public static bool TryFindBlockedLink(Vector3[] corners, float personalLimit, out int blockedIndex)
+    // this finds the first corner pair that crosses an enabled link of this agent type beyond 'personalLimit' (too wide,
+    // or too tall to climb; drops are unlimited in depth). The returned index is the corner just before that link, i.e.
+    // the ledge.
+    public static bool TryFindBlockedLink(int agentTypeID, Vector3[] corners, float personalLimit, out int blockedIndex)
     {
-        RefreshCacheIfStale();
+        NavMeshLink[] links = GetCachedLinks(agentTypeID);
         float matchSqr = MatchRadius * MatchRadius;
 
         for (int i = 0; i + 1 < corners.Length; i++)
         {
-            foreach (NavMeshLink link in linkCache)
+            foreach (NavMeshLink link in links)
             {
                 if (link == null || !link.isActiveAndEnabled) continue;
 
@@ -169,13 +223,12 @@ public static class NavLinkCoordinator
         return false;
     }
 
-    // Directed crossings of enabled links that are only usable above 'baseLimit': any direction of a link wider than it,
-    // and the upward direction of a link taller than it.
-    public static List<(Vector3 entry, Vector3 exit)> CollectCrossingsAbove(float baseLimit)
+    // Directed crossings of enabled links of this agent type that are only usable above 'baseLimit': any direction of a
+    // link wider than it, and the upward direction of a link taller than it.
+    public static List<(Vector3 entry, Vector3 exit)> CollectCrossingsAbove(int agentTypeID, float baseLimit)
     {
-        RefreshCacheIfStale();
         List<(Vector3 entry, Vector3 exit)> crossings = new List<(Vector3, Vector3)>();
-        foreach (NavMeshLink link in linkCache)
+        foreach (NavMeshLink link in GetCachedLinks(agentTypeID))
         {
             if (link == null || !link.isActiveAndEnabled) continue;
 

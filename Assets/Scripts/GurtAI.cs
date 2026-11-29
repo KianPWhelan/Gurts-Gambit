@@ -84,6 +84,7 @@ public class GoblinAI : MonoBehaviour
     private bool forceRepath = false;
     private Coroutine desperationRoutine;
     private int linkVersion = -1;
+    private int navAgentTypeId = NavAgentTypes.Humanoid;
 
     private const float RepathInterval = 0.25f;
     private const float LedgeArriveTolerance = 2.0f;
@@ -111,6 +112,8 @@ public class GoblinAI : MonoBehaviour
     void Awake()
     {
         chasePath = new NavMeshPath();
+        NavMeshAgent ownAgent = GetComponent<NavMeshAgent>();
+        if (ownAgent != null) navAgentTypeId = ownAgent.agentTypeID;
         ownColliders = GetComponentsInChildren<Collider>(true);
         ResetSpitTimer();
         cloneTimer = cloneSpawnInterval;
@@ -159,7 +162,7 @@ public class GoblinAI : MonoBehaviour
     // coordinator, which keeps links enabled for the largest limit any unit needs.
     public void UpdateAvailableJumps()
     {
-        NavLinkCoordinator.SetRequirement(this, maxNavJumpDistance, forceApply: true);
+        NavLinkCoordinator.SetRequirement(this, navAgentTypeId, maxNavJumpDistance, forceApply: true);
         SyncLinkVersion();
     }
 
@@ -176,8 +179,9 @@ public class GoblinAI : MonoBehaviour
     // that was just disabled (by this Gurt or by another unit's request).
     private void SyncLinkVersion()
     {
-        if (linkVersion == NavLinkCoordinator.Version) return;
-        linkVersion = NavLinkCoordinator.Version;
+        int currentVersion = NavLinkCoordinator.GetVersion(navAgentTypeId);
+        if (linkVersion == currentVersion) return;
+        linkVersion = currentVersion;
         if (agent == null) return;
 
         forceRepath = true;
@@ -300,7 +304,9 @@ public class GoblinAI : MonoBehaviour
             return false;
         }
 
-        if (!NavMesh.SamplePosition(transform.position, out NavMeshHit origin, 2f, NavMesh.AllAreas)) return false;
+        // Clones live on the MiniGurt NavMesh, so every spawn query uses its agent type instead of Gurt's.
+        NavMeshQueryFilter miniFilter = NavAgentTypes.MiniGurtFilter();
+        if (!NavMesh.SamplePosition(transform.position, out NavMeshHit origin, 2f, miniFilter)) return false;
 
         for (int attempt = 0; attempt < CloneSpawnAttempts; attempt++)
         {
@@ -309,8 +315,8 @@ public class GoblinAI : MonoBehaviour
             Vector3 candidate = origin.position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
 
             // Must be on the mesh and directly connected to Gurt (not across a wall or gap).
-            if (!NavMesh.SamplePosition(candidate, out NavMeshHit spawnHit, 2f, NavMesh.AllAreas)) continue;
-            if (NavMesh.Raycast(origin.position, spawnHit.position, out _, NavMesh.AllAreas)) continue;
+            if (!NavMesh.SamplePosition(candidate, out NavMeshHit spawnHit, 2f, miniFilter)) continue;
+            if (NavMesh.Raycast(origin.position, spawnHit.position, out _, miniFilter)) continue;
 
             Vector3 toPlayer = targetPlayer.position - spawnHit.position;
             toPlayer.y = 0f;
@@ -376,7 +382,7 @@ public class GoblinAI : MonoBehaviour
         // Links can be open for another unit's bigger jump (e.g. a desperate Mini Gurt). Stop at the ledge instead of
         // committing to a crossing beyond Gurt's own limit; Desperation then widens it if he stays stuck there.
         if (chasePath.status != NavMeshPathStatus.PathInvalid &&
-            NavLinkCoordinator.TryFindBlockedLink(chasePath.corners, maxNavJumpDistance, out int blockedIndex))
+            NavLinkCoordinator.TryFindBlockedLink(navAgentTypeId, chasePath.corners, maxNavJumpDistance, out int blockedIndex))
         {
             onPartialPath = true;
             partialPathEnd = chasePath.corners[blockedIndex];
@@ -499,7 +505,8 @@ public class GoblinAI : MonoBehaviour
         List<(Vector3 entry, Vector3 exit)> crossings = new List<(Vector3, Vector3)>();
         foreach (NavMeshLink link in FindObjectsByType<NavMeshLink>(FindObjectsInactive.Include))
         {
-            if (!link.enabled) continue;
+            // Twin MiniGurt links share these spots but belong to another agent type; Gurt can only use his own.
+            if (!link.enabled || link.agentTypeID != navAgentTypeId) continue;
 
             Vector3 a = link.transform.TransformPoint(link.startPoint);
             Vector3 b = link.transform.TransformPoint(link.endPoint);

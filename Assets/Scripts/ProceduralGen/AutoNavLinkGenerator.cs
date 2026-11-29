@@ -42,8 +42,8 @@ public class AutoNavLinkGenerator : MonoBehaviour
     [ContextMenu("Bake NavMesh & Auto-Generate Jump Links")]
     public void BakeAndGenerateLinks()
     {
-        NavMeshSurface surface = GetComponent<NavMeshSurface>();
-        if (surface != null) surface.BuildNavMesh();
+        // One surface per agent type (Humanoid + MiniGurt); bake them all so both NavMeshes stay in sync.
+        foreach (NavMeshSurface surface in GetComponents<NavMeshSurface>()) surface.BuildNavMesh();
 
         ClearGeneratedLinks();
         createdLinks.Clear();
@@ -82,7 +82,9 @@ public class AutoNavLinkGenerator : MonoBehaviour
             }
         }
 
-        // New links are enabled by default; let every Gurt re-filter them against his current jump stats.
+        // New links are enabled by default; re-filter every agent type's links (Humanoid and MiniGurt) against the
+        // current jump limits, then let every Gurt re-plan.
+        NavLinkCoordinator.ReapplyAll();
         foreach (GoblinAI gurt in FindObjectsByType<GoblinAI>())
         {
             gurt.UpdateAvailableJumps();
@@ -268,7 +270,19 @@ public class AutoNavLinkGenerator : MonoBehaviour
         }
 
         createdLinks.Add((startWorld, endWorld));
-        GameObject linkObj = new GameObject($"JumpLink_{createdLinks.Count}");
+        CreateLinkObject($"JumpLink_{createdLinks.Count}", startWorld, endWorld, bidirectional, NavAgentTypes.Humanoid);
+
+        // A NavMeshLink serves a single agent type, so every Humanoid link gets an identical MiniGurt twin at the same
+        // start/end points. Both agent types therefore share the exact same jump spots.
+        if (NavAgentTypes.HasMiniGurtType)
+        {
+            CreateLinkObject($"JumpLink_{createdLinks.Count}_Mini", startWorld, endWorld, bidirectional, NavAgentTypes.MiniGurt);
+        }
+    }
+
+    private void CreateLinkObject(string linkName, Vector3 startWorld, Vector3 endWorld, bool bidirectional, int agentTypeID)
+    {
+        GameObject linkObj = new GameObject(linkName);
         linkObj.transform.SetParent(linksContainer, false);
         linkObj.transform.position = startWorld;
 
@@ -278,6 +292,6 @@ public class AutoNavLinkGenerator : MonoBehaviour
         link.width = 1.0f;
         link.bidirectional = bidirectional;
         link.autoUpdate = true;
-        link.agentTypeID = 0; 
+        link.agentTypeID = agentTypeID;
     }
 }
