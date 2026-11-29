@@ -425,7 +425,7 @@ NavMeshAgent:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1156967186527600722}
   m_Enabled: 1
-  m_AgentTypeID: 0
+  m_AgentTypeID: -1372625422
   m_Radius: 0.5
   m_Speed: 3.5
   m_Acceleration: 8
@@ -478,6 +478,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 81f4dcb725b172b4a88fd9af8ebd73ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniGurtAI
+  animator: {fileID: 0}
 --- !u!95 &4932851926324468899
 Animator:
   serializedVersion: 7

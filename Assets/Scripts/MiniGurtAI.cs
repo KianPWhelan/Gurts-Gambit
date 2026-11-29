@@ -147,6 +147,8 @@ public class MiniGurtAI : MonoBehaviour
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+        // Mini Gurts live on the MiniGurt NavMesh (they fit under low walls); keep the agent on that type.
+        if (NavAgentTypes.HasMiniGurtType && agent.agentTypeID != NavAgentTypes.MiniGurt) agent.agentTypeID = NavAgentTypes.MiniGurt;
         rb = GetComponent<Rigidbody>();
         path = new NavMeshPath();
 
@@ -215,14 +217,15 @@ public class MiniGurtAI : MonoBehaviour
         float limit = LeapLimit;
         if (Mathf.Approximately(limit, reportedLeap)) return;
         reportedLeap = limit;
-        NavLinkCoordinator.SetRequirement(this, limit);
+        NavLinkCoordinator.SetRequirement(this, NavAgentTypes.MiniGurt, limit);
     }
 
     // The links changed (possibly because another unit's request changed): re-plan and drop a stale corridor.
     private void SyncLinkVersion()
     {
-        if (linkVersion == NavLinkCoordinator.Version) return;
-        linkVersion = NavLinkCoordinator.Version;
+        int currentVersion = NavLinkCoordinator.GetVersion(NavAgentTypes.MiniGurt);
+        if (linkVersion == currentVersion) return;
+        linkVersion = currentVersion;
         needsFreshPlan = true;
         if (agent.isOnNavMesh && !isJumping && !agent.isOnOffMeshLink) agent.ResetPath();
     }
@@ -375,18 +378,19 @@ public class MiniGurtAI : MonoBehaviour
             target += new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (settings.spreadRadius * spreadRoll);
         }
 
-        if (!NavMesh.SamplePosition(target, out NavMeshHit hit, 8f, NavMesh.AllAreas) &&
-            !NavMesh.SamplePosition(target, out hit, 40f, NavMesh.AllAreas))
+        NavMeshQueryFilter filter = NavAgentTypes.MiniGurtFilter(agent.areaMask);
+        if (!NavMesh.SamplePosition(target, out NavMeshHit hit, 8f, filter) &&
+            !NavMesh.SamplePosition(target, out hit, 40f, filter))
         {
             return;
         }
 
-        if (!agent.CalculatePath(hit.position, path) || path.status == NavMeshPathStatus.PathInvalid) return;
+        if (!NavMesh.CalculatePath(agent.transform.position, hit.position, filter, path) || path.status == NavMeshPathStatus.PathInvalid) return;
 
         // Links are enabled for the largest jump any unit needs, so a mini that can't make a leap stops at the
         // ledge in front of it instead of committing to the route. Desperation widens its own limit.
         Vector3[] corners = path.corners;
-        if (NavLinkCoordinator.TryFindBlockedLink(corners, LeapLimit, out int blockedIndex))
+        if (NavLinkCoordinator.TryFindBlockedLink(NavAgentTypes.MiniGurt, corners, LeapLimit, out int blockedIndex))
         {
             onPartialPath = true;
             partialPathEnd = corners[blockedIndex];
@@ -430,7 +434,7 @@ public class MiniGurtAI : MonoBehaviour
         float baseLimit = BaseLeapLimit;
         desperate = true;
         SyncLeapRequirement();
-        List<(Vector3 entry, Vector3 exit)> emergencyCrossings = NavLinkCoordinator.CollectCrossingsAbove(baseLimit);
+        List<(Vector3 entry, Vector3 exit)> emergencyCrossings = NavLinkCoordinator.CollectCrossingsAbove(NavAgentTypes.MiniGurt, baseLimit);
         needsFreshPlan = true;
 
         float hardDeadline = Time.time + DesperationMaxDuration;
@@ -603,11 +607,12 @@ public class MiniGurtAI : MonoBehaviour
     // Tries where it is now, then its last known good spot, then near the player, so it can always get back.
     private bool TryFindRecoveryPosition(out Vector3 position)
     {
+        NavMeshQueryFilter filter = NavAgentTypes.MiniGurtFilter();
         NavMeshHit hit;
-        if (NavMesh.SamplePosition(transform.position, out hit, 5f, NavMesh.AllAreas) ||
-            NavMesh.SamplePosition(transform.position, out hit, 25f, NavMesh.AllAreas) ||
-            NavMesh.SamplePosition(lastNavPosition, out hit, 5f, NavMesh.AllAreas) ||
-            (playerTransform != null && NavMesh.SamplePosition(playerTransform.position, out hit, 15f, NavMesh.AllAreas)))
+        if (NavMesh.SamplePosition(transform.position, out hit, 5f, filter) ||
+            NavMesh.SamplePosition(transform.position, out hit, 25f, filter) ||
+            NavMesh.SamplePosition(lastNavPosition, out hit, 5f, filter) ||
+            (playerTransform != null && NavMesh.SamplePosition(playerTransform.position, out hit, 15f, filter)))
         {
             position = hit.position;
             return true;
