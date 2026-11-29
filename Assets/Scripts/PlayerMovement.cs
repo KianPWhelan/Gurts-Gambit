@@ -147,6 +147,7 @@ public class PlayerMovement : MonoBehaviour
     public readonly int JumpHash = Animator.StringToHash("jump");
     public readonly int FallHash =  Animator.StringToHash("falling");
     public readonly int RunHash = Animator.StringToHash("sprint");
+    public readonly int speedHash = Animator.StringToHash("Speed");
     
     void Start()
     {
@@ -290,22 +291,34 @@ public class PlayerMovement : MonoBehaviour
 
     }
 
+   
     private void UpdateAnimator()
     {
         if (animator == null)
         {
             return;
         }
+        
+        
 
-        Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+        Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z); 
         bool isMoving = grounded && flatVel.magnitude > 0.7f;
 
         animator.SetBool(IdleHash, !isMoving && !diving && grounded && !wallRunning);
-        animator.SetBool(WalkHash, isMoving && !diving && grounded && !wallRunning);
+        animator.SetBool(WalkHash, isMoving && !diving && grounded && !wallRunning && !sprinting);
         animator.SetBool(RunHash, isMoving && !diving && grounded && !wallRunning && sprinting);
+        if (isMoving && !diving && grounded && !wallRunning && sprinting)
+        {
+            animator.SetFloat(speedHash, 1.5f);
+        }
         animator.SetBool(JumpHash, hasJumped && !diving && !grounded && !wallRunning);
         animator.SetBool(DiveHash, diving && !wallRunning);
         animator.SetBool(FallHash, !diving && !grounded && !wallRunning);
+        if (!grounded || !sprinting || diving || wallRunning)
+        {
+            animator.SetFloat(speedHash, 1f);
+        }
+        
     }
     
    
