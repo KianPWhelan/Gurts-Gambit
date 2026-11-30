@@ -14,6 +14,7 @@ public class LevelManager : MonoBehaviour
     public int levelSize = 5;
     public int totalActiveChunks = 3; // Exactly how many chunks exist at once
     public List<LevelChunk> chunksCanSpawn = new List<LevelChunk>();
+    [SerializeField] private bool randomizeStartChunk = false;
 
     private List<LevelChunk> activeChunks = new List<LevelChunk>(); // Swapped to a List for precise indexing
     private Vector3 nextSpawnPosition;
@@ -37,7 +38,11 @@ public class LevelManager : MonoBehaviour
         CreateSpawnableList();
 
         // Spawn Chunk 1
-        SpawnSpecificChunk(startingChunk);
+        if (!randomizeStartChunk)
+        {
+            SpawnSpecificChunk(startingChunk);
+        }
+        
 
         // Spawn Chunk 2 and Chunk 3
         for (int i = 0; i < levelSize; i++)
@@ -77,7 +82,7 @@ public class LevelManager : MonoBehaviour
         if (shouldMoveGurt) MoveGurt();
 
         // if player falls off map return to most recent chunk
-        if (player.position.y < 0)
+        if (player.position.y < -5)
         {
             player.position = playerChunk.spawnPoint.position;
         }

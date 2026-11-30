@@ -10,6 +10,7 @@ public class AutoNavLinkGenerator : MonoBehaviour
     public bool generateOnStart = true;
     public float edgeSampleSpacing = 1.5f;
     public float[] outwardProbeDistances = new float[] { 2f, 4f, 6f, 8f, 10f };
+    [SerializeField] private float MaxGenerationRadius = 250f;
     [Tooltip("Maximum downward distance the laser will check for a landing spot when baking.")]
     public float maxDropRaycastDistance = 20f;
 
@@ -27,7 +28,6 @@ public class AutoNavLinkGenerator : MonoBehaviour
 
     private const float JumpClearanceRadius = 0.1f;
     private const float JumpClearanceElevation = 1.2f;
-    private const float MaxGenerationRadius = 250f;
     private const int RadialDirections = 16;
     private const float RadialRayRange = 8f;
     private const float ProbeStep = 0.5f;

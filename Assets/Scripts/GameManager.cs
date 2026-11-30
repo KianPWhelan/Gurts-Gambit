@@ -50,6 +50,7 @@ public class GameManager : MonoBehaviour
     public int collectibleTotal = 0;
 
     public Ability unlockedAbilities { get; private set; } = Ability.None;
+    public bool unlockAllAbilities = true;
 
     private void Awake()
     {
@@ -61,7 +62,11 @@ public class GameManager : MonoBehaviour
         {
             _instance = this;
             DontDestroyOnLoad(gameObject);
-            UnlockAll();
+            if (unlockAllAbilities)
+            {
+                UnlockAll();
+            }
+            
         }
     }
     // Start is called once before the first execution of Update after the MonoBehaviour is created

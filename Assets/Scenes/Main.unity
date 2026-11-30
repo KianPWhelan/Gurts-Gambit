@@ -263,8 +263,8 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2216926466157015916, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
-      propertyPath: maxDropRaycastDistance
-      value: 30
+      propertyPath: MaxGenerationRadius
+      value: 500
       objectReference: {fileID: 0}
     - target: {fileID: 3714396660169205702, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
       propertyPath: m_GenerateLinks
@@ -611,6 +611,7 @@ MonoBehaviour:
   levelSize: 3
   totalActiveChunks: 3
   chunksCanSpawn: []
+  randomizeStartChunk: 1
 --- !u!4 &339095896
 Transform:
   m_ObjectHideFlags: 0
@@ -732,6 +733,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   collectibleTotal: 0
+  unlockAllAbilities: 1
 --- !u!4 &492268188
 Transform:
   m_ObjectHideFlags: 0
