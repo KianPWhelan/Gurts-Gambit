@@ -79,7 +79,7 @@ PrefabInstance:
     - target: {fileID: -1995150314605265975, guid: 620e9049713b4d74f9624619117ada16, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: c8463518071eb774680faf4f30819b82, type: 2}
+      objectReference: {fileID: 2100000, guid: 47719960a0224d140b1f7a7f1312a759, type: 2}
     - target: {fileID: -1527614881612994136, guid: 620e9049713b4d74f9624619117ada16, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -284,7 +284,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4111025352718922551, guid: 2bd833fbef15c9d418adf74337e852f9, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.055058718
+      value: 16.33706
       objectReference: {fileID: 0}
     - target: {fileID: 4111025352718922551, guid: 2bd833fbef15c9d418adf74337e852f9, type: 3}
       propertyPath: m_LocalPosition.z
@@ -292,19 +292,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4111025352718922551, guid: 2bd833fbef15c9d418adf74337e852f9, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.75443333
+      value: 0.75256604
       objectReference: {fileID: 0}
     - target: {fileID: 4111025352718922551, guid: 2bd833fbef15c9d418adf74337e852f9, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0.07825864
+      value: 0.07806493
       objectReference: {fileID: 0}
     - target: {fileID: 4111025352718922551, guid: 2bd833fbef15c9d418adf74337e852f9, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.64821655
+      value: 0.65038353
       objectReference: {fileID: 0}
     - target: {fileID: 4111025352718922551, guid: 2bd833fbef15c9d418adf74337e852f9, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.06724059
+      value: -0.06746537
       objectReference: {fileID: 0}
     - target: {fileID: 6007987588325441749, guid: 2bd833fbef15c9d418adf74337e852f9, type: 3}
       propertyPath: m_Name
@@ -352,19 +352,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9193058716879430412, guid: 2bd833fbef15c9d418adf74337e852f9, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.7544334
+      value: 0.7525661
       objectReference: {fileID: 0}
     - target: {fileID: 9193058716879430412, guid: 2bd833fbef15c9d418adf74337e852f9, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0.07825864
+      value: 0.07806494
       objectReference: {fileID: 0}
     - target: {fileID: 9193058716879430412, guid: 2bd833fbef15c9d418adf74337e852f9, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.6482165
+      value: 0.6503835
       objectReference: {fileID: 0}
     - target: {fileID: 9193058716879430412, guid: 2bd833fbef15c9d418adf74337e852f9, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.06724057
+      value: -0.06746536
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects:
