@@ -469,7 +469,7 @@ MonoBehaviour:
   spitMaxCooldown: 4
   spitVelocity: 60
   spitAimHeight: 1.75
-  hasCloneUpgrade: 1
+  hasCloneUpgrade: 0
   miniGurtPrefab: {fileID: 5726262621307115539, guid: 6728706b71bb2d543b462d495f1e04fc, type: 3}
   cloneSpawnInterval: 6
   maxActiveClones: 8
