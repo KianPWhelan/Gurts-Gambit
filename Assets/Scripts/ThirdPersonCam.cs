@@ -16,9 +16,7 @@ public class ThirdPersonCam : MonoBehaviour
 
     
     
-    private float walkHeightTop = 4f;
-    private float walkHeightCenter = 1.25f;
-    private float walkHeightBottom = 0f;
+ 
 
     private float walkRadiusTop = 6f;
     private float walkRadiusCenter = 4.5f;
