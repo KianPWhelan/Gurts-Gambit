@@ -259,12 +259,20 @@ PrefabInstance:
       value: ScenePathFinding
       objectReference: {fileID: 0}
     - target: {fileID: 2216926466157015916, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
+      propertyPath: minLinkSpacing
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 2216926466157015916, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
       propertyPath: generateOnStart
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2216926466157015916, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
       propertyPath: MaxGenerationRadius
       value: 500
+      objectReference: {fileID: 0}
+    - target: {fileID: 2216926466157015916, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
+      propertyPath: maxDropRaycastDistance
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 3714396660169205702, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
       propertyPath: m_GenerateLinks
