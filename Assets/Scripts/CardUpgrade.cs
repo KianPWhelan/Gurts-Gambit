@@ -40,8 +40,11 @@ public class CardUpgrade : MonoBehaviour
     private CinemachineDecollider decollider;
     private CinemachineRotationComposer rotationComposer;
     private CinemachineInputAxisController axisController;
+    private GameManager gm;
     private void Start()
     {
+        gm = GameManager.instance;
+        
         camera = FindAnyObjectByType<CinemachineCamera>();
         mainCam = Camera.main;
         randomAbility = Random.Range(1, 4);
