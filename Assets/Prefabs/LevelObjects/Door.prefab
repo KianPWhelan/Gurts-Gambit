@@ -394,8 +394,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72c10517c40ebdb49b09552a74e35761, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LockedDoor
+  keyPrefab: {fileID: 0}
   keysRequired:
   - {fileID: 0}
+  numKeys: 1
+  keySpawnPoints: []
 --- !u!1 &6894606918642316115
 GameObject:
   m_ObjectHideFlags: 0
@@ -458,7 +461,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: -70314580205173935, guid: f3d5adf2db200b44ba5d794422c3aeae, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -504,8 +507,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 1 more keys needed
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f3d5adf2db200b44ba5d794422c3aeae, type: 2}
+  m_sharedMaterial: {fileID: -70314580205173935, guid: f3d5adf2db200b44ba5d794422c3aeae, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -639,7 +642,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: -70314580205173935, guid: f3d5adf2db200b44ba5d794422c3aeae, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -685,8 +688,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 1 more keys needed
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f3d5adf2db200b44ba5d794422c3aeae, type: 2}
+  m_sharedMaterial: {fileID: -70314580205173935, guid: f3d5adf2db200b44ba5d794422c3aeae, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -756,5 +759,5 @@ MonoBehaviour:
   _SortingLayerID: 0
   _SortingOrder: 0
   m_hasFontAssetChanged: 0
-  m_renderer: {fileID: 3211168465535682782}
+  m_renderer: {fileID: 1124560064763060336}
   m_maskType: 0

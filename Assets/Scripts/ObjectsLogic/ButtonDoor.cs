@@ -1,0 +1,34 @@
+using UnityEngine;
+
+public class ButtonDoor : MonoBehaviour
+{
+    [SerializeField] private GameObject door;
+    public float timer = 10f;
+    MeshRenderer doorMesh;
+    MeshCollider doorCollider;
+    private int buttonCount = 0;
+    private void Start()
+    {
+        doorMesh = door.GetComponent<MeshRenderer>();
+        doorCollider = door.GetComponent<MeshCollider>();
+        buttonCount = GetComponentsInChildren<Button>().Length;
+    }
+
+    public void CheckButtons()
+    {
+        int counter = 0;
+        foreach (Button button in GetComponentsInChildren<Button>())
+        {
+            if (button.isPressed)
+            {
+                counter++;
+            }
+        }
+
+        if (counter >= buttonCount)
+        {
+            doorMesh.enabled = false;
+            doorCollider.enabled = false;
+        }
+    } 
+}
