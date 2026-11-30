@@ -12,7 +12,7 @@ public class LevelChunk : MonoBehaviour
 
     [Header("Spawn Points")]
     [SerializeField] Transform endLevelPoint;
-    [SerializeField] private Transform spawnPoint;
+    [SerializeField] public Transform spawnPoint;
     [SerializeField] public Transform gurtSpawnPoint;
 
     [Header("Spawned Objects")]

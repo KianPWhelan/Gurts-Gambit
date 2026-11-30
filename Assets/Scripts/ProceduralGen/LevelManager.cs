@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Reflection.Metadata.Ecma335;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class LevelManager : MonoBehaviour
@@ -46,7 +48,7 @@ public class LevelManager : MonoBehaviour
         
 
         Physics.SyncTransforms();
-        //navLinkGenerator.ClearGeneratedLinks();
+        navLinkGenerator.ClearGeneratedLinks();
         navLinkGenerator.BakeAndGenerateLinks();
 
         activeChunks[0].spawnPlayer();
@@ -70,13 +72,19 @@ public class LevelManager : MonoBehaviour
             }
         }
 
+        //If player moves to new chunk move gurt with him
         shouldMoveGurt = mostRecentPlayerChunk != playerChunk;
         if (shouldMoveGurt) MoveGurt();
-        
+
+        // if player falls off map return to most recent chunk
+        if (player.position.y < 0)
+        {
+            player.position = playerChunk.spawnPoint.position;
+        }
 
 
     }
-    [ContextMenu("Spawn Level")]
+
     private void SpawnLevel()
     {
         for (int i = 0; i < levelSize; i++)
@@ -119,7 +127,7 @@ public class LevelManager : MonoBehaviour
             CreateSpawnableList();
         }
     }
-    [ContextMenu("Create Spawn List")]
+
     private void CreateSpawnableList()
     {
         for (int i = 0; i < chunkPrefabs.Length; i++)
@@ -144,4 +152,5 @@ public class LevelManager : MonoBehaviour
         playerChunk.spawnGurt();
         shouldMoveGurt = false;
     }
+
 }
