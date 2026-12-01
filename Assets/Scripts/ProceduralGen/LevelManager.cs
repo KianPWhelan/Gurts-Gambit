@@ -24,6 +24,8 @@ public class LevelManager : MonoBehaviour
     private LevelChunk mostRecentPlayerChunk;
     private bool shouldMoveGurt = false;
     int chunkCount = 0;
+
+    private bool isFirstFrame = true;
     
 
     private void Awake()
@@ -63,7 +65,23 @@ public class LevelManager : MonoBehaviour
 
         player = FindAnyObjectByType<PlayerMovement>().GetComponent<Transform>();
         FindAnyObjectByType<GoblinAI>().UpdateAvailableJumps();
+
+        
     }
+    private void LateUpdate()
+    {
+        if (isFirstFrame)
+        {
+            if (GameManager.instance != null)
+            {
+                GameManager.instance.SetTotalCollectibles();
+                GameManager.instance.CollectiblesFound -= 1;
+                GameManager.instance.CollectiblesFound += 1;
+            }
+            isFirstFrame = false;
+        }
+    }
+
 
     void Update()
     {

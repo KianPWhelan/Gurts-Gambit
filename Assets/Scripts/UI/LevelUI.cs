@@ -6,14 +6,17 @@ public class LevelUI : MonoBehaviour
     [SerializeField] private TextMeshProUGUI collectibleText;
     [SerializeField] private TextMeshProUGUI scoreText;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    private void Awake()
     {
         GameManager.instance.OnScoreChanged += UpdateScoreText;
         GameManager.instance.OnCollectiblesChanged += UpdateCollectibleText;
-        UpdateScoreText(GameManager.instance.Score);
+    }
 
-        GameManager.instance.SetTotalCollectibles();
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    void Start()
+    {
+        
+        UpdateScoreText(GameManager.instance.Score);
         UpdateCollectibleText(GameManager.instance.CollectiblesFound);
     }
 

@@ -46,10 +46,17 @@ public class GameManager : MonoBehaviour
             OnCollectiblesChanged?.Invoke(collectiblesFound);
         }
     }
-
     public int collectibleTotal = 0;
 
     public Ability unlockedAbilities { get; private set; } = Ability.None;
+    public float baseJumpForce { get; private set; } = 12f;
+    public float bonusJumpForce { get; private set; } = 0f;
+    public float baseSprintSpeed { get; private set; } = 12f;
+    public float bonusSprintSpeed { get; private set; } = 0f;
+    public float baseDiveSpeed { get; private set; } = 12f;
+    public float bonusDiveSpeed { get; private set; } = 0f;
+
+
     public bool unlockAllAbilities = true;
 
     private void Awake()
@@ -72,12 +79,13 @@ public class GameManager : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        SetTotalCollectibles();
+        //SetTotalCollectibles();
     }
 
     public void SetTotalCollectibles()
     {
         collectibleTotal = FindObjectsByType<Collectible>().Length;
+        Debug.Log($"Total Collectibles: {collectibleTotal}");
     }
     public void UnlockAll()
     {
@@ -90,4 +98,29 @@ public class GameManager : MonoBehaviour
     }
     public void Unlock(Ability a) { unlockedAbilities |= a;}
     public bool HasAbility(Ability a) => (unlockedAbilities & a) == a;
+
+    public void IncreaseJump(float increaseAmount)
+    {
+        bonusJumpForce += increaseAmount;
+    }
+
+    public void IncreaseSprint(float increaseAmount) 
+    {
+        bonusSprintSpeed += increaseAmount;
+    }
+
+    public void IncreaseDive(float increaseAmount) 
+    {
+        bonusDiveSpeed += increaseAmount;
+    }
+
+    public void ResetGameManager()
+    {
+        collectibleTotal = 0;
+        collectiblesFound = 0;
+        score = 0;
+        bonusJumpForce = 0;
+        bonusSprintSpeed = 0;
+        bonusDiveSpeed = 0;
+    }
 }
