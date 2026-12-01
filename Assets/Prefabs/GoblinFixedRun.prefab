@@ -467,12 +467,12 @@ MonoBehaviour:
   spitSpawnPoint: {fileID: 5198597844631571848}
   spitMinCooldown: 2
   spitMaxCooldown: 4
-  spitVelocity: 60
+  spitVelocity: 40
   spitAimHeight: 1.75
   hasCloneUpgrade: 0
   miniGurtPrefab: {fileID: 5726262621307115539, guid: 6728706b71bb2d543b462d495f1e04fc, type: 3}
   cloneSpawnInterval: 6
-  maxActiveClones: 8
+  maxActiveClones: 2
   cloneSpawnRadius: 3
   miniGurtSettings:
     scaleMultiplier: 0.5

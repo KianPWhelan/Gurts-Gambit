@@ -742,6 +742,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   collectibleTotal: 0
   unlockAllAbilities: 1
+  unlockAllGurtAbilities: 1
 --- !u!4 &492268188
 Transform:
   m_ObjectHideFlags: 0
