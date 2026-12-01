@@ -120,11 +120,11 @@ public class PlayerMovement : MonoBehaviour
         
     public bool unlockedJump = true;
     public bool unlockedCrouch = true;
-    public bool unlockedSprint = true;
-    public bool unlockedSlide = true;
-    public bool unlockedDash = true;
-    public bool unlockedWallRun = true;
-    public bool unlockedDive = true;
+    public bool unlockedSprint = false;
+    public bool unlockedSlide = false;
+    public bool unlockedDash = false;
+    public bool unlockedWallRun = false;
+    public bool unlockedDive = false;
 
     private Vector3 crouchScale;
     private Vector3 startScale;
@@ -209,7 +209,7 @@ public class PlayerMovement : MonoBehaviour
     public bool timeRanOut = false;
     private void Update()
     {
-        Debug.Log($"Jumps: {JumpsLeft}");
+        //Debug.Log($"Jumps: {JumpsLeft}");
         grounded = Physics.Raycast(groundCheck.position, Vector3.down, playerHeight * 0.5f + 0.3f, whatIsGround);
 
         if (grounded && !wallRunning)

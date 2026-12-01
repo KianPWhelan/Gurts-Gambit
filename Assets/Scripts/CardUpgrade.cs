@@ -9,6 +9,7 @@ using Random = UnityEngine.Random;
 
 public class CardUpgrade : MonoBehaviour
 {
+    public Ability unlockedAbilities { get; private set; } = Ability.None;
     private BoxCollider boxCollider;
     
     private LevelComplete levelcomplete;
@@ -47,7 +48,7 @@ public class CardUpgrade : MonoBehaviour
         
         camera = FindAnyObjectByType<CinemachineCamera>();
         mainCam = Camera.main;
-        randomAbility = Random.Range(1, 4);
+        randomAbility = Random.Range(1, 7);
         //setRandomAbility = 3;
 
         //randomAbility = setRandomAbility;
@@ -82,10 +83,10 @@ public class CardUpgrade : MonoBehaviour
             {
                 if (hit.collider.gameObject == this.gameObject || hit.transform.IsChildOf(transform))
                 {
-                    
+
                     movement = FindAnyObjectByType<PlayerMovement>();
-                    
-                    
+
+
                     foreach (Transform child in parent.transform)
                     {
                         BoxCollider box = child.GetComponent<BoxCollider>();
@@ -93,40 +94,75 @@ public class CardUpgrade : MonoBehaviour
                         {
                             box = child.GetComponentInParent<BoxCollider>();
                         }
+
                         if (box)
                         {
                             box.enabled = false;
                         }
                     }
-                    
-                    
+
+
                     if (randomAbility == 1)
                     {
-                        movement.sprintSpeed += 0.2f;
-                        Debug.Log("Sprint Speed Increased!");
+                        if ((unlockedAbilities & Ability.Sprint) != 0)
+                        {
+                            gm.IncreaseSprint(0.2f);
+                            Debug.Log("Sprint Speed Increased!");
+                        }
+                        else gm.Unlock(Ability.Sprint);
+                        Debug.Log("Sprint Speed Unlocked!");
                     }
-                    
+
                     if (randomAbility == 2)
                     {
-                        movement.crouchSpeed += 0.2f;
-                        Debug.Log("Crouched Walking Speed Increased!");
+                        if ((unlockedAbilities & Ability.DoubleJump) != 0)
+                        {
+                            gm.IncreaseJump(1);
+                        }
+                        else gm.Unlock(Ability.DoubleJump);
+                        Debug.Log("Double Jump Unlocked!");
                     }
-                    
+
                     //Jump is easiest to test
                     if (randomAbility == 3)
                     {
-                        if (movement.jumpForce < 13)
+                        gm.IncreaseJump(1);
+                        Debug.Log("Jump Height Increased!");
+                    }
+
+                    if (randomAbility == 4)
+                    {
+                        if ((unlockedAbilities & Ability.Dive) != 0)
                         {
-                            movement.jumpForce += 0.2f;
-                            Debug.Log("Jump Force Increased!");
+                            gm.IncreaseDive(1);
+                            Debug.Log("Dive Distance Increased!");
                         }
                         else
                         {
-                            movement.JumpCount++;
-                            Debug.Log("Double Jump Unlocked!");
+                            gm.Unlock(Ability.Dive);
+                            Debug.Log("Dive Unlocked!");
                         }
+                        
                     }
-                    
+
+
+                    if (randomAbility == 5)
+                    {
+                        gm.Unlock(Ability.WallRun);
+                        Debug.Log("Wall Run Unlocked!");
+                    }
+
+                    if (randomAbility == 6)
+                    {
+                        if ((unlockedAbilities & Ability.Dash) != 0)
+                        {
+                            //Dash buff potentially?
+                        }
+
+                        else gm.Unlock(Ability.Dash);
+                        Debug.Log("Dash Unlocked!");
+                    }
+
                     List<Transform> siblings = new List<Transform>();
 
                     int numSiblings = 0;
@@ -141,13 +177,17 @@ public class CardUpgrade : MonoBehaviour
                     }
         
                     int random = Random.Range(0, numSiblings);
-        
-                    Debug.Log(siblings[random]);
+                    Transform gurtCard = siblings[random];
+                    Debug.Log(gurtCard);
+                    
+                    gurtCard.TryGetComponent<CardUpgrade>(out CardUpgrade cardUpgrade);
+                    int gurtRandomAbility = cardUpgrade.randomAbility;
                     
                     if (this.TryGetComponent<Animator>(out animator))
                     {
                         animator.SetTrigger("selected");
                     }
+                    
 
                     //Should always be true, but just to make sure it only does this once
                     if (gurt == null)
@@ -172,8 +212,7 @@ public class CardUpgrade : MonoBehaviour
             }
         }
     }
-
-    //TODO: Return to normal camera settings.
+    
 
     IEnumerator MoveCam3rdPerson()
     {
