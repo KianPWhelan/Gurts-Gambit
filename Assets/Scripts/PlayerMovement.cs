@@ -184,9 +184,14 @@ public class PlayerMovement : MonoBehaviour
             unlockedCrouch = gm.HasAbility(Ability.Crouch);
             unlockedDash = gm.HasAbility(Ability.Dash);
             unlockedDive = gm.HasAbility(Ability.Dive);
-            //unlockedSlide = gm.HasAbility(Ability.Slide);
             unlockedWallRun = gm.HasAbility(Ability.WallRun);
             unlockedSprint = gm.HasAbility(Ability.Sprint);
+            JumpCount = 1 + (gm.HasAbility(Ability.DoubleJump) ? 1 : 0);
+
+            sprintSpeed += gm.bonusSprintSpeed;
+            diveSpeed += gm.bonusDiveSpeed;
+            jumpForce += gm.bonusJumpForce;
+                
         }
 
         movementEnabled = true;
