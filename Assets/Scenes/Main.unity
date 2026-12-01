@@ -609,17 +609,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e320d023cfb3ba8438ff71383548c886, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelManager
-  startingChunk: {fileID: 5845893660062886297, guid: db50ee3118cb3b44db8fc58b36b189a2, type: 3}
+  startingChunk: {fileID: 2387786168332062399, guid: d06a632a056b0634987c802fa286cdfc, type: 3}
   chunkPrefabs:
   - {fileID: 6707645286874818839, guid: 69fd54a7bbd956a4f9fd6bd51f7e9ece, type: 3}
   - {fileID: 2651451511695543148, guid: 96ae32f6cfe51684a9224697f76d334d, type: 3}
   - {fileID: 1713688786070186638, guid: dc3fcf462bcd1c5489f41fe3efbeca1b, type: 3}
   - {fileID: 5845893660062886297, guid: db50ee3118cb3b44db8fc58b36b189a2, type: 3}
+  - {fileID: 2387786168332062399, guid: d06a632a056b0634987c802fa286cdfc, type: 3}
   player: {fileID: 1054830395476567458, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
   levelSize: 3
   totalActiveChunks: 3
   chunksCanSpawn: []
-  randomizeStartChunk: 1
+  randomizeStartChunk: 0
 --- !u!4 &339095896
 Transform:
   m_ObjectHideFlags: 0

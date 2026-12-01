@@ -7,6 +7,7 @@ public class ButtonDoor : MonoBehaviour
     MeshRenderer doorMesh;
     MeshCollider doorCollider;
     private int buttonCount = 0;
+    public bool isOpen = false;
     private void Start()
     {
         doorMesh = door.GetComponent<MeshRenderer>();
@@ -29,6 +30,7 @@ public class ButtonDoor : MonoBehaviour
         {
             doorMesh.enabled = false;
             doorCollider.enabled = false;
+            isOpen = true;
         }
     } 
 }

@@ -5,8 +5,8 @@ using UnityEngine;
 public class Button : MonoBehaviour
 {
     MeshRenderer mesh;
+    MeshRenderer wireMesh;
     Material myMat;
-    LineRenderer line;
     ButtonDoor door;
 
     private float buttonTime = 0f;
@@ -14,7 +14,7 @@ public class Button : MonoBehaviour
     private void Start()
     {
         mesh = GetComponentInChildren<MeshRenderer>();
-        line = GetComponentInChildren<LineRenderer>();
+        wireMesh = GetComponentInChildren<WireRouter>().GetComponent<MeshRenderer>();
         myMat = mesh.material;
         door = GetComponentInParent<ButtonDoor>();
 
@@ -23,12 +23,13 @@ public class Button : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         
-        if (other.tag == "Player")
+        if (other.tag == "Player" && !isPressed)
         {
             myMat.color = Color.green;
-            line.material.color = Color.green;
+            wireMesh.material.color = Color.green;
             isPressed = true;
             door.CheckButtons();
+
             StartCoroutine(Timer());
         }
     }
@@ -37,10 +38,13 @@ public class Button : MonoBehaviour
     IEnumerator Timer()
     {
         yield return new WaitForSeconds(buttonTime);
-
-        myMat.color = Color.red;
-        line.material.color = Color.red;
-        isPressed = false;
+        if (!door.isOpen)
+        {
+            myMat.color = Color.red;
+            wireMesh.material.color = Color.red;
+            isPressed = false;
+        }
+        
     }
     
 }

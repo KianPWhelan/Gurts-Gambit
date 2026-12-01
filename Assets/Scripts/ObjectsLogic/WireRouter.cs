@@ -3,16 +3,22 @@ using UnityEngine;
 
 /// <summary>
 /// Routes a wire that hugs collider surfaces (floors, walls, ceilings, props)
-/// from a start point to an end point, then draws it with a LineRenderer.
+/// from a start point to an end point, and renders it as a 3D tube mesh.
 ///
-/// How it works: from the start, it steps toward the goal, always moving
-/// *along* the current surface (the goal direction projected onto the surface plane).
+/// Routing: from the start, it steps toward the goal, always moving *along* the
+/// current surface (the goal direction projected onto the surface plane).
 /// Each step handles one of three cases:
 ///   1. Something blocks the way  -> inside corner (floor -> wall). Climb onto it.
+///      If the goal is on the far side of that wall, go straight up and over it.
 ///   2. Surface continues below   -> keep following it (also handles slopes and curves).
-///   3. Surface disappears        -> outside corner (edge of a step or table). Wrap over the edge.
+///   3. Surface disappears        -> outside corner (top of a wall, edge of a table). Wrap over it.
+///
+/// Rendering: corners are rounded with small arcs, then a ring of vertices is swept
+/// along the path (parallel-transport frames, so the tube never twists) and stitched into a mesh.
+///
+/// Keep this object's scale at (1,1,1); the tube is built in world units.
 /// </summary>
-[RequireComponent(typeof(LineRenderer))]
+[RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class WireRouter : MonoBehaviour
 {
     [Header("Endpoints (each anchor's local up = the surface normal)")]
@@ -23,7 +29,7 @@ public class WireRouter : MonoBehaviour
     public LayerMask surfaceMask = ~0;
     [Tooltip("Distance per step. Smaller is more accurate but slower.")]
     public float stepSize = 0.05f;
-    [Tooltip("How far the wire sits off the surface (about the wire radius).")]
+    [Tooltip("How far the wire's centre sits off the surface. Kept at least as large as the tube radius.")]
     public float surfaceOffset = 0.01f;
     public int maxSteps = 10000;
     [Tooltip("Gives up after this many inside corners (stops endless bouncing in a dead end).")]
@@ -31,9 +37,26 @@ public class WireRouter : MonoBehaviour
     [Tooltip("Points that bend less than this many degrees are merged.")]
     public float simplifyAngle = 2f;
 
-    LineRenderer line;
+    [Header("Tube")]
+    public float radius = 0.01f;
+    [Range(3, 32)] public int sides = 8;
+    [Tooltip("How rounded the corners are. Above 1x the tube radius, the tube can clip " +
+             "outside edges such as the top of a wall.")]
+    public float bendRadius = 0.01f;
+    [Range(1, 16)] public int bendSegments = 4;
+    public bool capEnds = true;
 
-    void Awake() => line = GetComponent<LineRenderer>();
+    Mesh mesh;
+    MeshFilter meshFilter;
+    MeshRenderer meshRenderer;
+    MaterialPropertyBlock props;
+
+    void OnValidate()
+    {
+        radius = Mathf.Max(0.0001f, radius);
+        surfaceOffset = Mathf.Max(surfaceOffset, radius); // the tube must not sink into surfaces
+        bendRadius = Mathf.Max(0f, bendRadius);
+    }
 
     void Start()
     {
@@ -43,15 +66,29 @@ public class WireRouter : MonoBehaviour
     [ContextMenu("Route")]
     public void Route()
     {
-        if (!line) line = GetComponent<LineRenderer>();
         List<Vector3> pts = BuildPath(startAnchor.position, startAnchor.up,
                                       endAnchor.position, endAnchor.up);
-        line.useWorldSpace = true;
-        line.positionCount = pts.Count;
-        line.SetPositions(pts.ToArray());
+        BuildTube(pts);
     }
 
-    /// <summary>Returns world-space points for the wire, already offset off the surfaces.</summary>
+   
+
+    void EnsureComponents()
+    {
+        // (Unity objects shouldn't be null-checked with ??, so this is spelled out.)
+        if (!meshFilter && !TryGetComponent(out meshFilter)) meshFilter = gameObject.AddComponent<MeshFilter>();
+        if (!meshRenderer && !TryGetComponent(out meshRenderer)) meshRenderer = gameObject.AddComponent<MeshRenderer>();
+        if (!mesh)
+        {
+            mesh = new Mesh { name = "Wire Tube" };
+            mesh.MarkDynamic();
+            meshFilter.sharedMesh = mesh;
+        }
+    }
+
+    // ================================================================ Routing
+
+    /// <summary>Returns world-space points for the wire's centre line, already offset off the surfaces.</summary>
     public List<Vector3> BuildPath(Vector3 from, Vector3 fromNormal, Vector3 to, Vector3 toNormal)
     {
         var pts = new List<Vector3>();
@@ -165,6 +202,158 @@ public class WireRouter : MonoBehaviour
             if (Vector3.Angle(a, b) > simplifyAngle) result.Add(pts[i]);
         }
         result.Add(pts[pts.Count - 1]);
+        return result;
+    }
+
+    // ================================================================ Tube mesh
+
+    void BuildTube(List<Vector3> corners)
+    {
+        EnsureComponents();
+        mesh.Clear();
+        if (corners.Count < 2) return;
+
+        List<Vector3> path = RoundCorners(corners);
+        int count = path.Count;
+        if (count < 2) return;
+
+        // Tangent at each point: average of the incoming and outgoing directions.
+        var tangents = new Vector3[count];
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 inDir = i > 0 ? (path[i] - path[i - 1]).normalized : Vector3.zero;
+            Vector3 outDir = i < count - 1 ? (path[i + 1] - path[i]).normalized : Vector3.zero;
+            Vector3 t = inDir + outDir;
+            tangents[i] = t.sqrMagnitude > 1e-8f ? t.normalized : (outDir != Vector3.zero ? outDir : inDir);
+        }
+
+        // First ring's orientation: any direction perpendicular to the tangent.
+        Vector3 normal = Vector3.Cross(tangents[0], Vector3.up);
+        if (normal.sqrMagnitude < 1e-4f) normal = Vector3.Cross(tangents[0], Vector3.right);
+        normal.Normalize();
+
+        int ring = sides + 1;   // one duplicate vertex per ring for the UV seam
+        var verts = new List<Vector3>(count * ring + 2 * (ring + 1));
+        var norms = new List<Vector3>(verts.Capacity);
+        var uvs = new List<Vector2>(verts.Capacity);
+        var tris = new List<int>((count - 1) * sides * 6 + 2 * sides * 3);
+
+        float length = 0f;
+        for (int i = 0; i < count; i++)
+        {
+            if (i > 0)
+            {
+                // Parallel transport: rotate the previous frame by the change in tangent,
+                // so the tube doesn't twist around corners.
+                normal = Quaternion.FromToRotation(tangents[i - 1], tangents[i]) * normal;
+                length += Vector3.Distance(path[i - 1], path[i]);
+            }
+            Vector3 binormal = Vector3.Cross(tangents[i], normal);
+
+            for (int s = 0; s <= sides; s++)
+            {
+                float angle = s / (float)sides * Mathf.PI * 2f;
+                Vector3 dir = normal * Mathf.Cos(angle) + binormal * Mathf.Sin(angle);
+                verts.Add(transform.InverseTransformPoint(path[i] + dir * radius));
+                norms.Add(transform.InverseTransformDirection(dir));
+                uvs.Add(new Vector2(s / (float)sides, length / (2f * Mathf.PI * radius)));
+            }
+        }
+
+        // Stitch neighbouring rings into quads (two triangles each), facing outward.
+        for (int i = 0; i < count - 1; i++)
+        {
+            for (int s = 0; s < sides; s++)
+            {
+                int a = i * ring + s;
+                int b = a + ring;
+                tris.Add(a); tris.Add(a + 1); tris.Add(b);
+                tris.Add(a + 1); tris.Add(b + 1); tris.Add(b);
+            }
+        }
+
+        if (capEnds)
+        {
+            AddCap(verts, norms, uvs, tris, 0, path[0], -tangents[0], ring, flip: true);
+            AddCap(verts, norms, uvs, tris, (count - 1) * ring, path[count - 1], tangents[count - 1], ring, flip: false);
+        }
+
+        mesh.indexFormat = verts.Count > 65000
+            ? UnityEngine.Rendering.IndexFormat.UInt32
+            : UnityEngine.Rendering.IndexFormat.UInt16;
+        mesh.SetVertices(verts);
+        mesh.SetNormals(norms);
+        mesh.SetUVs(0, uvs);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateBounds();
+    }
+
+    /// <summary>Flat disc closing one end of the tube.</summary>
+    void AddCap(List<Vector3> verts, List<Vector3> norms, List<Vector2> uvs, List<int> tris,
+                int ringStart, Vector3 centerWorld, Vector3 facing, int ring, bool flip)
+    {
+        Vector3 n = transform.InverseTransformDirection(facing);
+        int center = verts.Count;
+        verts.Add(transform.InverseTransformPoint(centerWorld));
+        norms.Add(n);
+        uvs.Add(new Vector2(0.5f, 0.5f));
+
+        int first = verts.Count;
+        for (int s = 0; s < ring; s++)
+        {
+            verts.Add(verts[ringStart + s]);   // same positions as the tube's ring, but facing outward
+            norms.Add(n);
+            float a = s / (float)sides * Mathf.PI * 2f;
+            uvs.Add(new Vector2(0.5f + 0.5f * Mathf.Cos(a), 0.5f + 0.5f * Mathf.Sin(a)));
+        }
+
+        for (int s = 0; s < sides; s++)
+        {
+            if (flip) { tris.Add(center); tris.Add(first + s + 1); tris.Add(first + s); }
+            else { tris.Add(center); tris.Add(first + s); tris.Add(first + s + 1); }
+        }
+    }
+
+    /// <summary>Replaces each sharp corner with a short circular arc of radius bendRadius.</summary>
+    List<Vector3> RoundCorners(List<Vector3> pts)
+    {
+        var result = new List<Vector3> { pts[0] };
+        for (int i = 1; i < pts.Count - 1; i++)
+        {
+            Vector3 p = pts[i];
+            Vector3 a = p - pts[i - 1];
+            Vector3 b = pts[i + 1] - p;
+            float lenA = a.magnitude, lenB = b.magnitude;
+            if (lenA < 1e-5f || lenB < 1e-5f) continue;
+            a /= lenA;
+            b /= lenB;
+
+            float turn = Vector3.Angle(a, b);   // degrees
+            if (turn < 1f || turn > 170f || bendRadius <= 0f)
+            {
+                result.Add(p);
+                continue;
+            }
+
+            // Where the arc starts/ends, measured back from the corner. Never use more than
+            // half of either neighbouring segment, so arcs from adjacent corners don't overlap.
+            float halfTan = Mathf.Tan(turn * 0.5f * Mathf.Deg2Rad);
+            float d = Mathf.Min(bendRadius * halfTan, lenA * 0.5f, lenB * 0.5f);
+            float r = d / halfTan;
+
+            Vector3 arcStart = p - a * d;
+            Vector3 axis = Vector3.Cross(a, b).normalized;
+            Vector3 center = arcStart + Vector3.Cross(axis, a) * r;   // inside the turn
+
+            for (int s = 0; s <= bendSegments; s++)
+            {
+                float t = s / (float)bendSegments;
+                result.Add(center + Quaternion.AngleAxis(turn * t, axis) * (arcStart - center));
+            }
+        }
+
+        Vector3 last = pts[pts.Count - 1];
+        if ((last - result[result.Count - 1]).sqrMagnitude > 1e-10f) result.Add(last);
         return result;
     }
 }

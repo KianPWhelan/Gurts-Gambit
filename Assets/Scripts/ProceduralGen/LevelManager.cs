@@ -10,11 +10,12 @@ public class LevelManager : MonoBehaviour
     public LevelChunk[] chunkPrefabs; 
 
     [Header("Generation Settings")]
+    [SerializeField] private bool randomizeStartChunk = false;
     public Transform player;
     public int levelSize = 5;
     public int totalActiveChunks = 3; // Exactly how many chunks exist at once
     public List<LevelChunk> chunksCanSpawn = new List<LevelChunk>();
-    [SerializeField] private bool randomizeStartChunk = false;
+    
 
     private List<LevelChunk> activeChunks = new List<LevelChunk>(); // Swapped to a List for precise indexing
     private Vector3 nextSpawnPosition;
