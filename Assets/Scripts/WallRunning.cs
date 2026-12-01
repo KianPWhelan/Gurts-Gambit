@@ -77,7 +77,7 @@ public class WallRunning : MonoBehaviour
 
     void Update()
     {
-        move.hasJumped = true; // So 2 jump actions dont happen at once
+        move.hasJumped = true;
         wallRunForce = move.moveSpeed;
         if (!move.unlockedWallRun)
         {
@@ -162,6 +162,7 @@ public class WallRunning : MonoBehaviour
         {
             
             move.canCoyoteJump = false;
+            move.cantJumpWallRun = true;
             StartWallRun();
         }
        
@@ -170,6 +171,7 @@ public class WallRunning : MonoBehaviour
             if (!hasWall)
             {
                 StopWallRun();
+                move.cantJumpWallRun = false;
             }
             
             //wallRunTimer += Time.deltaTime;
@@ -215,8 +217,9 @@ public class WallRunning : MonoBehaviour
 
     private void WallRunningMovement()
     {
+        move.JumpsLeft = move.JumpCount-1; //Gives double jump back if you have it
         move.grounded = !move.grounded;
-        move.canCoyoteJump = !false;
+        move.canCoyoteJump = false;
         animator.SetBool(WRLHash, !wallOnRight);
         animator.SetBool(WRRHash, wallOnRight);
             
@@ -256,17 +259,20 @@ public class WallRunning : MonoBehaviour
         animator.SetBool(WRLHash, false);
         animator.SetBool(WRRHash, false);
         
-        move.wallRunning = false;
+       
         canWallRun = false;
         Invoke(nameof(ResetWallRun), fallOffWRCooldown);
         isGravOn = true;
         //rb.useGravity = true;
         rb.linearDamping = originallinearDamp;
+        move.wallRunning = false;
     }
 
     private void ResetWallRun()
     {
         canWallRun = true;
+        move.cantJumpWallRun = false;
+        
     }
 
     private void WallJump()
@@ -280,12 +286,13 @@ public class WallRunning : MonoBehaviour
         Vector3 wallNormal = wallHit.normal;
 
         Vector3 forceToApply = (wallNormal * wallJumpSideForce) + (transform.up * wallJumpUpForce);
-        
+
         rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
         rb.AddForce(forceToApply, ForceMode.VelocityChange);
 
+        Invoke(nameof(ResetWallRun), wallRunCooldown);
         move.wallRunning = false;
         canWallRun = false;
-        Invoke(nameof(ResetWallRun), wallRunCooldown);
+        
     }
 }

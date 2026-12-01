@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections;
+using System.Text;
 
 
 public class PlayerMovement : MonoBehaviour
@@ -38,10 +39,13 @@ public class PlayerMovement : MonoBehaviour
     public float jumpCooldown;
     public float airMultiplier;
     bool readyToJump;
-    //Just 
+    public bool hasDoubleJumped;
+    public bool actuallyJumped;
+    
     public int JumpCount = 1;
-    private int JumpsLeft;
+    public int JumpsLeft;
     public bool hasJumped;
+    private float djTime;
     
     
     [Header("Crouching")] 
@@ -131,7 +135,7 @@ public class PlayerMovement : MonoBehaviour
     public Transform playerModel;
     public float turnspeed = 720f;
     
-    private readonly float coyoteTimeMax = .15f;
+    private readonly float coyoteTimeMax = .20f;
     private float lastGroundTime = -10f;
     private float lastJumpTime = -10f;
     private float coyoteTimeCurr = 0f;
@@ -141,6 +145,8 @@ public class PlayerMovement : MonoBehaviour
 
     public Animator animator;
 
+    
+
     public readonly int IdleHash = Animator.StringToHash("idle");
     public readonly int DiveHash = Animator.StringToHash("diving");
     public readonly int WalkHash = Animator.StringToHash("walking");
@@ -148,9 +154,12 @@ public class PlayerMovement : MonoBehaviour
     public readonly int FallHash =  Animator.StringToHash("falling");
     public readonly int RunHash = Animator.StringToHash("sprint");
     public readonly int speedHash = Animator.StringToHash("Speed");
-    
+    public readonly int doubleJHash = Animator.StringToHash("doubleJ");
+    public readonly int DJFallHash = Animator.StringToHash("DJFall");
     void Start()
     {
+        hasJumped = false;
+        JumpsLeft = JumpCount; //So player initializes with jump available.
         animator = GetComponentInChildren<Animator>();
         if (playerModel == null)
         {
@@ -192,33 +201,44 @@ public class PlayerMovement : MonoBehaviour
              $"bodies={GetComponentsInChildren<Rigidbody>().Length}");
     }
 
+    public bool timeRanOut = false;
     private void Update()
     {
-        
+        Debug.Log($"Jumps: {JumpsLeft}");
         grounded = Physics.Raycast(groundCheck.position, Vector3.down, playerHeight * 0.5f + 0.3f, whatIsGround);
 
         if (grounded && !wallRunning)
         {
             // Don't refresh coyote time in the few frames right after a jump
-            if (Time.time - lastJumpTime > 0.2f)
-                lastGroundTime = Time.time;
-
+            lastGroundTime = Time.time;
+            if (lastGroundTime - Time.time > 0.2f)
+            {
+                coyoteTimeCurr = 0f;
+                timeRanOut = false;
+                
+            }
             ResetJump();
+            hasDoubleJumped = false;
+            hasJumped = false;
+            actuallyJumped = false;
         }
         
-        if (!grounded && !hasJumped && !diving && !wallRunning)
+        if (!grounded && !actuallyJumped && !diving && !wallRunning && !timeRanOut)
         {
-            coyoteTimeCurr += Time.deltaTime;
-            if (Input.GetKey(jumpKey) && (coyoteTimeCurr < coyoteTimeMax) && canCoyoteJump)
-            {
-                Jump();
-                coyoteTimeCurr = coyoteTimeMax;
-            }
-            else if(coyoteTimeCurr >= coyoteTimeMax)
-            {
-                canCoyoteJump = false;
-            }
             
+            coyoteTimeCurr += Time.deltaTime;
+            canCoyoteJump = coyoteTimeCurr <= coyoteTimeMax;
+
+            if (coyoteTimeCurr > coyoteTimeMax)
+            {
+                timeRanOut = true;
+            }
+
+            if (timeRanOut)
+            {
+                JumpsLeft--;
+            }
+
         }
         
         if (!wallRunning)
@@ -231,7 +251,7 @@ public class PlayerMovement : MonoBehaviour
             Inputs();
 
             //Double jump count (if we have them)
-            if (grounded || wallRunning)
+            if ((grounded || wallRunning) && Time.time - lastJumpTime > 0.2f && !hasJumped)
             {
                 JumpsLeft = JumpCount;
             }
@@ -291,17 +311,17 @@ public class PlayerMovement : MonoBehaviour
 
     }
 
-   
+    
     private void UpdateAnimator()
     {
         if (animator == null)
         {
             return;
         }
-        
-        
 
-        Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z); 
+
+
+        Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
         bool isMoving = grounded && flatVel.magnitude > 0.7f;
 
         animator.SetBool(IdleHash, !isMoving && !diving && grounded && !wallRunning);
@@ -318,7 +338,18 @@ public class PlayerMovement : MonoBehaviour
         {
             animator.SetFloat(speedHash, 1f);
         }
-        
+        animator.SetBool(doubleJHash, hasDoubleJumped);
+        animator.SetBool(DJFallHash, hasDoubleJumped);
+        if (hasDoubleJumped)
+        {
+            if (Time.time - djTime > 0.2f)
+            {
+                hasDoubleJumped = false;
+            }
+        }
+       
+
+
     }
     
    
@@ -356,7 +387,7 @@ public class PlayerMovement : MonoBehaviour
             alreadyDived = false;
             return;
         }
-    if (grounded && !dashing && !sliding && !diving)
+        if (grounded && !dashing && !sliding && !diving)
         {
             rb.linearDamping = groundDrag;
         }
@@ -365,32 +396,38 @@ public class PlayerMovement : MonoBehaviour
 
     }
 
+    public bool cantJumpWallRun = false;
+    public bool coyoteJumped = false;
     private void Inputs()
     {
-
-        bool isCoyoteAvailable = Time.time - lastGroundTime <= coyoteTimeMax;
         horizontal = Input.GetAxisRaw("Horizontal");
         vertical = Input.GetAxisRaw("Vertical");
 
-        if (Input.GetKeyDown(jumpKey) && (grounded || JumpsLeft > 1 || isCoyoteAvailable) && readyToJump && unlockedJump)
+        bool jumpedThisFrame = false;
+
+        if (canCoyoteJump && Input.GetKeyDown(jumpKey) && !diving)
         {
-            if (!movementEnabled)
+            canCoyoteJump = false;
+            if (!movementEnabled) return;
+            
+            Jump();
+            hasJumped = true;
+            jumpedThisFrame = true;
+            Invoke(nameof(ResetJump), jumpCooldown);
+        }
+
+        if (!jumpedThisFrame && Input.GetKeyDown(jumpKey) && (grounded || JumpsLeft > 0) && readyToJump && unlockedJump)
+        {
+            if (!movementEnabled) return;
+
+            if (!cantJumpWallRun && !diving)
             {
-                return;
-            }
-                if (JumpsLeft <= 1)
-                {
-                    JumpsLeft = -1;
-                    readyToJump = false;
-                }
-
-                JumpsLeft--;
-
                 Jump();
-
-                hasJumped = true;
-
-                Invoke(nameof(ResetJump), jumpCooldown);
+                canCoyoteJump = false;
+            }
+            hasJumped = true;
+            Invoke(nameof(ResetJump), jumpCooldown);
+            
         }
 
             //Crouch
@@ -435,8 +472,9 @@ public class PlayerMovement : MonoBehaviour
 
                 }
             }
+
             
-        
+
     }
 
     public bool sprinting = false;
@@ -598,6 +636,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void Jump()
     {
+        
         lastJumpTime = Time.time;
         lastGroundTime = -10f;
         if (!unlockedJump || !movementEnabled)
@@ -612,10 +651,14 @@ public class PlayerMovement : MonoBehaviour
         if (!grounded)
         {
             rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+            hasDoubleJumped = true;
+            djTime = Time.time;
         }
         rb.linearVelocity = new Vector3(rb.linearVelocity.x, jumpForce, rb.linearVelocity.z);
-        
+        hasJumped = true;
+        actuallyJumped = true;
         rb.AddForce(transform.up * jumpForce, ForceMode.Impulse);
+        JumpsLeft--;
 
     }
 
@@ -623,6 +666,8 @@ public class PlayerMovement : MonoBehaviour
     {
         readyToJump = true;
         exitingSlope = false;
+        coyoteJumped = false;
+
     }
 
     
@@ -671,24 +716,24 @@ public class PlayerMovement : MonoBehaviour
         alreadyDived = true;
 
         float steerInfluence = 0.3f;
-
-
-
-
+        
         Vector3 diveDir = playerModel.forward;// *vertical + playerModel.right * horizontal;
         if(diveDir == Vector3.zero) diveDir = playerModel.forward;
         diveDir = diveDir.normalized;
         
         
         //Initial boost
+        if(!grounded && rb.linearVelocity.y <= 0f) {rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);}
         rb.AddForce(0f, 15f, 0f, ForceMode.Impulse);
         while (diving)
         {
 
-            if (wallRunning) break;
-            if (Input.GetKeyDown(jumpKey)  && JumpCount > 1)
+            if (wallRunning) {break;}
+            if (Input.GetKeyDown(jumpKey)  && (JumpsLeft < JumpCount && !(JumpsLeft <= 0)) && JumpCount != 1)
             {
+                diving = false;
                 Jump();
+                Debug.Log("Double Jumped out of dive");
                 break;
             }
             
