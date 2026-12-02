@@ -1,10 +1,14 @@
+using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 
 public class Collectible : MonoBehaviour
 {
     [SerializeField] private float rotationSpeed = 180f;
     [SerializeField] private int scoreValue = 25;
+    [SerializeField][Range(0f, 1f)] public float volume = 1f;
+    [SerializeField] private AudioClip clip;
 
 
     // Update is called once per frame
@@ -13,12 +17,15 @@ public class Collectible : MonoBehaviour
         transform.Rotate(0f, rotationSpeed * Time.deltaTime, 0f, Space.World);
     }
 
-    private void OnTriggerEnter(Collider other)
+    private async Task OnTriggerEnter(Collider other)
     {
         if (other.tag == "Player")
         {
             GameManager.instance.Score += scoreValue;
             GameManager.instance.CollectiblesFound++;
+
+            AudioSource.PlayClipAtPoint(clip, transform.position, volume);
+
             Destroy(gameObject);
         }
     }

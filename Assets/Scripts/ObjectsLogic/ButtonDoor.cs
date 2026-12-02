@@ -8,6 +8,9 @@ public class ButtonDoor : MonoBehaviour
     MeshCollider doorCollider;
     private int buttonCount = 0;
     public bool isOpen = false;
+    [SerializeField] private AudioClip clip;
+    [SerializeField]
+    [Range(0, 1f)] public float volume = 1f;
     private void Start()
     {
         doorMesh = door.GetComponent<MeshRenderer>();
@@ -31,6 +34,7 @@ public class ButtonDoor : MonoBehaviour
             doorMesh.enabled = false;
             doorCollider.enabled = false;
             isOpen = true;
+            AudioSource.PlayClipAtPoint(clip, transform.position, volume);
         }
     } 
 }

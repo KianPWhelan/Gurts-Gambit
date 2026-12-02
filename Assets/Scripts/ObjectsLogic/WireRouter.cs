@@ -66,7 +66,8 @@ public class WireRouter : MonoBehaviour
     [ContextMenu("Route")]
     public void Route()
     {
-        List<Vector3> pts = BuildPath(startAnchor.position, startAnchor.up,
+        Vector3 start = startAnchor.position + new Vector3(0, -.2f, 1.42f);
+        List<Vector3> pts = BuildPath(start, startAnchor.up,
                                       endAnchor.position, endAnchor.up);
         BuildTube(pts);
     }

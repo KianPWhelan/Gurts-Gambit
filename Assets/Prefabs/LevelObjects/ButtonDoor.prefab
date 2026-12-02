@@ -334,7 +334,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9f74a13152dad544abedc7538eb3182c, type: 2}
+  - {fileID: 2100000, guid: ebabfdf81fc72414f9921cfe2ed4b652, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -470,6 +470,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ButtonDoor
   door: {fileID: 1087170076460766790}
   timer: 10
+  isOpen: 0
+  clip: {fileID: 8300000, guid: 35807d1631abd7c49b96f2abde1e938e, type: 3}
+  volume: 1
 --- !u!1001 &2338727347713161859
 PrefabInstance:
   m_ObjectHideFlags: 0

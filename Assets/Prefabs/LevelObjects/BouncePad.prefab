@@ -48,6 +48,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BouncePad
   bounceHeight: 60.25
+  clip: {fileID: 8300000, guid: 5af5c203bfb53774a8c4b372d1e071e1, type: 3}
+  volume: 1
 --- !u!65 &2829580786707236089
 BoxCollider:
   m_ObjectHideFlags: 0

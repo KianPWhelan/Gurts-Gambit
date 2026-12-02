@@ -399,6 +399,8 @@ MonoBehaviour:
   - {fileID: 0}
   numKeys: 1
   keySpawnPoints: []
+  clip: {fileID: 8300000, guid: 35807d1631abd7c49b96f2abde1e938e, type: 3}
+  volume: 1
 --- !u!1 &6894606918642316115
 GameObject:
   m_ObjectHideFlags: 0
