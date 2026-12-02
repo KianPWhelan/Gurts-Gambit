@@ -457,7 +457,7 @@ MonoBehaviour:
   angularSpeed: 1500
   velocityPredictionTime: 0.25
   maxNavJumpDistance: 20
-  emergencyNavJumpDistance: 25
+  emergencyNavJumpDistance: 35
   hasSpeedBuff: 0
   speedBuffMultiplier: 2
   hasJumpBuff: 0

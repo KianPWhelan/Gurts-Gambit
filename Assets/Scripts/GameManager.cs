@@ -12,7 +12,7 @@ public class GameManager : MonoBehaviour
         {
             if (_instance == null)
             {
-                _instance = FindFirstObjectByType<GameManager>();
+                _instance = FindAnyObjectByType<GameManager>();
                 if (_instance == null)
                 {
                     _instance = new GameObject("GameManager").AddComponent<GameManager>();
@@ -57,6 +57,7 @@ public class GameManager : MonoBehaviour
     public float bonusSprintSpeed { get; private set; } = 0f;
     public float baseDiveSpeed { get; private set; } = 12f;
     public float bonusDiveSpeed { get; private set; } = 0f;
+    public float bonusCrouchSpeed {  get; private set; } = 0f;
 
     //Gurt Unlocks
     public bool isWednesday { get; private set; } = false;
@@ -67,7 +68,7 @@ public class GameManager : MonoBehaviour
     public int gurtBonusClones { get; private set; } = 0;
 
 
-    public bool unlockAllAbilities = true;
+    public bool unlockAllAbilities = false;
     public bool unlockAllGurtAbilities = false;
     private void Awake()
     {
@@ -90,16 +91,11 @@ public class GameManager : MonoBehaviour
             
         }
     }
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        //SetTotalCollectibles();
-    }
 
     public void SetTotalCollectibles()
     {
         collectibleTotal = FindObjectsByType<Collectible>().Length;
-        Debug.Log($"Total Collectibles: {collectibleTotal}");
+        CollectiblesFound = 0;
     }
 
     // Player Upgrade Functions
@@ -128,6 +124,11 @@ public class GameManager : MonoBehaviour
     public void IncreaseDive(float increaseAmount) 
     {
         bonusDiveSpeed += increaseAmount;
+    }
+
+    public void IncreaseCrouch(float increaseAmount)
+    {
+        bonusCrouchSpeed += increaseAmount;
     }
 
     //Gurt Upgrade Functions
@@ -169,6 +170,7 @@ public class GameManager : MonoBehaviour
         bonusJumpForce = 0;
         bonusSprintSpeed = 0;
         bonusDiveSpeed = 0;
+        bonusCrouchSpeed = 0;
         unlockedAbilities = Ability.None;
 
         //Gurt
