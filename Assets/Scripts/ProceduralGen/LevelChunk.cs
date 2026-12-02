@@ -24,6 +24,7 @@ public class LevelChunk : MonoBehaviour
     [Header("Ability Flags")]
     [Tooltip("Abilities the player must aquire for this chunk to be spawned")]
     public Ability requiredAbilities = Ability.None;
+    public bool requiresOnlyOneAbility = false;
    
     public void spawnGurt()
     {
