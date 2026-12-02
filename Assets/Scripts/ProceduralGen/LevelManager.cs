@@ -6,11 +6,13 @@ using UnityEngine;
 public class LevelManager : MonoBehaviour
 {
     [Header("Chunk Prefabs")]
-    public LevelChunk startingChunk;  
     public LevelChunk[] chunkPrefabs; 
 
     [Header("Generation Settings")]
     [SerializeField] private bool randomizeStartChunk = false;
+    [SerializeField] private bool setEndChunk = false;
+    public LevelChunk startingChunk;
+    public LevelChunk endingChunk;
     public Transform player;
     public int levelSize = 5;
     public int totalActiveChunks = 3; // Exactly how many chunks exist at once
@@ -50,7 +52,15 @@ public class LevelManager : MonoBehaviour
         // Spawn Chunk 2 and Chunk 3
         for (int i = 0; i < levelSize; i++)
         {
-            SpawnRandomChunk();
+            if (setEndChunk && i == levelSize - 1)
+            {
+                SpawnSpecificChunk(endingChunk, true);
+            }
+            else 
+            {
+                SpawnRandomChunk();
+            }
+                
         }
 
         
@@ -103,7 +113,7 @@ public class LevelManager : MonoBehaviour
         // if player falls off map return to most recent chunk
         if (player.position.y < -5)
         {
-            player.position = playerChunk.spawnPoint.position;
+            player.position = activeChunks[0].spawnPoint.position;
         }
 
 
@@ -156,10 +166,21 @@ public class LevelManager : MonoBehaviour
     {
         for (int i = 0; i < chunkPrefabs.Length; i++)
         {
-            if (GameManager.instance.HasAbility(chunkPrefabs[i].requiredAbilities))
+            if (chunkPrefabs[i].requiresOnlyOneAbility)
             {
-                chunksCanSpawn.Add(chunkPrefabs[i]);
+                if ((GameManager.instance.unlockedAbilities & chunkPrefabs[i].requiredAbilities) > 0)
+                {
+                    chunksCanSpawn.Add(chunkPrefabs[i]);
+                }
             }
+            else 
+            {
+                if (GameManager.instance.HasAbility(chunkPrefabs[i].requiredAbilities))
+                {
+                    chunksCanSpawn.Add(chunkPrefabs[i]);
+                }
+            }
+            
         }
     }
 

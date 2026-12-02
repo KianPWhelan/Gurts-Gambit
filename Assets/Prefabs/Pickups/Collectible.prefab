@@ -11694,6 +11694,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Collectible
   rotationSpeed: 180
   scoreValue: 25
+  volume: 1
+  clip: {fileID: 8300000, guid: 45f6f1c6d8cc9be4792a80900eafe3bb, type: 3}
 --- !u!135 &5871492515620038942
 SphereCollider:
   m_ObjectHideFlags: 0

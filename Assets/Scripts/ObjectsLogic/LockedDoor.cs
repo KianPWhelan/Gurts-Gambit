@@ -11,6 +11,9 @@ public class LockedDoor : MonoBehaviour
     [SerializeField] int numKeys = 1;
     [SerializeField] List<Transform> keySpawnPoints = new List<Transform>();
     private List<TextMeshPro> doorTextList = new List<TextMeshPro>();
+    [SerializeField] private AudioClip clip;
+    [SerializeField]
+    [Range(0, 1f)] public float volume = 1f;
 
     private void Start()
     {
@@ -63,8 +66,11 @@ public class LockedDoor : MonoBehaviour
                    
             }
         }
-        if (count >= keysRequired.Count)
+        if (count >= keysRequired.Count) 
+        {
+            AudioSource.PlayClipAtPoint(clip, transform.position, volume);
             Destroy(gameObject);
+        }
         else
         {
             showText(keysRequired.Count - count);

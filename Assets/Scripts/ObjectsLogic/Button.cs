@@ -11,6 +11,10 @@ public class Button : MonoBehaviour
 
     private float buttonTime = 0f;
     public bool isPressed = false;
+
+    [SerializeField] private AudioClip clip;
+    [SerializeField]
+    [Range(0, 1f)] public float volume = 1f;
     private void Start()
     {
         mesh = GetComponentInChildren<MeshRenderer>();
@@ -28,6 +32,7 @@ public class Button : MonoBehaviour
             myMat.color = Color.green;
             wireMesh.material.color = Color.green;
             isPressed = true;
+            AudioSource.PlayClipAtPoint(clip, transform.position, volume);
             door.CheckButtons();
 
             StartCoroutine(Timer());

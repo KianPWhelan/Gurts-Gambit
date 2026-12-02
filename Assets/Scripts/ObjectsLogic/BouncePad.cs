@@ -4,6 +4,9 @@ using UnityEngine;
 public class BouncePad : MonoBehaviour
 {
     [SerializeField] private float bounceHeight = 25f;
+    [SerializeField] private AudioClip clip;
+    [SerializeField]
+    [Range(0, 1f)] public float volume = 1f;
 
     private void OnTriggerEnter(Collider other)
     {
@@ -14,6 +17,8 @@ public class BouncePad : MonoBehaviour
         float bounceForce = Mathf.Sqrt(2f * -Physics.gravity.y * bounceHeight);
 
         rb.linearVelocity = transform.up * bounceForce;
+
+        AudioSource.PlayClipAtPoint(clip, transform.position, volume);
     }
 
 }

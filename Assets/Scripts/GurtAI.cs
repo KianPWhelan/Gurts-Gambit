@@ -109,6 +109,8 @@ public class GoblinAI : MonoBehaviour
     private readonly int jumpHash =  Animator.StringToHash("Jump");
     private readonly int FallHash =  Animator.StringToHash("Fall");
     public bool isMoving;
+
+    private GameManager gm;
     void Awake()
     {
         chasePath = new NavMeshPath();
@@ -122,6 +124,7 @@ public class GoblinAI : MonoBehaviour
     void Start()
     {
         animator = GetComponentInParent<Animator>();
+        gm = GameManager.instance;
         if (animator == null)
         {
             animator = GetComponentInChildren<Animator>();
@@ -130,6 +133,8 @@ public class GoblinAI : MonoBehaviour
         baseMaxNavJumpDist = maxNavJumpDistance;
         baseEmergencyNavJumpDist = emergencyNavJumpDistance;
         baseStatsSaved = true;
+
+
         ApplyUpgrades();
 
         agent = GetComponent<NavMeshAgent>();
@@ -144,9 +149,26 @@ public class GoblinAI : MonoBehaviour
     // Recomputes the active stats from the saved base values, so it is safe to call repeatedly.
     public void ApplyUpgrades()
     {
-        moveSpeed = hasSpeedBuff ? baseMoveSpeed * speedBuffMultiplier : baseMoveSpeed;
-        maxNavJumpDistance = hasJumpBuff ? baseMaxNavJumpDist * jumpBuffMultiplier : baseMaxNavJumpDist;
-        emergencyNavJumpDistance = hasJumpBuff ? baseEmergencyNavJumpDist * jumpBuffMultiplier : baseEmergencyNavJumpDist;
+        
+
+        if (gm)
+        {
+            hasSpitUpgrade = gm.GurtHasAbility(GurtAbility.Spit);
+            hasCloneUpgrade = gm.GurtHasAbility(GurtAbility.Clone);
+            hasSpeedBuff = gm.GurtHasAbility(GurtAbility.Speed);
+            hasJumpBuff = gm.GurtHasAbility(GurtAbility.Jump);
+
+            moveSpeed = hasSpeedBuff ? baseMoveSpeed * speedBuffMultiplier : baseMoveSpeed;
+            maxNavJumpDistance = hasJumpBuff ? baseMaxNavJumpDist * jumpBuffMultiplier : baseMaxNavJumpDist;
+            emergencyNavJumpDistance = hasJumpBuff ? baseEmergencyNavJumpDist * jumpBuffMultiplier : baseEmergencyNavJumpDist;
+
+            moveSpeed += gm.gurtBonusSpeed;
+            maxNavJumpDistance += gm.gurtBonusJump;
+            emergencyNavJumpDistance += gm.gurtBonusJump;
+            maxActiveClones += gm.gurtBonusClones;
+            spitVelocity += gm.gurtBonusSpit;
+        }
+
         UpdateAvailableJumps();
     }
 

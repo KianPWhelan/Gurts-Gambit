@@ -105,6 +105,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 511b4135e2a6ee140bb7881a5bd011d9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KeyPickup
+  clip: {fileID: 8300000, guid: e19653cffd19c964c95d89342f0caf7f, type: 3}
+  volume: 0.5
 --- !u!136 &3603219082368022333
 CapsuleCollider:
   m_ObjectHideFlags: 0

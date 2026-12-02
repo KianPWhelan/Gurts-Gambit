@@ -48,6 +48,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BouncePad
   bounceHeight: 60.25
+  clip: {fileID: 8300000, guid: 5af5c203bfb53774a8c4b372d1e071e1, type: 3}
+  volume: 1
 --- !u!65 &2829580786707236089
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -914,7 +916,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: d12d326c7ff660a40aed23b21d98c6ad, type: 2}
+  - {fileID: 2100000, guid: ebabfdf81fc72414f9921cfe2ed4b652, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

@@ -12,7 +12,7 @@ public class GameManager : MonoBehaviour
         {
             if (_instance == null)
             {
-                _instance = FindFirstObjectByType<GameManager>();
+                _instance = FindAnyObjectByType<GameManager>();
                 if (_instance == null)
                 {
                     _instance = new GameObject("GameManager").AddComponent<GameManager>();
@@ -48,6 +48,8 @@ public class GameManager : MonoBehaviour
     }
     public int collectibleTotal = 0;
 
+
+    //Player Unlocks
     public Ability unlockedAbilities { get; private set; } = Ability.None;
     public float baseJumpForce { get; private set; } = 12f;
     public float bonusJumpForce { get; private set; } = 0f;
@@ -55,10 +57,19 @@ public class GameManager : MonoBehaviour
     public float bonusSprintSpeed { get; private set; } = 0f;
     public float baseDiveSpeed { get; private set; } = 12f;
     public float bonusDiveSpeed { get; private set; } = 0f;
+    public float bonusCrouchSpeed {  get; private set; } = 0f;
+
+    //Gurt Unlocks
+    public bool isWednesday { get; private set; } = false;
+    public GurtAbility gurtUnlockedAbilities { get; private set; } = GurtAbility.None;
+    public float gurtBonusSpeed { get; private set; } = 0f;
+    public float gurtBonusJump {  get; private set; } = 0f;
+    public float gurtBonusSpit { get; private set; } = 0f;
+    public int gurtBonusClones { get; private set; } = 0;
 
 
-    public bool unlockAllAbilities = true;
-
+    public bool unlockAllAbilities = false;
+    public bool unlockAllGurtAbilities = false;
     private void Awake()
     {
         if (_instance != null && _instance != this)
@@ -73,21 +84,22 @@ public class GameManager : MonoBehaviour
             {
                 UnlockAll();
             }
+            if (unlockAllGurtAbilities) 
+            { 
+                UnlockAllGurt();
+            }
             
         }
-    }
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        //SetTotalCollectibles();
     }
 
     public void SetTotalCollectibles()
     {
         collectibleTotal = FindObjectsByType<Collectible>().Length;
-        Debug.Log($"Total Collectibles: {collectibleTotal}");
+        CollectiblesFound = 0;
     }
-    public void UnlockAll()
+
+    // Player Upgrade Functions
+    private void UnlockAll()
     {
         Unlock(Ability.Crouch);
         Unlock(Ability.Sprint);
@@ -114,13 +126,59 @@ public class GameManager : MonoBehaviour
         bonusDiveSpeed += increaseAmount;
     }
 
+    public void IncreaseCrouch(float increaseAmount)
+    {
+        bonusCrouchSpeed += increaseAmount;
+    }
+
+    //Gurt Upgrade Functions
+    private void UnlockAllGurt()
+    {
+        GurtUnlock(GurtAbility.Spit);
+        GurtUnlock(GurtAbility.Clone);
+        GurtUnlock(GurtAbility.Speed);
+        GurtUnlock(GurtAbility.Jump);
+    }
+
+    public void GurtUnlock(GurtAbility a) { gurtUnlockedAbilities |= a; }
+    public bool GurtHasAbility(GurtAbility a) => (gurtUnlockedAbilities & a) == a;
+
+    public void GurtIncreaseJump(float increaseAmount)
+    {
+        gurtBonusJump += increaseAmount;
+    }
+    public void GurtIncreaseSpeed(float increaseAmount)
+    {
+        gurtBonusSpeed += increaseAmount;
+    }
+    public void GurtIncreaseSpit(float increaseAmount)
+    {
+        gurtBonusSpit += increaseAmount;
+    }
+    public void GurtIncreaseClones(int increaseAmount)
+    {
+        gurtBonusClones += increaseAmount;
+    }
+
+
     public void ResetGameManager()
     {
+        //Player
         collectibleTotal = 0;
         collectiblesFound = 0;
         score = 0;
         bonusJumpForce = 0;
         bonusSprintSpeed = 0;
         bonusDiveSpeed = 0;
+        bonusCrouchSpeed = 0;
+        unlockedAbilities = Ability.None;
+
+        //Gurt
+        gurtUnlockedAbilities = GurtAbility.None;
+        gurtBonusJump = 0;
+        gurtBonusClones = 0;
+        gurtBonusSpeed = 0;
+        gurtBonusSpit = 0;
+        
     }
 }
