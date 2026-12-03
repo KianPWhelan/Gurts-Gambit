@@ -1,3 +1,11 @@
-<h1 align="center"> Gurt's Gambit </h1>
+![banner](Assets/Art/UI/logo.png)
 
-<p align="center"> video game. </p>
+# What Is Gurt's Gambit?
+video game.
+
+## Created By
+Landon Mcintosh
+Kian Whelan
+Joseph Freitas
+Donte Ojeda
+Anthony Terry
