@@ -3,7 +3,8 @@ using UnityEngine.SceneManagement;
 
 public class InputsUI : MonoBehaviour
 {
-    //THIS SCRIPT IS MOST LIKELY TEMPORARY (for prototype)
+    [SerializeField] private GameObject pauseMenu;
+    bool isPaused = false;
     void Update()
     {
         Inputs();
@@ -13,12 +14,47 @@ public class InputsUI : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            Application.Quit();
-        }
+            if (!isPaused) 
+            {
+                PauseGame();
+            }
+            else 
+            {
+                ResumeGame();
+            }
 
-        if (Input.GetKeyDown(KeyCode.R))
-        {
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            
         }
+    }
+
+    public void PauseGame()
+  {
+        pauseMenu.SetActive(true);
+        Time.timeScale = 0f;
+        isPaused = true;
+        // Show the cursor.
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    public void ResumeGame()
+    {
+        pauseMenu.SetActive(false);
+        Time.timeScale = 1f;
+        isPaused = false;
+
+        // Show the cursor.
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+     }
+
+    public void ReturnToMainMenu()
+    {
+        SceneManager.LoadScene("MainMenu");
+    }
+
+    public void QuitGame()
+    {
+        Application.Quit();
     }
 }
