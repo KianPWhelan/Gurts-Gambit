@@ -36,5 +36,16 @@ public class ButtonDoor : MonoBehaviour
             isOpen = true;
             AudioSource.PlayClipAtPoint(clip, transform.position, volume);
         }
+        else
+        {
+            doorMesh.enabled = true;
+            doorCollider.enabled = true;
+            if (isOpen) 
+            {
+                AudioSource.PlayClipAtPoint(clip, transform.position, volume);
+            }   
+            isOpen = false;
+            
+        }
     } 
 }

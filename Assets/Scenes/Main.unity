@@ -620,10 +620,11 @@ MonoBehaviour:
   - {fileID: 2387786168332062399, guid: d06a632a056b0634987c802fa286cdfc, type: 3}
   - {fileID: 4394506249092438028, guid: 30cf33a60312b29488cde43078878929, type: 3}
   - {fileID: 423881935709648491, guid: 8a6909867cd08c0459c8829247519d40, type: 3}
-  randomizeStartChunk: 1
-  setEndChunk: 0
-  startingChunk: {fileID: 423881935709648491, guid: 8a6909867cd08c0459c8829247519d40, type: 3}
-  endingChunk: {fileID: 423881935709648491, guid: 8a6909867cd08c0459c8829247519d40, type: 3}
+  - {fileID: 8144855641039965883, guid: 81c9e23ff1f22954fb2f6eb9bb103d1f, type: 3}
+  randomizeStartChunk: 0
+  setEndChunk: 1
+  startingChunk: {fileID: 8144855641039965883, guid: 81c9e23ff1f22954fb2f6eb9bb103d1f, type: 3}
+  endingChunk: {fileID: 8144855641039965883, guid: 81c9e23ff1f22954fb2f6eb9bb103d1f, type: 3}
   player: {fileID: 1054830395476567458, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
   levelSize: 3
   totalActiveChunks: 3
@@ -750,7 +751,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   collectibleTotal: 0
   unlockAllAbilities: 1
-  unlockAllGurtAbilities: 1
+  unlockAllGurtAbilities: 0
 --- !u!4 &492268188
 Transform:
   m_ObjectHideFlags: 0

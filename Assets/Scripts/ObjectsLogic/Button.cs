@@ -43,12 +43,13 @@ public class Button : MonoBehaviour
     IEnumerator Timer()
     {
         yield return new WaitForSeconds(buttonTime);
-        if (!door.isOpen)
-        {
-            myMat.color = Color.red;
-            wireMesh.material.color = Color.red;
-            isPressed = false;
-        }
+       
+        myMat.color = Color.red;
+        wireMesh.material.color = Color.red;
+        isPressed = false;
+        AudioSource.PlayClipAtPoint(clip, transform.position, volume);
+        door.CheckButtons();
+     
         
     }
     
