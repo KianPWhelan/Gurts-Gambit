@@ -596,6 +596,7 @@ GameObject:
   - component: {fileID: 270869343}
   - component: {fileID: 270869345}
   - component: {fileID: 270869344}
+  - component: {fileID: 270869346}
   m_Layer: 5
   m_Name: PanelHealth
   m_TagString: Untagged
@@ -660,6 +661,29 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 270869342}
   m_CullTransparentMesh: 1
+--- !u!114 &270869346
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 270869342}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 396765ba501ec484c820cf9b09523d1f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHealthBarUI
+  player: {fileID: 0}
+  barImage: {fileID: 0}
+  shakeTarget: {fileID: 0}
+  healthSprites:
+  - {fileID: 21300000, guid: 816ef90a142e5e34ab2a2a76abd16c52, type: 3}
+  - {fileID: 21300000, guid: 9b59ebd1b28b5bd4eab7a6579c71bde9, type: 3}
+  - {fileID: 21300000, guid: 4854734a8c7895f45a1eadb2f94a1b63, type: 3}
+  - {fileID: 21300000, guid: ce73c9772e7a7bd47937832df6d53572, type: 3}
+  fillSpeed: 3
+  shakeDuration: 0.25
+  shakeMagnitude: 12
 --- !u!1 &339095894
 GameObject:
   m_ObjectHideFlags: 0

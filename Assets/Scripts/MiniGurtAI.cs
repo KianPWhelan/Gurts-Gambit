@@ -534,7 +534,16 @@ public class MiniGurtAI : MonoBehaviour
         CancelDesperation();
 
         if (playerMovement == null && playerTransform != null) playerMovement = playerTransform.GetComponentInParent<PlayerMovement>();
-        if (playerMovement != null) playerMovement.ApplySlow();
+        if (playerMovement != null)
+        {
+            // Must be read before ApplySlow(): a hit while already slowed is the one that hurts.
+            bool wasAlreadySlowed = playerMovement.IsSlowed;
+            playerMovement.ApplySlow();
+            if (wasAlreadySlowed && !playerMovement.IsInvincible)
+            {
+                playerMovement.TakeDamage(1, transform.position);
+            }
+        }
 
         if (agent.isOnNavMesh) agent.ResetPath();
         agent.enabled = false;

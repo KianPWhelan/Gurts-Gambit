@@ -74,9 +74,12 @@ public class GoblinAI : MonoBehaviour
     public float jumpSpeedMultiplier = 1.15f;
     public float stuckBeforeLeapTime = 2f;
 
-    [Header("Catch / Game Over")]
+    [Header("Catch / Contact Damage")]
     public float catchDistance = 1.35f;
-    public bool reloadOnCatch = true;
+    [Tooltip("Damage dealt to the player on contact. Game over now happens when the player's health reaches 0.")]
+    public int contactDamage = 1;
+
+    private PlayerMovement targetPlayerMovement;
 
     private NavMeshAgent agent;
     private bool isTraversingJump = false;
@@ -236,7 +239,6 @@ public class GoblinAI : MonoBehaviour
         if (Vector3.Distance(transform.position, targetPlayer.position) <= catchDistance)
         {
             OnCatchPlayer();
-            return;
         }
 
         if (isTraversingJump) return;
@@ -609,6 +611,10 @@ public class GoblinAI : MonoBehaviour
 
     private void OnCatchPlayer()
     {
-        if (reloadOnCatch) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        if (targetPlayerMovement == null) targetPlayerMovement = targetPlayer.GetComponentInParent<PlayerMovement>();
+        if (targetPlayerMovement == null) return;
+
+        // Ignored by the player while invincible, so contact during i-frames does no damage or knockback.
+        if (!targetPlayerMovement.IsInvincible) targetPlayerMovement.TakeDamage(contactDamage, transform.position);
     }
 }

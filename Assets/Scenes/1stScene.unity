@@ -7461,6 +7461,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 511a0ad2b9c5ff04c88cc8f573c8b7bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InputsUI
+  pauseMenu: {fileID: 0}
 --- !u!4 &230108066
 Transform:
   m_ObjectHideFlags: 0
@@ -68089,16 +68090,20 @@ PrefabInstance:
       value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
+      propertyPath: hasSpeedBuff
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
       propertyPath: hasSpitUpgrade
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
       propertyPath: hasCloneUpgrade
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
       propertyPath: maxActiveClones
-      value: 5
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 9044815923304742976, guid: 4e449e723cd087b408ac5f7d2244bf8b, type: 3}
       propertyPath: cloneSpawnInterval
@@ -71613,19 +71618,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 259428244081451561, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.75256604
+      value: 0.75443345
       objectReference: {fileID: 0}
     - target: {fileID: 259428244081451561, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0.07806499
+      value: 0.0782586
       objectReference: {fileID: 0}
     - target: {fileID: 259428244081451561, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.6503835
+      value: 0.6482165
       objectReference: {fileID: 0}
     - target: {fileID: 259428244081451561, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.06746542
+      value: -0.067240536
       objectReference: {fileID: 0}
     - target: {fileID: 329603093911498248, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: JumpCount
@@ -71653,19 +71658,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4972160260487393810, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.75256604
+      value: 0.75443333
       objectReference: {fileID: 0}
     - target: {fileID: 4972160260487393810, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0.078065
+      value: 0.0782586
       objectReference: {fileID: 0}
     - target: {fileID: 4972160260487393810, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.65038353
+      value: 0.64821655
       objectReference: {fileID: 0}
     - target: {fileID: 4972160260487393810, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.067465425
+      value: -0.06724054
       objectReference: {fileID: 0}
     - target: {fileID: 5993934462872999152, guid: 54a211f72482e1a4298177dfed81abf1, type: 3}
       propertyPath: m_LocalPosition.x

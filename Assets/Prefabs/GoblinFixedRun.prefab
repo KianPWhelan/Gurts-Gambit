@@ -501,7 +501,7 @@ MonoBehaviour:
   jumpSpeedMultiplier: 1.15
   stuckBeforeLeapTime: 1
   catchDistance: 1.35
-  reloadOnCatch: 1
+  contactDamage: 1
   animator: {fileID: 0}
   isMoving: 0
 --- !u!95 &7756579640488399621

@@ -33,6 +33,144 @@ public class PlayerMovement : MonoBehaviour
     {
         slowEndTime = Time.time + slowDuration;
     }
+
+    [Header("Health")]
+    [Tooltip("Current health. Reset to Max Health when the player spawns.")]
+    public int health;
+    public int maxHealth = 3;
+    [Tooltip("Seconds of damage immunity after taking a hit.")]
+    public float invincibilityDuration = 3f;
+
+    [Header("Damage Knockback")]
+    [Tooltip("Horizontal speed (m/s) added away from the damage source.")]
+    public float knockbackHorizontalForce = 22f;
+    [Tooltip("Upward speed (m/s) added with the knockback so the player is lifted off the ground.")]
+    public float knockbackUpwardForce = 8f;
+    [Tooltip("Minimum seconds the speed clamp, ground drag and steering are suspended so the launch isn't erased.")]
+    public float knockbackLockDuration = 0.35f;
+    [Tooltip("The lock is kept while airborne after the minimum, up to this many seconds, so the launch lasts until landing.")]
+    public float knockbackMaxDuration = 1.5f;
+
+    [Header("Death")]
+    [Tooltip("Reload the active scene on death (the game over flow Gurt used to trigger on contact).")]
+    public bool reloadSceneOnDeath = true;
+    [Tooltip("Real-time seconds between OnDeath and the scene reload, for death animations.")]
+    public float deathReloadDelay = 0f;
+
+    // OnDamaged(amount), OnHealthChanged(current, max), OnInvincibilityChanged(isInvincible), OnDeath()
+    public event System.Action<int> OnDamaged;
+    public event System.Action<int, int> OnHealthChanged;
+    public event System.Action<bool> OnInvincibilityChanged;
+    public event System.Action OnDeath;
+
+    private float invincibleEndTime = float.NegativeInfinity;
+    private bool invincibleFlag;
+    private float knockbackEndTime = float.NegativeInfinity;
+    private float knockbackMaxEndTime = float.NegativeInfinity;
+    private Vector3 pendingKnockback;
+    private bool hasPendingKnockback;
+
+    public bool IsInvincible => Time.time < invincibleEndTime;
+    public bool IsDead { get; private set; }
+    // Locked for the minimum duration, then stays locked while still airborne (up to the max), so the launch
+    // isn't clamped or dragged away mid-flight.
+    private bool InKnockback => Time.time < knockbackEndTime || (Time.time < knockbackMaxEndTime && !grounded);
+
+    private void Awake()
+    {
+        health = maxHealth;
+    }
+
+    // Applies damage, i-frames and knockback away from sourcePosition (slight upward lift).
+    public void TakeDamage(int amount, Vector3 sourcePosition)
+    {
+        if (!TryApplyDamage(amount) || IsDead) return;
+
+        Vector3 away = transform.position - sourcePosition;
+        away.y = 0f;
+        if (away.sqrMagnitude < 0.0001f)
+        {
+            Transform facing = playerModel != null ? playerModel : transform;
+            away = -facing.forward;
+            away.y = 0f;
+        }
+
+        pendingKnockback = away.normalized * knockbackHorizontalForce + Vector3.up * knockbackUpwardForce;
+        hasPendingKnockback = true;
+        knockbackEndTime = Time.time + knockbackLockDuration;
+        knockbackMaxEndTime = Time.time + Mathf.Max(knockbackLockDuration, knockbackMaxDuration);
+    }
+
+    // Damage and i-frames only, for hazards that have no direction.
+    public void TakeDamage(int amount)
+    {
+        TryApplyDamage(amount);
+    }
+
+    public void Heal(int amount)
+    {
+        if (amount <= 0 || IsDead || health >= maxHealth) return;
+        health = Mathf.Min(health + amount, maxHealth);
+        OnHealthChanged?.Invoke(health, maxHealth);
+    }
+
+    // Restores full health and clears death/i-frame/knockback state.
+    public void ResetHealth()
+    {
+        IsDead = false;
+        health = maxHealth;
+        invincibleEndTime = float.NegativeInfinity;
+        knockbackEndTime = float.NegativeInfinity;
+        knockbackMaxEndTime = float.NegativeInfinity;
+        hasPendingKnockback = false;
+        movementEnabled = true;
+        SetInvincibleFlag(false);
+        OnHealthChanged?.Invoke(health, maxHealth);
+    }
+
+    private bool TryApplyDamage(int amount)
+    {
+        if (amount <= 0 || IsDead || IsInvincible) return false;
+
+        health = Mathf.Clamp(health - amount, 0, maxHealth);
+        invincibleEndTime = Time.time + invincibilityDuration;
+        SetInvincibleFlag(true);
+
+        OnDamaged?.Invoke(amount);
+        OnHealthChanged?.Invoke(health, maxHealth);
+
+        if (health <= 0) Die();
+        return true;
+    }
+
+    private void SetInvincibleFlag(bool value)
+    {
+        if (invincibleFlag == value) return;
+        invincibleFlag = value;
+        OnInvincibilityChanged?.Invoke(value);
+    }
+
+    private void Die()
+    {
+        IsDead = true;
+        movementEnabled = false;
+        hasPendingKnockback = false;
+        OnDeath?.Invoke();
+        if (reloadSceneOnDeath) StartCoroutine(ReloadAfterDeath());
+    }
+
+    private IEnumerator ReloadAfterDeath()
+    {
+        if (deathReloadDelay > 0f) yield return new WaitForSecondsRealtime(deathReloadDelay);
+        // The player persists across scenes, so reset it before the reload.
+        ResetHealth();
+        UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+    }
+
+    private void UpdateInvincibility()
+    {
+        if (invincibleFlag && !IsInvincible) SetInvincibleFlag(false);
+    }
     
     [Header("Jumping")]
     public float jumpForce;
@@ -196,6 +334,9 @@ public class PlayerMovement : MonoBehaviour
 
         movementEnabled = true;
 
+        // Yo's invincibility flash; added here so no prefab wiring is needed.
+        if (GetComponentInChildren<PlayerDamageFlash>(true) == null) gameObject.AddComponent<PlayerDamageFlash>();
+
         readyToJump = true;
         
         startYscale = transform.localScale.y;
@@ -209,6 +350,7 @@ public class PlayerMovement : MonoBehaviour
     public bool timeRanOut = false;
     private void Update()
     {
+        UpdateInvincibility();
         //Debug.Log($"Jumps: {JumpsLeft}");
         grounded = Physics.Raycast(groundCheck.position, Vector3.down, playerHeight * 0.5f + 0.3f, whatIsGround);
 
@@ -380,6 +522,14 @@ public class PlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
+        // Applied here (after every Update-driven velocity write, e.g. dive/dash) so nothing overwrites it this frame.
+        if (hasPendingKnockback)
+        {
+            hasPendingKnockback = false;
+            rb.linearVelocity = Vector3.zero;
+            rb.AddForce(pendingKnockback, ForceMode.VelocityChange);
+        }
+
         ApplyDrag();
         SpeedControl();
         Movement();
@@ -390,6 +540,11 @@ public class PlayerMovement : MonoBehaviour
         if (wallRunning)
         {
             alreadyDived = false;
+            return;
+        }
+        if (InKnockback)
+        {
+            rb.linearDamping = 1;
             return;
         }
         if (grounded && !dashing && !sliding && !diving)
@@ -552,7 +707,7 @@ public class PlayerMovement : MonoBehaviour
             Vector3 dir = GetInputDir();
             moveDirection = dir;
 
-            if (grounded && !OnSlope() && !dashing && !sliding && !diving)
+            if (grounded && !OnSlope() && !dashing && !sliding && !diving && !InKnockback)
             {
                 Vector3 flat = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
                 Vector3 target = dir * speed;
@@ -564,6 +719,12 @@ public class PlayerMovement : MonoBehaviour
 
             moveDirection = orientation.forward * vertical + orientation.right * horizontal;
 
+            // Steering forces would fight the launch, so skip them while knocked back.
+            if (InKnockback)
+            {
+                rb.useGravity = true;
+                return;
+            }
 
             if (OnSlope() && !exitingSlope)
             {
@@ -590,6 +751,9 @@ public class PlayerMovement : MonoBehaviour
 
     public void SpeedControl()
     {
+        // The speed clamp would erase the knockback impulse, so it waits until the knockback lock ends.
+        if (InKnockback) return;
+
         float speed = moveSpeed * SpeedMultiplier;
 
         //Limit slope speed
@@ -733,7 +897,7 @@ public class PlayerMovement : MonoBehaviour
         while (diving)
         {
 
-            if (wallRunning) {break;}
+            if (wallRunning || InKnockback) {break;}
             if (Input.GetKeyDown(jumpKey)  && (JumpsLeft < JumpCount && !(JumpsLeft <= 0)) && JumpCount != 1)
             {
                 diving = false;
@@ -788,7 +952,7 @@ public class PlayerMovement : MonoBehaviour
         dashDir = dashDir.normalized;
  
         float endTime = Time.time + dashDuration;
-        while (Time.time < endTime)
+        while (Time.time < endTime && !InKnockback)
         {
             rb.linearVelocity = new Vector3(dashDir.x * dashSpeed, 0, dashDir.z * dashSpeed);
             yield return null;
@@ -822,7 +986,7 @@ public class PlayerMovement : MonoBehaviour
         slideDecaySpeed = 0.0001f;
         float timer = Time.time;
         
-        while (grounded && Input.GetKey(crouchKey) && currentSlideSpeed > crouchSpeed + 0.05f)
+        while (grounded && !InKnockback && Input.GetKey(crouchKey) && currentSlideSpeed > crouchSpeed + 0.05f)
         {
             currentSlideSpeed = Mathf.Lerp(currentSlideSpeed, crouchSpeed, slideDecaySpeed * Time.deltaTime);
             rb.linearVelocity = new Vector3(slideDir.x * currentSlideSpeed, rb.linearVelocity.y, slideDir.z * currentSlideSpeed);
