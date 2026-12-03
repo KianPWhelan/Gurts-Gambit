@@ -4,8 +4,5 @@
 video game.
 
 ## Created By
-Landon Mcintosh
-Kian Whelan
-Joseph Freitas
-Donte Ojeda
-Anthony Terry
+
+<p align="center"> Landon Mcintosh, Kian Whelan, Joseph Freitas, Donte Ojeda, Anthony Terry </p>
