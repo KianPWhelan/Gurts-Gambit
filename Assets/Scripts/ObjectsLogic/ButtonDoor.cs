@@ -1,4 +1,7 @@
+using System.Collections;
+using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.ProBuilder.Shapes;
 
 public class ButtonDoor : MonoBehaviour
 {
@@ -6,7 +9,9 @@ public class ButtonDoor : MonoBehaviour
     public float timer = 10f;
     MeshRenderer doorMesh;
     MeshCollider doorCollider;
+    public AudioSource audioSource;
     private int buttonCount = 0;
+    private bool timerRunning = false;
     public bool isOpen = false;
     [SerializeField] private AudioClip clip;
     [SerializeField]
@@ -16,6 +21,7 @@ public class ButtonDoor : MonoBehaviour
         doorMesh = door.GetComponent<MeshRenderer>();
         doorCollider = door.GetComponent<MeshCollider>();
         buttonCount = GetComponentsInChildren<Button>().Length;
+        audioSource = GetComponent<AudioSource>();
     }
 
     public void CheckButtons()
@@ -36,16 +42,33 @@ public class ButtonDoor : MonoBehaviour
             isOpen = true;
             AudioSource.PlayClipAtPoint(clip, transform.position, volume);
         }
-        else
+    }
+
+    public void StartTimer()
+    {
+        if (!timerRunning)
         {
-            doorMesh.enabled = true;
-            doorCollider.enabled = true;
-            if (isOpen) 
-            {
-                AudioSource.PlayClipAtPoint(clip, transform.position, volume);
-            }   
-            isOpen = false;
-            
+            StartCoroutine(Timer());
         }
-    } 
+    }
+    IEnumerator Timer()
+    {
+        audioSource.Play();
+        timerRunning = true;
+        yield return new WaitForSeconds(timer);
+        audioSource.Stop();
+        foreach (Button button in GetComponentsInChildren<Button>())
+        {
+            button.Reset();
+        }
+        doorMesh.enabled = true;
+        doorCollider.enabled = true;
+        if (isOpen)
+        {
+            AudioSource.PlayClipAtPoint(clip, transform.position, volume);
+        }
+        isOpen = false;
+        timerRunning = false;
+    }
+  
 }

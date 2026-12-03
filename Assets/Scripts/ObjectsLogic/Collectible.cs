@@ -17,7 +17,7 @@ public class Collectible : MonoBehaviour
         transform.Rotate(0f, rotationSpeed * Time.deltaTime, 0f, Space.World);
     }
 
-    private async Task OnTriggerEnter(Collider other)
+    private void OnTriggerEnter(Collider other)
     {
         if (other.tag == "Player")
         {

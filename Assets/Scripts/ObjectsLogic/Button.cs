@@ -34,23 +34,17 @@ public class Button : MonoBehaviour
             isPressed = true;
             AudioSource.PlayClipAtPoint(clip, transform.position, volume);
             door.CheckButtons();
-
-            StartCoroutine(Timer());
+            door.StartTimer();
         }
     }
 
 
-    IEnumerator Timer()
+    public void Reset()
     {
-        yield return new WaitForSeconds(buttonTime);
-       
         myMat.color = Color.red;
         wireMesh.material.color = Color.red;
         isPressed = false;
         AudioSource.PlayClipAtPoint(clip, transform.position, volume);
-        door.CheckButtons();
-     
-        
     }
     
 }

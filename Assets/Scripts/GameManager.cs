@@ -70,6 +70,10 @@ public class GameManager : MonoBehaviour
 
     public bool unlockAllAbilities = false;
     public bool unlockAllGurtAbilities = false;
+    public bool unlockSpecificAbilities = false;
+    public bool unlockSpecificGurtAbilities = false;
+    public Ability abilitiesForTesting = Ability.None;
+    public GurtAbility gurtAbilitiesForTesting = GurtAbility.None;
     private void Awake()
     {
         if (_instance != null && _instance != this)
@@ -87,6 +91,14 @@ public class GameManager : MonoBehaviour
             if (unlockAllGurtAbilities) 
             { 
                 UnlockAllGurt();
+            }
+            if (unlockSpecificAbilities)
+            {
+                Unlock(abilitiesForTesting);
+            }
+            if (unlockSpecificGurtAbilities)
+            {
+                GurtUnlock(gurtAbilitiesForTesting);
             }
             
         }

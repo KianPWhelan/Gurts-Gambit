@@ -62,6 +62,10 @@ public class LevelComplete : MonoBehaviour
 
         CinemachineInputAxisController axisController = camera.GetComponent<CinemachineInputAxisController>();
 
+        if(other.tag == "Player")
+        {
+            FindAnyObjectByType<LevelManager>().EndLevel();
+        }
 
         if (player == null)
         {

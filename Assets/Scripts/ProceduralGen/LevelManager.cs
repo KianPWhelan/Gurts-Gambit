@@ -25,6 +25,7 @@ public class LevelManager : MonoBehaviour
     private LevelChunk playerChunk;
     private LevelChunk mostRecentPlayerChunk;
     private bool shouldMoveGurt = false;
+    private bool levelFinished = false;
     int chunkCount = 0;
 
     private bool isFirstFrame = true;
@@ -187,15 +188,33 @@ public class LevelManager : MonoBehaviour
     private void MoveGurt()
     {
         GoblinAI gurt = FindAnyObjectByType<GoblinAI>();
-        Destroy(gurt.gameObject);
+        if(gurt != null) 
+            Destroy(gurt.gameObject);
+
         MiniGurtAI[] miniGurts = FindObjectsByType<MiniGurtAI>();
         foreach (MiniGurtAI mini in miniGurts) 
         {
             Destroy(mini.gameObject);
         }
 
-        playerChunk.spawnGurt();
+        if (!levelFinished)
+            playerChunk.spawnGurt();
+
         shouldMoveGurt = false;
+    }
+
+    public void EndLevel() 
+    {
+        GoblinAI gurt = FindAnyObjectByType<GoblinAI>();
+        if (gurt != null)
+            Destroy(gurt.gameObject);
+
+        MiniGurtAI[] miniGurts = FindObjectsByType<MiniGurtAI>();
+        foreach (MiniGurtAI mini in miniGurts)
+        {
+            Destroy(mini.gameObject);
+        }
+        levelFinished = true;
     }
 
 }
