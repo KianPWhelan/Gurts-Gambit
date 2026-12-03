@@ -276,7 +276,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2216926466157015916, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
       propertyPath: maxDropRaycastDistance
-      value: 15
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 3714396660169205702, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
       propertyPath: m_GenerateLinks
@@ -699,7 +699,7 @@ MonoBehaviour:
   - {fileID: 8144855641039965883, guid: 81c9e23ff1f22954fb2f6eb9bb103d1f, type: 3}
   randomizeStartChunk: 0
   setEndChunk: 1
-  startingChunk: {fileID: 8144855641039965883, guid: 81c9e23ff1f22954fb2f6eb9bb103d1f, type: 3}
+  startingChunk: {fileID: 2387786168332062399, guid: d06a632a056b0634987c802fa286cdfc, type: 3}
   endingChunk: {fileID: 8144855641039965883, guid: 81c9e23ff1f22954fb2f6eb9bb103d1f, type: 3}
   player: {fileID: 1054830395476567458, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
   levelSize: 3

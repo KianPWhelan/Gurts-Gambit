@@ -17206,7 +17206,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5970995925147610813, guid: 16385467416fd004c90725853366ac5b, type: 3}
       propertyPath: timer
-      value: 30
+      value: 45
       objectReference: {fileID: 0}
     - target: {fileID: 6427097446208736326, guid: 16385467416fd004c90725853366ac5b, type: 3}
       propertyPath: m_LocalPosition.x
