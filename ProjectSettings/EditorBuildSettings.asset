@@ -18,6 +18,9 @@ EditorBuildSettings:
     path: Assets/Scenes/LevelChunks.unity
     guid: 6890273d9f1cef94d9a48f817cb47a95
   - enabled: 1
+    path: Assets/Scenes/MainMenu.unity
+    guid: bfe1a0ce74e000442a9ff32305c183f7
+  - enabled: 1
     path: Assets/Scenes/Main.unity
     guid: 438fe3611db7a194a9f26f19ae39f036
   m_configObjects:

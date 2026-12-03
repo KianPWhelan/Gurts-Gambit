@@ -26,6 +26,7 @@ public class LevelManager : MonoBehaviour
     private LevelChunk mostRecentPlayerChunk;
     private bool shouldMoveGurt = false;
     private bool levelFinished = false;
+    private bool abilityChunkSpawned = false;
     int chunkCount = 0;
 
     private bool isFirstFrame = true;
@@ -114,26 +115,49 @@ public class LevelManager : MonoBehaviour
         // if player falls off map return to most recent chunk
         if (player.position.y < -5)
         {
+            Debug.Log("Damage player");
             player.position = activeChunks[0].spawnPoint.position;
         }
 
 
     }
 
-    private void SpawnLevel()
-    {
-        for (int i = 0; i < levelSize; i++)
-        {
-            SpawnRandomChunk();
-        }
-    }
     private void SpawnRandomChunk()
     {
         int randomIndex = Random.Range(0, chunksCanSpawn.Count);
+        int rng = Random.Range(1, 4);
+        List<LevelChunk> abilityChunks = new List<LevelChunk>();
         chunkCount++;
-        SpawnSpecificChunk(chunksCanSpawn[randomIndex], chunkCount >= levelSize);
-        RemoveChunkFromPool(randomIndex);
-
+        for (int i = 0; i < chunksCanSpawn.Count; i++)
+        {
+            if (chunksCanSpawn[i].requiredAbilities > 0)
+            {
+                abilityChunks.Add(chunksCanSpawn[i]);
+            }
+        }
+        if (!abilityChunkSpawned && GameManager.instance.unlockedAbilities > 0 && abilityChunks.Count > 0 && rng == 1)
+        {
+            
+            int randomAbilityChunkIndex = Random.Range(0, abilityChunks.Count);
+            int indexInSpawnPool = 0;
+            
+            for (int i = 0; i < chunksCanSpawn.Count; i++)
+            {
+                if (abilityChunks[randomAbilityChunkIndex] == chunksCanSpawn[i])
+                {
+                    indexInSpawnPool = i;
+                }
+            }
+            abilityChunkSpawned = true;
+            abilityChunks.Clear();
+            SpawnSpecificChunk(chunksCanSpawn[indexInSpawnPool], chunkCount >= levelSize);
+            RemoveChunkFromPool(indexInSpawnPool);  
+        }
+        else
+        {
+            SpawnSpecificChunk(chunksCanSpawn[randomIndex], chunkCount >= levelSize);
+            RemoveChunkFromPool(randomIndex);
+        }
     }
 
     private void SpawnSpecificChunk(LevelChunk chunkToSpawn, bool isFinalChunk = false)
