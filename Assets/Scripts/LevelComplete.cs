@@ -66,6 +66,7 @@ public class LevelComplete : MonoBehaviour
         {
             FindAnyObjectByType<LevelManager>().EndLevel();
             GetComponent<BoxCollider>().enabled = false;
+            Debug.Log("Player Finished Level");
         }
 
         if (player == null)
