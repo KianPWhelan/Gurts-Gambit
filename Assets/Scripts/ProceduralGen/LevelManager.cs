@@ -113,7 +113,7 @@ public class LevelManager : MonoBehaviour
         if (shouldMoveGurt) MoveGurt();
 
         // if player falls off map return to most recent chunk
-        if (player.position.y < -5)
+        if (player.position.y < -5 && !levelFinished)
         {
             
             player.position = activeChunks[0].spawnPoint.position;

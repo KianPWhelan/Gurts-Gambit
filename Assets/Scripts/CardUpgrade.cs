@@ -48,7 +48,7 @@ public class CardUpgrade : MonoBehaviour
         
         camera = FindAnyObjectByType<CinemachineCamera>();
         mainCam = Camera.main;
-        randomAbility = Random.Range(1, 7);
+        randomAbility = Random.Range(1, 8);
         //setRandomAbility = 3;
 
         //randomAbility = setRandomAbility;
@@ -104,7 +104,7 @@ public class CardUpgrade : MonoBehaviour
 
                     if (randomAbility == 1)
                     {
-                        if ((unlockedAbilities & Ability.Sprint) != 0)
+                        if (gm.HasAbility(Ability.Sprint))
                         {
                             gm.IncreaseSprint(0.2f);
                             Debug.Log("Sprint Speed Increased!");
@@ -115,9 +115,10 @@ public class CardUpgrade : MonoBehaviour
 
                     if (randomAbility == 2)
                     {
-                        if ((unlockedAbilities & Ability.DoubleJump) != 0)
+                        if (gm.HasAbility(Ability.DoubleJump))
                         {
                             gm.IncreaseJump(1);
+                            Debug.Log("Jump Height Increased!");
                         }
                         else gm.Unlock(Ability.DoubleJump);
                         Debug.Log("Double Jump Unlocked!");
@@ -132,7 +133,7 @@ public class CardUpgrade : MonoBehaviour
 
                     if (randomAbility == 4)
                     {
-                        if ((unlockedAbilities & Ability.Dive) != 0)
+                        if (gm.HasAbility(Ability.Dive))
                         {
                             gm.IncreaseDive(1);
                             Debug.Log("Dive Distance Increased!");
@@ -154,13 +155,29 @@ public class CardUpgrade : MonoBehaviour
 
                     if (randomAbility == 6)
                     {
-                        if ((unlockedAbilities & Ability.Dash) != 0)
+                        if (gm.HasAbility(Ability.Dash))
                         {
                             //Dash buff potentially?
+                            Debug.Log("U alredy hav dash ):");
                         }
 
                         else gm.Unlock(Ability.Dash);
                         Debug.Log("Dash Unlocked!");
+                    }
+                    if (randomAbility == 7)
+                    {
+                        if (gm.HasAbility(Ability.Crouch))
+                        {
+                            gm.IncreaseCrouch(1);
+                            Debug.Log("Crouch speed increased!");
+                        }
+                        else 
+                        {
+                            gm.Unlock(Ability.Crouch);
+                            Debug.Log("Crouch Unlocked!");
+                        }
+                        
+
                     }
 
                     List<Transform> siblings = new List<Transform>();
@@ -285,17 +302,19 @@ public class CardUpgrade : MonoBehaviour
         
         this.transform.parent = null;
         //DontDestroyOnLoad(this);
-        
+
         //Just forcing the next scene manually
-        int sceneIndex = SceneManager.GetActiveScene().buildIndex + 1;
-        if (sceneIndex >= SceneManager.sceneCountInBuildSettings)
-        {
-            SceneManager.LoadScene(0);
-        }
-        else 
-        {
-            SceneManager.LoadScene(sceneIndex);
-        }
+        //int sceneIndex = SceneManager.GetActiveScene().buildIndex + 1;
+        int sceneIndex = SceneManager.GetActiveScene().buildIndex;
+        //if (sceneIndex >= SceneManager.sceneCountInBuildSettings)
+        //{
+        //    SceneManager.LoadScene(0);
+        //}
+        //else 
+        //{
+        //    SceneManager.LoadScene(sceneIndex);
+        //}
+        SceneManager.LoadScene(sceneIndex);
 
         //StartCoroutine(MoveCam3rdPerson());
 

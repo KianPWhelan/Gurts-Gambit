@@ -177,10 +177,10 @@ public class GoblinAI : MonoBehaviour
 
     // Lets the Upgrades toggles take effect live in Play Mode. Skipped during Desperation, which holds a
     // temporarily widened jump limit that it restores itself.
-    void OnValidate()
-    {
-        if (Application.isPlaying && baseStatsSaved && agent != null && desperationRoutine == null) ApplyUpgrades();
-    }
+    //void OnValidate()
+    //{
+    //    if (Application.isPlaying && baseStatsSaved && agent != null && desperationRoutine == null) ApplyUpgrades();
+    //}
 
     // Call again whenever maxNavJumpDistance changes (e.g. after an upgrade) or new chunks/links appear.
     // The scene's links are shared with the Mini Gurts, so this only reports Gurt's current jump limit to the
