@@ -123,7 +123,6 @@ public class LevelComplete : MonoBehaviour
                 yo = child.gameObject;
             }
         }
-    ;
         
         float time = 1.2f;
         Vector3 cameraPosition = camera.transform.position;

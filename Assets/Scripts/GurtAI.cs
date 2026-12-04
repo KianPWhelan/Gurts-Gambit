@@ -10,7 +10,7 @@ using Unity.Cinemachine;
 public class GoblinAI : MonoBehaviour
 {
     [Header("Target & Detection")]
-    [SerializeField] private Transform targetPlayer;
+    [SerializeField] public Transform targetPlayer;
     private Rigidbody playerRb;
 
     [Header("Movement & Upgrades")]

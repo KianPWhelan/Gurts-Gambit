@@ -13,11 +13,7 @@ public class ThirdPersonCam : MonoBehaviour
     [SerializeField] private CinemachineCamera thirdPersonCamera;
     private CinemachineOrbitalFollow orbitalFollow;
     private CinemachineDecollider decollider;
-
     
-    
- 
-
     private float walkRadiusTop = 6f;
     private float walkRadiusCenter = 4.5f;
     private float walkRadiusBottom = 3.5f;

@@ -218,9 +218,6 @@ AnimatorStateTransition:
   - m_ConditionMode: 1
     m_ConditionEvent: doubleJ
     m_EventTreshold: 0
-  - m_ConditionMode: 2
-    m_ConditionEvent: DJFall
-    m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 2199786732504265152}
   m_Solo: 0
@@ -606,7 +603,7 @@ AnimatorStateMachine:
   m_ChildStates:
   - serializedVersion: 1
     m_State: {fileID: 4865164866568033992}
-    m_Position: {x: -610, y: -150, z: 0}
+    m_Position: {x: -460, y: -170, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -1853371612987158264}
     m_Position: {x: -1490, y: 120, z: 0}
@@ -676,11 +673,11 @@ AnimatorStateTransition:
   m_PrefabAsset: {fileID: 0}
   m_Name: 
   m_Conditions:
-  - m_ConditionMode: 2
-    m_ConditionEvent: diving
-    m_EventTreshold: 0
   - m_ConditionMode: 1
     m_ConditionEvent: doubleJ
+    m_EventTreshold: 0
+  - m_ConditionMode: 2
+    m_ConditionEvent: diving
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 7949510766279990553}
@@ -1719,6 +1716,9 @@ AnimatorStateTransition:
   m_Conditions:
   - m_ConditionMode: 2
     m_ConditionEvent: diving
+    m_EventTreshold: 0
+  - m_ConditionMode: 1
+    m_ConditionEvent: jump
     m_EventTreshold: 0
   - m_ConditionMode: 1
     m_ConditionEvent: doubleJ
