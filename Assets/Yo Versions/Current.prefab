@@ -96,6 +96,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 55416dd48e8afdd4492affe8e452a647, type: 2}
+    - target: {fileID: 4270349960360735451, guid: 620e9049713b4d74f9624619117ada16, type: 3}
+      propertyPath: m_Name
+      value: Bone.001Yo
+      objectReference: {fileID: 0}
     - target: {fileID: 5074512353664290214, guid: 620e9049713b4d74f9624619117ada16, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -1564,6 +1568,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::YoRagdoll
   ragdollRoot: {fileID: 1697047344539897251}
+  trackTarget: {fileID: 0}
+  riseHeight: 100
+  riseSpeed: 2
+  followSpeed: 10
+  deathPopVelocityY: 15
+  flag: 0
 --- !u!4 &8180389798991621981 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 976005140238200440, guid: 2bd833fbef15c9d418adf74337e852f9, type: 3}
