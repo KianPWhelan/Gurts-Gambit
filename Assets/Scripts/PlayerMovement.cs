@@ -55,7 +55,7 @@ public class PlayerMovement : MonoBehaviour
     [Tooltip("Reload the active scene on death (the game over flow Gurt used to trigger on contact).")]
     public bool reloadSceneOnDeath = true;
     [Tooltip("Real-time seconds between OnDeath and the scene reload, for death animations.")]
-    public float deathReloadDelay = 2f;
+    public float deathReloadDelay = 5f;
 
     // OnDamaged(amount), OnHealthChanged(current, max), OnInvincibilityChanged(isInvincible), OnDeath()
     public event System.Action<int> OnDamaged;
@@ -160,17 +160,22 @@ public class PlayerMovement : MonoBehaviour
         OnDeath?.Invoke();
         if (reloadSceneOnDeath) StartCoroutine(ReloadAfterDeath());
     }
+    
+    private bool reloadStarted;
 
     private IEnumerator ReloadAfterDeath()
     {
-        if (deathReloadDelay > 0f)
+        if (reloadStarted) yield break;
+        reloadStarted = true;
+
+        yield return new WaitForSecondsRealtime(deathReloadDelay);
+
+        AsyncOperation op = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex
+        );
+        while (op != null && !op.isDone)
         {
-            //yield return new WaitForSecondsRealtime(deathReloadDelay);
-            // The player persists across scenes, so reset it before the reload.
-            ResetHealth();
-            yield return new WaitForSeconds(deathReloadDelay);
-            UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene()
-                .buildIndex);
+            yield return null;
         }
     }
 

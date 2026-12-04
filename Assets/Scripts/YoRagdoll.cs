@@ -398,7 +398,7 @@ private void UpdateDeathCamera()
 
     private Transform rootFinder()
     {
-        Transform bone = FindInSceneContaining("Bone.001Yo");
+        Transform bone = FindInSceneContaining("Bone.002_endYo");
         if (bone != null)
         {
             trackTarget = bone;
