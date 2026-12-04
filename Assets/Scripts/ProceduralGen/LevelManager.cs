@@ -115,8 +115,10 @@ public class LevelManager : MonoBehaviour
         // if player falls off map return to most recent chunk
         if (player.position.y < -5)
         {
-            Debug.Log("Damage player");
+            
             player.position = activeChunks[0].spawnPoint.position;
+            PlayerMovement p = FindAnyObjectByType<PlayerMovement>();
+            if (p) p.TakeDamage(1);
         }
 
 

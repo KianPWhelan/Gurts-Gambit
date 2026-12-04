@@ -6,7 +6,7 @@ public class Hazard : MonoBehaviour
     {
         if(collision.gameObject.tag == "Player")
         {
-            Debug.Log("Harm the player!");
+            collision.gameObject.GetComponent<PlayerMovement>().TakeDamage(1, transform.up);
         }
     }
 
@@ -14,7 +14,7 @@ public class Hazard : MonoBehaviour
     {
         if (collision.gameObject.tag == "Player")
         {
-            Debug.Log("Harming the player!");
+            collision.gameObject.GetComponent<PlayerMovement>().TakeDamage(1, transform.up);
         }
     }
 }
