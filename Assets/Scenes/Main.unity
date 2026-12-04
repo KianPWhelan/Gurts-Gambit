@@ -852,11 +852,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   collectibleTotal: 0
-  unlockAllAbilities: 0
+  unlockAllAbilities: 1
   unlockAllGurtAbilities: 0
   unlockSpecificAbilities: 0
   unlockSpecificGurtAbilities: 0
-  abilitiesForTesting: 0
+  abilitiesForTesting: -1
   gurtAbilitiesForTesting: 0
 --- !u!4 &492268188
 Transform:
@@ -1273,7 +1273,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5370524120895873309, guid: 18a65fb572838794f82e9b8921506a14, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

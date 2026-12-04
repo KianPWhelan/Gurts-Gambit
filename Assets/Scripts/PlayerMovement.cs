@@ -55,7 +55,7 @@ public class PlayerMovement : MonoBehaviour
     [Tooltip("Reload the active scene on death (the game over flow Gurt used to trigger on contact).")]
     public bool reloadSceneOnDeath = true;
     [Tooltip("Real-time seconds between OnDeath and the scene reload, for death animations.")]
-    public float deathReloadDelay = 0f;
+    public float deathReloadDelay = 2f;
 
     // OnDamaged(amount), OnHealthChanged(current, max), OnInvincibilityChanged(isInvincible), OnDeath()
     public event System.Action<int> OnDamaged;
@@ -72,6 +72,7 @@ public class PlayerMovement : MonoBehaviour
 
     public bool IsInvincible => Time.time < invincibleEndTime;
     public bool IsDead { get; private set; }
+    
     // Locked for the minimum duration, then stays locked while still airborne (up to the max), so the launch
     // isn't clamped or dragged away mid-flight.
     private bool InKnockback => Time.time < knockbackEndTime || (Time.time < knockbackMaxEndTime && !grounded);
@@ -79,6 +80,7 @@ public class PlayerMovement : MonoBehaviour
     private void Awake()
     {
         health = maxHealth;
+        IsDead = false;
     }
 
     // Applies damage, i-frames and knockback away from sourcePosition (slight upward lift).
@@ -161,10 +163,15 @@ public class PlayerMovement : MonoBehaviour
 
     private IEnumerator ReloadAfterDeath()
     {
-        if (deathReloadDelay > 0f) yield return new WaitForSecondsRealtime(deathReloadDelay);
-        // The player persists across scenes, so reset it before the reload.
-        ResetHealth();
-        UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+        if (deathReloadDelay > 0f)
+        {
+            //yield return new WaitForSecondsRealtime(deathReloadDelay);
+            // The player persists across scenes, so reset it before the reload.
+            ResetHealth();
+            yield return new WaitForSeconds(deathReloadDelay);
+            UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene()
+                .buildIndex);
+        }
     }
 
     private void UpdateInvincibility()
@@ -258,11 +265,11 @@ public class PlayerMovement : MonoBehaviour
         
     public bool unlockedJump = true;
     public bool unlockedCrouch = true;
-    public bool unlockedSprint = false;
-    public bool unlockedSlide = false;
-    public bool unlockedDash = false;
-    public bool unlockedWallRun = false;
-    public bool unlockedDive = false;
+    public bool unlockedSprint = true;
+    public bool unlockedSlide = true;
+    public bool unlockedDash = true;
+    public bool unlockedWallRun = true;
+    public bool unlockedDive = true;
 
     private Vector3 crouchScale;
     private Vector3 startScale;
