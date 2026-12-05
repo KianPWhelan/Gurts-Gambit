@@ -124,15 +124,7 @@ public class YoRagdoll : MonoBehaviour
             trackTarget = rootFinder();
         }
 
-        if (trackTarget != null)
-        {
-            Debug.Log(trackTarget.position);
-        }
         
-        if (ResolveGoblinAI() == null)
-        {
-            Debug.LogWarning("[YoRagdoll] GoblinAI not found in Awake; will retry when needed.");
-        }
         else if(!flag)
         {
             Debug.Log("Found Gurt");
@@ -398,7 +390,7 @@ private void UpdateDeathCamera()
 
     private Transform rootFinder()
     {
-        Transform bone = FindInSceneContaining("Bone.001Yo");
+        Transform bone = FindInSceneContaining("Bone.002_endYo");
         if (bone != null)
         {
             trackTarget = bone;
