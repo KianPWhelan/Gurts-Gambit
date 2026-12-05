@@ -858,7 +858,7 @@ MonoBehaviour:
   unlockAllGurtAbilities: 0
   unlockSpecificAbilities: 0
   unlockSpecificGurtAbilities: 0
-  abilitiesForTesting: -1
+  abilitiesForTesting: 0
   gurtAbilitiesForTesting: 0
 --- !u!4 &492268188
 Transform:
