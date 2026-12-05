@@ -28,6 +28,7 @@ public class LevelManager : MonoBehaviour
     private bool levelFinished = false;
     private bool abilityChunkSpawned = false;
     int chunkCount = 0;
+    int playerChunkIndex = 0;
 
     private bool isFirstFrame = true;
     
@@ -105,6 +106,7 @@ public class LevelManager : MonoBehaviour
             if (player.position.z > startOfChunk.z && player.position.z < endOfchunk.z)
             {
                 playerChunk = activeChunks[i];
+                playerChunkIndex = i;
             }
         }
 
@@ -116,7 +118,7 @@ public class LevelManager : MonoBehaviour
         if (player.position.y < playerChunk.startConnection.position.y - 10 && !levelFinished)
         {
             
-            player.position = activeChunks[0].spawnPoint.position;
+            player.position = activeChunks[(playerChunkIndex - 1) < 0 ? 0 : playerChunkIndex - 1].spawnPoint.position;
             PlayerMovement p = FindAnyObjectByType<PlayerMovement>();
             if (p) p.TakeDamage(1);
         }
