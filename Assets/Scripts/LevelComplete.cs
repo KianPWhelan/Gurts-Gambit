@@ -66,6 +66,7 @@ public class LevelComplete : MonoBehaviour
         {
             FindAnyObjectByType<LevelManager>().EndLevel();
             GetComponent<BoxCollider>().enabled = false;
+            Debug.Log("Player Finished Level");
         }
 
         if (player == null)
@@ -123,7 +124,6 @@ public class LevelComplete : MonoBehaviour
                 yo = child.gameObject;
             }
         }
-    ;
         
         float time = 1.2f;
         Vector3 cameraPosition = camera.transform.position;
