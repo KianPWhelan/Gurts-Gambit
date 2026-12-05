@@ -167,12 +167,11 @@ public class PlayerMovement : MonoBehaviour
     {
         if (reloadStarted) yield break;
         reloadStarted = true;
-
+        
         yield return new WaitForSecondsRealtime(deathReloadDelay);
-
-        AsyncOperation op = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(
-            UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex
-        );
+        GameManager.instance.ResetGameManager();
+        
+        AsyncOperation op = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex-1);
         while (op != null && !op.isDone)
         {
             yield return null;

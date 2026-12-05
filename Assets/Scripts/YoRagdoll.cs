@@ -124,15 +124,7 @@ public class YoRagdoll : MonoBehaviour
             trackTarget = rootFinder();
         }
 
-        if (trackTarget != null)
-        {
-            Debug.Log(trackTarget.position);
-        }
         
-        if (ResolveGoblinAI() == null)
-        {
-            Debug.LogWarning("[YoRagdoll] GoblinAI not found in Awake; will retry when needed.");
-        }
         else if(!flag)
         {
             Debug.Log("Found Gurt");
