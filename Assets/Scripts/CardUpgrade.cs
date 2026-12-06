@@ -314,7 +314,15 @@ public class CardUpgrade : MonoBehaviour
         //{
         //    SceneManager.LoadScene(sceneIndex);
         //}
-        SceneManager.LoadScene(sceneIndex);
+        if(LoadingScreenManager.Instance != null) 
+        {
+            LoadingScreenManager.Instance.LoadScene("Main");
+        }
+        else
+        {
+            SceneManager.LoadScene(sceneIndex);
+        }
+            
 
         //StartCoroutine(MoveCam3rdPerson());
 

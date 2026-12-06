@@ -51,7 +51,14 @@ public class InputsUI : MonoBehaviour
     public void ReturnToMainMenu()
     {
         GameManager.instance.ResetGameManager();
-        SceneManager.LoadScene("MainMenu");
+        if (LoadingScreenManager.Instance)
+        {
+            LoadingScreenManager.Instance.LoadScene("MainMenu");
+        }
+        else 
+        {
+            SceneManager.LoadScene("MainMenu");
+        } 
     }
 
     public void QuitGame()
