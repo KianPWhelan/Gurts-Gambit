@@ -7,10 +7,21 @@ public class TutorialMenu : MonoBehaviour
     private bool isTutorialActive = true;
 
     public InputsUI pauseScript;
-
+    
+    private GameManager gm;
     void Start()
     {
-        OpenTutorial();
+        gm = GameManager.instance;
+        
+        if (!gm.tutorialFlag)
+        {
+            OpenTutorial();
+        }
+        else
+        {
+            CloseTutorial();
+        }
+        
     }
 
     void OpenTutorial()
@@ -18,6 +29,7 @@ public class TutorialMenu : MonoBehaviour
         pauseScript.enabled = false;
         tutorialPanel.SetActive(true);
         Time.timeScale = 0f;
+        gm.tutorialFlag= true;
     }
 
     void Update()
@@ -35,4 +47,7 @@ public class TutorialMenu : MonoBehaviour
         tutorialPanel.SetActive(false);
         Time.timeScale = 1f;
     }
+
+    
+
 }
