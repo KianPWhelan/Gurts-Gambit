@@ -4,7 +4,7 @@ using UnityEngine;
 public class GameManager : MonoBehaviour
 {
     private static GameManager _instance;
-
+    public bool tutorialFlag;
 
     public static GameManager instance
     {
@@ -193,4 +193,7 @@ public class GameManager : MonoBehaviour
         gurtBonusSpit = 0;
         
     }
+
+    
+
 }
