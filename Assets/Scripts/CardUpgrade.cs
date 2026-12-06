@@ -1,5 +1,8 @@
+using System;
+using System.Linq;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using Unity.Cinemachine;
 using Unity.VectorGraphics;
 using UnityEngine;
@@ -9,7 +12,18 @@ using Random = UnityEngine.Random;
 
 public class CardUpgrade : MonoBehaviour
 {
-    public Ability unlockedAbilities { get; private set; } = Ability.None;
+    //public Ability unlockedAbilities { get; private set; } = Ability.None;
+    static readonly Ability[] abilities = Enum.GetValues(typeof(Ability))
+        .Cast<Ability>()
+        .Where(a => a != Ability.None)
+        .ToArray();
+    static readonly GurtAbility[] gurtAbilities = Enum.GetValues(typeof(GurtAbility))
+        .Cast<GurtAbility>()
+        .Where(a => a != GurtAbility.None)
+        .ToArray();
+
+    private Ability attachedAbility = Ability.None;
+    private GurtAbility attachedGurtAbility = GurtAbility.None;
     private BoxCollider boxCollider;
     
     private LevelComplete levelcomplete;
@@ -34,6 +48,9 @@ public class CardUpgrade : MonoBehaviour
 
     private GameObject gurt;
     public GameObject GurtGrabCard;
+
+    [SerializeField] private TextMeshPro playerText;
+    [SerializeField] private TextMeshPro gurtText;
     
     //Camera
     private ThirdPersonCam camScript;
@@ -48,10 +65,9 @@ public class CardUpgrade : MonoBehaviour
         
         camera = FindAnyObjectByType<CinemachineCamera>();
         mainCam = Camera.main;
-        randomAbility = Random.Range(1, 8);
-        //setRandomAbility = 3;
 
-        //randomAbility = setRandomAbility;
+        attachedAbility = abilities[UnityEngine.Random.Range(0, abilities.Length)];
+        attachedGurtAbility = gurtAbilities[UnityEngine.Random.Range(0, gurtAbilities.Length)];
 
         parent = transform.parent.gameObject;
 
@@ -70,6 +86,8 @@ public class CardUpgrade : MonoBehaviour
 
         levelcomplete =  FindObjectOfType<LevelComplete>();
         thirdpersonCamPos = levelcomplete.camPosStore;
+
+        SetCardText();
         
         
     }
@@ -101,83 +119,34 @@ public class CardUpgrade : MonoBehaviour
                         }
                     }
 
-
-                    if (randomAbility == 1)
+                    switch (attachedAbility)
                     {
-                        if (gm.HasAbility(Ability.Sprint))
-                        {
-                            gm.IncreaseSprint(0.2f);
-                            Debug.Log("Sprint Speed Increased!");
-                        }
-                        else gm.Unlock(Ability.Sprint);
-                        Debug.Log("Sprint Speed Unlocked!");
-                    }
-
-                    if (randomAbility == 2)
-                    {
-                        if (gm.HasAbility(Ability.DoubleJump))
-                        {
-                            gm.IncreaseJump(1);
-                            Debug.Log("Jump Height Increased!");
-                        }
-                        else gm.Unlock(Ability.DoubleJump);
-                        Debug.Log("Double Jump Unlocked!");
-                    }
-
-                    //Jump is easiest to test
-                    if (randomAbility == 3)
-                    {
-                        gm.IncreaseJump(1);
-                        Debug.Log("Jump Height Increased!");
-                    }
-
-                    if (randomAbility == 4)
-                    {
-                        if (gm.HasAbility(Ability.Dive))
-                        {
-                            gm.IncreaseDive(1);
-                            Debug.Log("Dive Distance Increased!");
-                        }
-                        else
-                        {
-                            gm.Unlock(Ability.Dive);
-                            Debug.Log("Dive Unlocked!");
-                        }
-                        
-                    }
-
-
-                    if (randomAbility == 5)
-                    {
-                        gm.Unlock(Ability.WallRun);
-                        Debug.Log("Wall Run Unlocked!");
-                    }
-
-                    if (randomAbility == 6)
-                    {
-                        if (gm.HasAbility(Ability.Dash))
-                        {
-                            //Dash buff potentially?
-                            Debug.Log("U alredy hav dash ):");
-                        }
-
-                        else gm.Unlock(Ability.Dash);
-                        Debug.Log("Dash Unlocked!");
-                    }
-                    if (randomAbility == 7)
-                    {
-                        if (gm.HasAbility(Ability.Crouch))
-                        {
-                            gm.IncreaseCrouch(1);
-                            Debug.Log("Crouch speed increased!");
-                        }
-                        else 
-                        {
+                        case Ability.Crouch:
+                            if (gm.HasAbility(Ability.Crouch)) gm.IncreaseCrouch(1);
                             gm.Unlock(Ability.Crouch);
-                            Debug.Log("Crouch Unlocked!");
-                        }
-                        
-
+                            break;
+                        case Ability.Dash:
+                            if (gm.HasAbility(Ability.Dash)); // add future Dash increase?
+                            gm.Unlock(Ability.Dash);
+                            break;
+                        case Ability.Dive:
+                            if (gm.HasAbility(Ability.Dive)) gm.IncreaseDive(1);
+                            gm.Unlock(Ability.Dive);
+                            break;
+                        case Ability.DoubleJump:
+                            if (gm.HasAbility(Ability.DoubleJump)) gm.IncreaseJump(1);
+                            gm.Unlock(Ability.DoubleJump);
+                            break;
+                        case Ability.Sprint:
+                            if (gm.HasAbility(Ability.Sprint)) gm.IncreaseSprint(.2f);
+                            gm.Unlock(Ability.Sprint);
+                            break;
+                        case Ability.WallRun:
+                            if (gm.HasAbility(Ability.WallRun)); // add future wallrun increase?
+                            gm.Unlock(Ability.WallRun);
+                            break;
+                        default:
+                            break;
                     }
 
                     List<Transform> siblings = new List<Transform>();
@@ -229,7 +198,35 @@ public class CardUpgrade : MonoBehaviour
             }
         }
     }
-    
+    private void SetCardText()
+    {
+        string text = "";
+        switch (attachedAbility) 
+        {
+            case Ability.Crouch:
+                text = gm.HasAbility(Ability.Crouch) ? "Increase crouch walk speed" : "Unlock crouch";
+                break;
+            case Ability.Dash:
+                text = gm.HasAbility(Ability.Dash) ? "Unlock dash" : "Unlock dash";
+                break;
+            case Ability.Dive:
+                text = gm.HasAbility(Ability.Dive) ? "Increase dive distance" : "Unlock dive";
+                break;
+            case Ability.DoubleJump:
+                text = gm.HasAbility(Ability.DoubleJump) ? "Increase jump" : "Unlock double jump";
+                break;
+            case Ability.Sprint:
+                text = gm.HasAbility(Ability.Sprint) ? "Increase sprint speed" : "Unlock sprint";
+                break;
+            case Ability.WallRun:
+                text = gm.HasAbility(Ability.WallRun) ? "Unlock wall run" : "Unlock wall run";
+                break;
+            default:
+                text = "???";
+                break;
+        }
+        playerText.text = text;
+    }
 
     IEnumerator MoveCam3rdPerson()
     {
