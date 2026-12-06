@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using Random = UnityEngine.Random;
+using System.Diagnostics;
 
 public class CardUpgrade : MonoBehaviour
 {
@@ -19,11 +20,10 @@ public class CardUpgrade : MonoBehaviour
         .ToArray();
     static readonly GurtAbility[] gurtAbilities = Enum.GetValues(typeof(GurtAbility))
         .Cast<GurtAbility>()
-        .Where(a => a != GurtAbility.None)
         .ToArray();
 
-    private Ability attachedAbility = Ability.None;
-    private GurtAbility attachedGurtAbility = GurtAbility.None;
+    [HideInInspector] public Ability attachedAbility = Ability.None;
+    [HideInInspector] public GurtAbility attachedGurtAbility = GurtAbility.None;
     private BoxCollider boxCollider;
     
     private LevelComplete levelcomplete;
@@ -50,7 +50,7 @@ public class CardUpgrade : MonoBehaviour
     public GameObject GurtGrabCard;
 
     [SerializeField] private TextMeshPro playerText;
-    [SerializeField] private TextMeshPro gurtText;
+    [SerializeField] private TextMeshPro gurtTextMesh;
     
     //Camera
     private ThirdPersonCam camScript;
@@ -87,7 +87,7 @@ public class CardUpgrade : MonoBehaviour
         levelcomplete =  FindObjectOfType<LevelComplete>();
         thirdpersonCamPos = levelcomplete.camPosStore;
 
-        SetCardText();
+        SetCardVisuals();
         
         
     }
@@ -164,10 +164,40 @@ public class CardUpgrade : MonoBehaviour
         
                     int random = Random.Range(0, numSiblings);
                     Transform gurtCard = siblings[random];
-                    Debug.Log(gurtCard);
                     
-                    gurtCard.TryGetComponent<CardUpgrade>(out CardUpgrade cardUpgrade);
-                    int gurtRandomAbility = cardUpgrade.randomAbility;
+                    
+                    gurtCard.TryGetComponent<CardUpgrade>(out CardUpgrade gurtsChosenCard);
+
+                    switch (gurtsChosenCard.attachedGurtAbility)
+                    {
+                        case GurtAbility.None:
+                            gm.GurtIncreaseJump(1); 
+                            gm.GurtIncreaseSpeed(1);
+                            UnityEngine.Debug.Log("Gurt chose: Jump++, Speed++");
+                            break;
+                        case GurtAbility.Clone:
+                            if (gm.GurtHasAbility(GurtAbility.Clone)) gm.GurtIncreaseClones(1);
+                            gm.GurtUnlock(GurtAbility.Clone);
+                            UnityEngine.Debug.Log("Gurt chose: Clone");
+                            break;
+                        case GurtAbility.Jump:
+                            if (gm.GurtHasAbility(GurtAbility.Jump)) gm.GurtIncreaseJump(1);
+                            gm.GurtUnlock(GurtAbility.Jump);
+                            UnityEngine.Debug.Log("Gurt chose: Jump");
+                            break;
+                        case GurtAbility.Speed:
+                            if (gm.GurtHasAbility(GurtAbility.Speed)) gm.GurtIncreaseSpeed(.5f);
+                            gm.GurtUnlock(GurtAbility.Speed);
+                            UnityEngine.Debug.Log("Gurt chose: Speed");
+                            break;
+                        case GurtAbility.Spit:
+                            if (gm.GurtHasAbility(GurtAbility.Spit)) gm.GurtIncreaseSpit(3);
+                            gm.GurtUnlock(GurtAbility.Spit);
+                            UnityEngine.Debug.Log("Gurt chose: Spit");
+                            break;
+                        default:
+                            break;
+                    }
                     
                     if (this.TryGetComponent<Animator>(out animator))
                     {
@@ -198,9 +228,10 @@ public class CardUpgrade : MonoBehaviour
             }
         }
     }
-    private void SetCardText()
+    private void SetCardVisuals()
     {
         string text = "";
+        string gurtText = "";
         switch (attachedAbility) 
         {
             case Ability.Crouch:
@@ -225,7 +256,30 @@ public class CardUpgrade : MonoBehaviour
                 text = "???";
                 break;
         }
+        switch (attachedGurtAbility) 
+        {
+            case GurtAbility.None:
+                gurtText = "Increase gurt's speed and jump distance";
+                break;
+            case GurtAbility.Clone:
+                gurtText = gm.GurtHasAbility(GurtAbility.Clone) ? "Increase max gurt clones" : "Gurt can clone himself";
+                break;
+            case GurtAbility.Jump:
+                gurtText = gm.GurtHasAbility(GurtAbility.Jump) ? "Gurt increases his jump distance" : "Gurt increases his jump distance by 1.5x";
+                break;
+            case GurtAbility.Speed:
+                gurtText = gm.GurtHasAbility(GurtAbility.Speed) ? "Gurt increases his speed" : "Gurt increases his speed by 2x";
+                break;
+            case GurtAbility.Spit:
+                gurtText = gm.GurtHasAbility(GurtAbility.Spit) ? "Gurt increases his spit velocity" : "Gurt can spit";
+                break;
+            default:
+                gurtText = "???";
+                break;
+        }
+
         playerText.text = text;
+        gurtTextMesh.text = gurtText;
     }
 
     IEnumerator MoveCam3rdPerson()
@@ -257,7 +311,7 @@ public class CardUpgrade : MonoBehaviour
         orbitalFollow.enabled = true;
         camScript.enabled = true;
         
-        Debug.Log("Camera Enabled");
+        UnityEngine.Debug.Log("Camera Enabled");
 
         Cursor.visible = false;
 
@@ -298,19 +352,12 @@ public class CardUpgrade : MonoBehaviour
         this.GetComponentInChildren(typeof(MeshRenderer)).GetComponent<MeshRenderer>().enabled = false;
         
         this.transform.parent = null;
-        //DontDestroyOnLoad(this);
+ 
 
         //Just forcing the next scene manually
-        //int sceneIndex = SceneManager.GetActiveScene().buildIndex + 1;
+   
         int sceneIndex = SceneManager.GetActiveScene().buildIndex;
-        //if (sceneIndex >= SceneManager.sceneCountInBuildSettings)
-        //{
-        //    SceneManager.LoadScene(0);
-        //}
-        //else 
-        //{
-        //    SceneManager.LoadScene(sceneIndex);
-        //}
+
         if(LoadingScreenManager.Instance != null) 
         {
             LoadingScreenManager.Instance.LoadScene("Main");

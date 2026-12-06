@@ -260,7 +260,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2216926466157015916, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
       propertyPath: minLinkSpacing
-      value: 5
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 2216926466157015916, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
       propertyPath: generateOnStart
@@ -281,6 +281,14 @@ PrefabInstance:
     - target: {fileID: 3714396660169205702, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
       propertyPath: m_GenerateLinks
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3714396660169205702, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
+      propertyPath: m_LayerMask.m_Bits
+      value: 1024
+      objectReference: {fileID: 0}
+    - target: {fileID: 5295929976761633900, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
+      propertyPath: m_LayerMask.m_Bits
+      value: 7168
       objectReference: {fileID: 0}
     - target: {fileID: 8811590541865977611, guid: 9b64b5f7fc12cc146b99459aed2ebc75, type: 3}
       propertyPath: m_LocalPosition.x
@@ -728,7 +736,7 @@ MonoBehaviour:
   randomizeStartChunk: 1
   setEndChunk: 0
   startingChunk: {fileID: 162652505610157275, guid: 96d41c3723ffb0543b116f73b6701c3e, type: 3}
-  endingChunk: {fileID: 162652505610157275, guid: 96d41c3723ffb0543b116f73b6701c3e, type: 3}
+  endingChunk: {fileID: 2651451511695543148, guid: 96ae32f6cfe51684a9224697f76d334d, type: 3}
   player: {fileID: 1054830395476567458, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
   levelSize: 4
   totalActiveChunks: 3

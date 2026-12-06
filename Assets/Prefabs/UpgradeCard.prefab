@@ -90,13 +90,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 089e8247883014e43bed57f8c620069b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
+  attachedAbility: 0
+  attachedGurtAbility: 0
   randomAbility: 0
   setRandomAbility: 0
   camera: {fileID: 0}
   mainCam: {fileID: 0}
   GurtGrabCard: {fileID: 0}
   playerText: {fileID: 3840033957929493857}
-  gurtText: {fileID: 5896529416840708939}
+  gurtTextMesh: {fileID: 5896529416840708939}
 --- !u!1 &3349053989072963393
 GameObject:
   m_ObjectHideFlags: 0
