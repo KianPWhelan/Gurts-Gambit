@@ -117,10 +117,14 @@ public class LevelManager : MonoBehaviour
         // if player falls off map return to most recent chunk
         if (player.position.y < playerChunk.startConnection.position.y - 10 && !levelFinished)
         {
-            
-            player.position = activeChunks[(playerChunkIndex - 1) < 0 ? 0 : playerChunkIndex - 1].spawnPoint.position;
             PlayerMovement p = FindAnyObjectByType<PlayerMovement>();
             if (p) p.TakeDamage(1);
+            if(p.health > 0) 
+            {
+                player.position = activeChunks[(playerChunkIndex - 1) < 0 ? 0 : playerChunkIndex - 1].spawnPoint.position;
+            }
+            
+            
         }
 
 

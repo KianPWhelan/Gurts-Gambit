@@ -7,8 +7,13 @@ public class MainMenu : MonoBehaviour
    
     private void Start()
     {
+        Time.timeScale = 1f;
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
+        if (GameManager.instance)
+        {
+            GameManager.instance.ResetGameManager();
+        }
     }
     
     // User clicks play, it should load the scene where you can play the awesome game.

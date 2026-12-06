@@ -170,12 +170,21 @@ public class PlayerMovement : MonoBehaviour
         
         yield return new WaitForSecondsRealtime(deathReloadDelay);
         GameManager.instance.ResetGameManager();
-        
-        AsyncOperation op = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex-1);
-        while (op != null && !op.isDone)
+
+        if (LoadingScreenManager.Instance)
         {
-            yield return null;
+            LoadingScreenManager.Instance.LoadScene("MainMenu");
         }
+        else 
+        {
+            AsyncOperation op = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex - 1);
+            while (op != null && !op.isDone)
+            {
+                yield return null;
+            }
+        }
+
+        
     }
 
     private void UpdateInvincibility()
