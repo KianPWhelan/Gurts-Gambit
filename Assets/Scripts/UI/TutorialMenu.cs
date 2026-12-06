@@ -6,11 +6,16 @@ public class TutorialMenu : MonoBehaviour
 
     private bool isTutorialActive = true;
 
-    // public InputsUI pauseScript;
+    public InputsUI pauseScript;
+
+    void Start()
+    {
+        OpenTutorial();
+    }
 
     void OpenTutorial()
     {
-        // pauseScript.enabled = false;
+        pauseScript.enabled = false;
         tutorialPanel.SetActive(true);
         Time.timeScale = 0f;
     }
@@ -25,7 +30,7 @@ public class TutorialMenu : MonoBehaviour
 
     void CloseTutorial()
     {
-        // pauseScript.enabled = true;
+        pauseScript.enabled = true;
         isTutorialActive = false;
         tutorialPanel.SetActive(false);
         Time.timeScale = 1f;
