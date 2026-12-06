@@ -168,7 +168,7 @@ public class GoblinAI : MonoBehaviour
             moveSpeed += gm.gurtBonusSpeed;
             maxNavJumpDistance += gm.gurtBonusJump;
             emergencyNavJumpDistance += gm.gurtBonusJump;
-            maxActiveClones += gm.gurtBonusClones;
+            maxActiveClones += gm.gurtBonusClones; maxActiveClones = (int)Mathf.Clamp(maxActiveClones, 2, 7);
             spitVelocity += gm.gurtBonusSpit;
         }
 
