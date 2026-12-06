@@ -65,4 +65,9 @@ public class InputsUI : MonoBehaviour
     {
         Application.Quit();
     }
+
+    public void OpenSettings()
+    {
+        
+    }
 }
