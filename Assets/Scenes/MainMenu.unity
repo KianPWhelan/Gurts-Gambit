@@ -2051,6 +2051,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TutorialMenu
   tutorialPanel: {fileID: 1276894706}
   pauseScript: {fileID: 0}
+  settingsClicked: 0
+  inMainMenu: 0
 --- !u!114 &649266996
 MonoBehaviour:
   m_ObjectHideFlags: 0

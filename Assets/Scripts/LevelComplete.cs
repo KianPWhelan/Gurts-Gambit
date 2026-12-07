@@ -26,10 +26,13 @@ public class LevelComplete : MonoBehaviour
 
     private PlayerMovement playerInit;
 
+    private GameManager gm;
+
     private void Start()
     {
         playerInit = FindAnyObjectByType<PlayerMovement>();
         camera = FindAnyObjectByType<CinemachineCamera>();
+        gm = GameManager.instance;
         for (int i = 0; i < playerInit.GetComponentsInChildren<Transform>().Length; i++)
         {
             if (playerInit.GetComponentsInChildren<Transform>()[i].name == "CameraPos")
@@ -65,7 +68,11 @@ public class LevelComplete : MonoBehaviour
         if(other.tag == "Player")
         {
             FindAnyObjectByType<LevelManager>().EndLevel();
+            FindAnyObjectByType<InputsUI>().canPause = false;
             GetComponent<BoxCollider>().enabled = false;
+            gm.Score += 100;
+            gm.LevelsFinished++;
+
             Debug.Log("Player Finished Level");
         }
 

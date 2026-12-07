@@ -387,8 +387,13 @@ public class CardUpgrade : MonoBehaviour
         //Just forcing the next scene manually
    
         int sceneIndex = SceneManager.GetActiveScene().buildIndex;
+        if (gm.LevelsFinished >= gm.levelsNeededToWin && !gm.endlessMode)
+        {
+            FindAnyObjectByType<InputsUI>().winScreen.enabled = true;
+            FindAnyObjectByType<InputsUI>().canPause = false;
+        }
 
-        if(LoadingScreenManager.Instance != null) 
+        else if(LoadingScreenManager.Instance != null) 
         {
             LoadingScreenManager.Instance.LoadScene("Main");
         }

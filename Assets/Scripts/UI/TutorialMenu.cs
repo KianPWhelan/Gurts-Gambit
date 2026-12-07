@@ -58,7 +58,10 @@ public class TutorialMenu : MonoBehaviour
 
     void CloseTutorial()
     {
-        pauseScript.enabled = true;
+        if (pauseScript)
+        {
+            pauseScript.enabled = true;
+        }
         isTutorialActive = false;
         tutorialPanel.SetActive(false);
         Time.timeScale = 1f;

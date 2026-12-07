@@ -657,8 +657,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -22, y: 54}
-  m_SizeDelta: {x: 200, y: 50}
+  m_AnchoredPosition: {x: -22, y: 58.5}
+  m_SizeDelta: {x: 200, y: 41}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &111786664
 MonoBehaviour:
@@ -746,7 +746,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 23.818542}
+  m_margin: {x: 0, y: 0, z: 0, w: 0.0045166016}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -794,6 +794,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelUI
   collectibleText: {fileID: 252707760}
   scoreText: {fileID: 753326684}
+  winPanelScore: {fileID: 1152185231}
+  winPanelUpgrades: {fileID: 1486426705}
+  winPanelLevels: {fileID: 111786664}
+  winPanelCollectibles: {fileID: 1664479858}
+  losePanelScore: {fileID: 1575846050}
+  losePanelUpgrades: {fileID: 1995376856}
+  losePanelLevels: {fileID: 966595665}
+  losePanelCollectibles: {fileID: 1064032905}
 --- !u!114 &134442376
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2084,8 +2092,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   tutorialFlag: 0
+  endlessMode: 0
+  levelsNeededToWin: 5
+  collectiblesFoundTotal: 0
   collectibleTotal: 0
-  unlockAllAbilities: 1
+  collectilbeOverall: 0
+  unlockAllAbilities: 0
   unlockAllGurtAbilities: 0
   unlockSpecificAbilities: 0
   unlockSpecificGurtAbilities: 0
@@ -2137,6 +2149,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InputsUI
   pauseMenu: {fileID: 1157769428}
   settingsPanel: {fileID: 0}
+  canPause: 1
+  winScreen: {fileID: 1784441634}
+  loseScreen: {fileID: 855393485}
 --- !u!4 &563735151
 Transform:
   m_ObjectHideFlags: 0
@@ -2388,7 +2403,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 633360354}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 563735150}
+        m_TargetAssemblyTypeName: InputsUI, Assembly-CSharp
+        m_MethodName: ReturnToMainMenu
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &633360354
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2514,7 +2541,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 671698354}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 563735150}
+        m_TargetAssemblyTypeName: InputsUI, Assembly-CSharp
+        m_MethodName: ReturnToMainMenu
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &671698354
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3281,7 +3320,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &855393483
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3329,7 +3368,7 @@ Canvas:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 855393482}
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_RenderMode: 0
   m_Camera: {fileID: 0}
@@ -4002,8 +4041,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -22, y: 54}
-  m_SizeDelta: {x: 200, y: 50}
+  m_AnchoredPosition: {x: -22, y: 58.5}
+  m_SizeDelta: {x: 200, y: 41}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &966595665
 MonoBehaviour:
@@ -4091,7 +4130,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 23.818542}
+  m_margin: {x: 0, y: 0, z: 0, w: 0.055236816}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -4426,8 +4465,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -22, y: -30}
-  m_SizeDelta: {x: 200, y: 50}
+  m_AnchoredPosition: {x: -22, y: -56.5}
+  m_SizeDelta: {x: 200, y: 41.895}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1064032905
 MonoBehaviour:
@@ -4515,7 +4554,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 23.818542}
+  m_margin: {x: 0, y: 0, z: 0, w: 0.034332275}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -4647,7 +4686,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1094972858}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 563735150}
+        m_TargetAssemblyTypeName: InputsUI, Assembly-CSharp
+        m_MethodName: EndlessMode
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1094972858
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4720,8 +4771,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -22, y: -76}
-  m_SizeDelta: {x: 200, y: 50}
+  m_AnchoredPosition: {x: -22, y: -100.36763}
+  m_SizeDelta: {x: 200, y: 27.5353}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1152185231
 MonoBehaviour:
@@ -4809,7 +4860,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 23.818542}
+  m_margin: {x: 0, y: 0, z: 0, w: -0.22891235}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -5164,7 +5215,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Continue
+  m_text: Go Endless
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f3d5adf2db200b44ba5d794422c3aeae, type: 2}
   m_sharedMaterial: {fileID: -70314580205173935, guid: f3d5adf2db200b44ba5d794422c3aeae, type: 2}
@@ -5519,7 +5570,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Card Upgrades:'
+  m_text: 'Card Upgrades: +0 speed '
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f3d5adf2db200b44ba5d794422c3aeae, type: 2}
   m_sharedMaterial: {fileID: -70314580205173935, guid: f3d5adf2db200b44ba5d794422c3aeae, type: 2}
@@ -5681,7 +5732,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1552050174}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 563735150}
+        m_TargetAssemblyTypeName: InputsUI, Assembly-CSharp
+        m_MethodName: RestartGame
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1552050174
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5795,8 +5858,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -22, y: -76}
-  m_SizeDelta: {x: 200, y: 50}
+  m_AnchoredPosition: {x: -22, y: -96.29396}
+  m_SizeDelta: {x: 200, y: 21.4829}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1575846050
 MonoBehaviour:
@@ -5884,7 +5947,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 23.818542}
+  m_margin: {x: 0, y: 0, z: 0, w: 0.9282379}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -6007,8 +6070,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -22, y: -30}
-  m_SizeDelta: {x: 200, y: 50}
+  m_AnchoredPosition: {x: -22, y: -59.17669}
+  m_SizeDelta: {x: 200, y: 37.1533}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1664479858
 MonoBehaviour:
@@ -6096,7 +6159,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 23.818542}
+  m_margin: {x: 0, y: 0, z: 0, w: -0.28477478}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -6148,7 +6211,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.88220215, y: -13.676193}
+  m_AnchoredPosition: {x: -0.88220215, y: -13.6762085}
   m_SizeDelta: {x: -240.4495, y: -132.8005}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1732062078
@@ -6357,7 +6420,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1784441632
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6405,7 +6468,7 @@ Canvas:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1784441631}
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_RenderMode: 0
   m_Camera: {fileID: 0}
@@ -7129,8 +7192,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -22, y: 13}
-  m_SizeDelta: {x: 200, y: 50}
+  m_AnchoredPosition: {x: -22, y: 1.2238}
+  m_SizeDelta: {x: 200, y: 73.553}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1995376856
 MonoBehaviour:
@@ -7152,7 +7215,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Card Upgrades:'
+  m_text: 'Card Upgrades: +0 Speed, +0 Crouch, +0 Dash, +0 Dive, +0 Jump '
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f3d5adf2db200b44ba5d794422c3aeae, type: 2}
   m_sharedMaterial: {fileID: -70314580205173935, guid: f3d5adf2db200b44ba5d794422c3aeae, type: 2}
@@ -7218,7 +7281,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 23.818542}
+  m_margin: {x: 0, y: 0, z: 0, w: 0.043304443}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -7270,7 +7333,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.88220215, y: -13.676193}
+  m_AnchoredPosition: {x: -0.88220215, y: -13.6762085}
   m_SizeDelta: {x: -240.4495, y: -132.8005}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2035002833
