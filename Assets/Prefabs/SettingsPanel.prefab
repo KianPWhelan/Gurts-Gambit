@@ -1859,6 +1859,7 @@ GameObject:
   - component: {fileID: 4447624524088061259}
   - component: {fileID: 7556106136755802682}
   - component: {fileID: 2495157639137106509}
+  - component: {fileID: 809582725234134900}
   m_Layer: 5
   m_Name: SettingsPanel
   m_TagString: Untagged
@@ -1928,6 +1929,28 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &809582725234134900
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7427688393520648695}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 503ede6a56e33634e929f547e6218fce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SettingsMenuUI
+  masterSlider: {fileID: 1181148669931325914}
+  musicSlider: {fileID: 0}
+  sfxSlider: {fileID: 3078179869531946201}
+  uiSlider: {fileID: 0}
+  masterLabel: {fileID: 0}
+  musicLabel: {fileID: 0}
+  sfxLabel: {fileID: 0}
+  uiLabel: {fileID: 0}
+  resetButton: {fileID: 0}
+  closeButton: {fileID: 0}
 --- !u!1 &7690905749628126309
 GameObject:
   m_ObjectHideFlags: 0

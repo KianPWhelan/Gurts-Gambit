@@ -367,6 +367,7 @@ GameObject:
   - component: {fileID: 4624512682054322870}
   - component: {fileID: 9044815923304742976}
   - component: {fileID: 7756579640488399621}
+  - component: {fileID: -4297479691069715200}
   m_Layer: 0
   m_Name: GoblinFixedRun
   m_TagString: Untagged
@@ -526,6 +527,43 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &-4297479691069715200
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1156967186527600722}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 638a17cb1f384164b91ff44894fad312, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GurtAudio
+  wetFootstepClips:
+  - {fileID: 8300000, guid: fe15214ee856d3f43ac1090e2012b94c, type: 3}
+  - {fileID: 8300000, guid: 01d37dc0e72a392458a2b7035373470c, type: 3}
+  - {fileID: 8300000, guid: 01d37dc0e72a392458a2b7035373470c, type: 3}
+  footstepVolume: 0.6
+  minMoveSpeed: 0.5
+  strideLength: 2
+  minStepInterval: 0.12
+  pitchRange: {x: 0.9, y: 1.12}
+  volumeVariation: {x: 0.85, y: 1}
+  minDistance: 3
+  maxDistance: 35
+  occlusionLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  excludedLayerNames:
+  - Player
+  - Enemy
+  - Ignore Raycast
+  occlusionCheckInterval: 0.1
+  emitterOffset: {x: 0, y: 1.2, z: 0}
+  occludedCutoff: 900
+  openCutoff: 22000
+  occludedVolumeMultiplier: 0.55
+  occlusionLerpSpeed: 8
 --- !u!1 &1449839594454686059
 GameObject:
   m_ObjectHideFlags: 0

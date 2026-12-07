@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Reflection.Metadata.Ecma335;
 using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.Audio;
 
 public class LevelManager : MonoBehaviour
 {
@@ -18,6 +19,14 @@ public class LevelManager : MonoBehaviour
     public int totalActiveChunks = 3; // Exactly how many chunks exist at once
     public List<LevelChunk> chunksCanSpawn = new List<LevelChunk>();
     
+
+    [Header("Gurt Teleport Audio")]
+    public AudioClip gurtTeleportClip;
+    [Range(0f, 1f)] public float gurtTeleportVolume = 0.85f;
+    [Range(0f, 1f)] public float gurtTeleportSpatialBlend = 0.45f;
+    public bool playTeleportSoundOnInitialSpawn = false;
+    [Tooltip("Optional. Leave empty to use AudioSettingsManager's SFX group automatically.")]
+    public AudioMixerGroup gurtTeleportMixerGroup;
 
     private List<LevelChunk> activeChunks = new List<LevelChunk>(); // Swapped to a List for precise indexing
     private Vector3 nextSpawnPosition;
@@ -230,9 +239,37 @@ public class LevelManager : MonoBehaviour
         }
 
         if (!levelFinished)
+        {
             playerChunk.spawnGurt();
 
+            // On the very first Update there is no previous chunk, so this respawn is the level's initial spawn.
+            bool isInitialSpawn = mostRecentPlayerChunk == null;
+            if (!isInitialSpawn || playTeleportSoundOnInitialSpawn)
+                PlayGurtTeleportSound(playerChunk.gurtSpawnPoint.position);
+        }
+
         shouldMoveGurt = false;
+    }
+
+    private void PlayGurtTeleportSound(Vector3 position)
+    {
+        if (gurtTeleportClip == null) return;
+
+        GameObject temp = new GameObject("GurtTeleportAudio");
+        temp.transform.position = position;
+        AudioSource src = temp.AddComponent<AudioSource>();
+        src.clip = gurtTeleportClip;
+        src.volume = gurtTeleportVolume;
+        src.spatialBlend = gurtTeleportSpatialBlend;
+        src.rolloffMode = AudioRolloffMode.Logarithmic;
+        src.minDistance = 8f;
+        src.maxDistance = 80f;
+        src.playOnAwake = false;
+        src.outputAudioMixerGroup = gurtTeleportMixerGroup != null
+            ? gurtTeleportMixerGroup
+            : AudioSettingsManager.GetGroupOrNull(AudioMixerRoute.Channel.SFX);
+        src.Play();
+        Destroy(temp, gurtTeleportClip.length + 0.1f);
     }
 
     public void EndLevel() 
