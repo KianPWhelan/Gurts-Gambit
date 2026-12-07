@@ -58,6 +58,8 @@ public class GameManager : MonoBehaviour
     public float baseDiveSpeed { get; private set; } = 12f;
     public float bonusDiveSpeed { get; private set; } = 0f;
     public float bonusCrouchSpeed {  get; private set; } = 0f;
+    public float bonusDashSpeed { get; private set; } = 0f;
+    public float bonusWallRunSpeed { get; private set; } = 0f;
 
     //Gurt Unlocks
     public bool isWednesday { get; private set; } = false;
@@ -143,6 +145,16 @@ public class GameManager : MonoBehaviour
         bonusCrouchSpeed += increaseAmount;
     }
 
+    public void IncreaseDash(float increaseAmount)
+    {
+        bonusDashSpeed += increaseAmount;
+    }
+
+    public void IncreaseWallRun(float increaseAmount)
+    {
+        bonusWallRunSpeed += increaseAmount;
+    }
+
     //Gurt Upgrade Functions
     private void UnlockAllGurt()
     {
@@ -183,6 +195,7 @@ public class GameManager : MonoBehaviour
         bonusSprintSpeed = 0;
         bonusDiveSpeed = 0;
         bonusCrouchSpeed = 0;
+        bonusDashSpeed = 0;
         unlockedAbilities = Ability.None;
 
         //Gurt

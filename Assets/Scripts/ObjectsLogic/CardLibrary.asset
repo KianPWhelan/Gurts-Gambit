@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e36d14af3992084993fc8cc3f3b8028, type: 3}
+  m_Name: CardLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::CardLibrary
+  crouchCard: {fileID: 2800000, guid: 666a028478ff1ef48a3506c3d8290314, type: 3}
+  dashCard: {fileID: 2800000, guid: f48da33343c8a2a46953fe762719bcf8, type: 3}
+  diveCard: {fileID: 2800000, guid: 4a5951303abb6ea48a500a9475794121, type: 3}
+  doubleJumpCard: {fileID: 2800000, guid: 23d9e3eaf87e4d24ebc49bd546a7b4e8, type: 3}
+  sprintCard: {fileID: 2800000, guid: 5750e90d302fb764a9ca71cad79db66b, type: 3}
+  wallRunCard: {fileID: 2800000, guid: c2a0d3a82a7ff4b4bacf95bcaf5b912c, type: 3}
+  spitGurtCard: {fileID: 2800000, guid: 4adcc83b55b1d4949b01c252e5b7aedc, type: 3}
+  cloneGurtCard: {fileID: 2800000, guid: ec589a741d55be64a95444c68185b4d8, type: 3}
+  speedGurtCard: {fileID: 2800000, guid: 20579b000c0f7da45ac139c0904f4004, type: 3}
+  jumpDistanceGurtCard: {fileID: 2800000, guid: 65ee10599f4a8d94cafdfded39dc4e92, type: 3}

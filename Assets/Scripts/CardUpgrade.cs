@@ -48,9 +48,13 @@ public class CardUpgrade : MonoBehaviour
 
     private GameObject gurt;
     public GameObject GurtGrabCard;
-
+    [Header("Visuals")]
+    [SerializeField] CardLibrary cardLibrary;
     [SerializeField] private TextMeshPro playerText;
     [SerializeField] private TextMeshPro gurtTextMesh;
+    [SerializeField] private TextMeshPro playerTitle;
+    [SerializeField] private TextMeshPro gurtTitle;
+    private MeshRenderer rend;
     
     //Camera
     private ThirdPersonCam camScript;
@@ -62,7 +66,7 @@ public class CardUpgrade : MonoBehaviour
     private void Start()
     {
         gm = GameManager.instance;
-        
+        rend = GetComponentInChildren<MeshRenderer>();
         camera = FindAnyObjectByType<CinemachineCamera>();
         mainCam = Camera.main;
 
@@ -126,7 +130,7 @@ public class CardUpgrade : MonoBehaviour
                             gm.Unlock(Ability.Crouch);
                             break;
                         case Ability.Dash:
-                            if (gm.HasAbility(Ability.Dash)); // add future Dash increase?
+                            if (gm.HasAbility(Ability.Dash)) gm.IncreaseDash(1); // add future Dash increase?
                             gm.Unlock(Ability.Dash);
                             break;
                         case Ability.Dive:
@@ -138,7 +142,7 @@ public class CardUpgrade : MonoBehaviour
                             gm.Unlock(Ability.DoubleJump);
                             break;
                         case Ability.Sprint:
-                            if (gm.HasAbility(Ability.Sprint)) gm.IncreaseSprint(.2f);
+                            if (gm.HasAbility(Ability.Sprint)) gm.IncreaseSprint(.5f);
                             gm.Unlock(Ability.Sprint);
                             break;
                         case Ability.WallRun:
@@ -230,27 +234,41 @@ public class CardUpgrade : MonoBehaviour
     }
     private void SetCardVisuals()
     {
+        string yoTitleText = "";
+        string gurtTitleText = "";
         string text = "";
         string gurtText = "";
         switch (attachedAbility) 
         {
             case Ability.Crouch:
-                text = gm.HasAbility(Ability.Crouch) ? "Increase crouch walk speed" : "Unlock crouch";
+                text = gm.HasAbility(Ability.Crouch) ? "Increase crouch walk speed" : "Ctrl to crouch";
+                yoTitleText = "Knee Surgery";
+                rend.materials[0].mainTexture = cardLibrary.crouchCard;
                 break;
             case Ability.Dash:
-                text = gm.HasAbility(Ability.Dash) ? "Unlock dash" : "Unlock dash";
+                text = gm.HasAbility(Ability.Dash) ? "Increase dash distance" : "Tap Shift x2 to dash";
+                yoTitleText = "Gassy";
+                rend.materials[0].mainTexture = cardLibrary.dashCard;
                 break;
             case Ability.Dive:
-                text = gm.HasAbility(Ability.Dive) ? "Increase dive distance" : "Unlock dive";
+                text = gm.HasAbility(Ability.Dive) ? "Increase dive distance" : "E to dive";
+                yoTitleText = "Ballsy";
+                rend.materials[0].mainTexture = cardLibrary.diveCard;
                 break;
             case Ability.DoubleJump:
-                text = gm.HasAbility(Ability.DoubleJump) ? "Increase jump" : "Unlock double jump";
+                text = gm.HasAbility(Ability.DoubleJump) ? "Increase jump height" : "Unlock double jump";
+                yoTitleText = "Lightweight";
+                rend.materials[0].mainTexture = cardLibrary.doubleJumpCard;
                 break;
             case Ability.Sprint:
-                text = gm.HasAbility(Ability.Sprint) ? "Increase sprint speed" : "Unlock sprint";
+                text = gm.HasAbility(Ability.Sprint) ? "Increase sprint speed" : "Shift to sprint";
+                yoTitleText = "New Shoes";
+                rend.materials[0].mainTexture = cardLibrary.sprintCard;
                 break;
             case Ability.WallRun:
-                text = gm.HasAbility(Ability.WallRun) ? "Unlock wall run" : "Unlock wall run";
+                text = gm.HasAbility(Ability.WallRun) ? "Increase wall run speed" : "Run on certain walls";
+                yoTitleText = "Parkour";
+                rend.materials[0].mainTexture = cardLibrary.wallRunCard;
                 break;
             default:
                 text = "???";
@@ -259,19 +277,29 @@ public class CardUpgrade : MonoBehaviour
         switch (attachedGurtAbility) 
         {
             case GurtAbility.None:
-                gurtText = "Increase gurt's speed and jump distance";
+                gurtText = "More speed, more jump";
+                gurtTitleText = "Steroids";
+                rend.materials[2].mainTexture = cardLibrary.jumpDistanceGurtCard;
                 break;
             case GurtAbility.Clone:
-                gurtText = gm.GurtHasAbility(GurtAbility.Clone) ? "Increase max gurt clones" : "Gurt can clone himself";
+                gurtText = gm.GurtHasAbility(GurtAbility.Clone) ? "Max clones increase" : "Gurt can clone himself";
+                gurtTitleText = "Breed";
+                rend.materials[2].mainTexture = cardLibrary.cloneGurtCard;
                 break;
             case GurtAbility.Jump:
-                gurtText = gm.GurtHasAbility(GurtAbility.Jump) ? "Gurt increases his jump distance" : "Gurt increases his jump distance by 1.5x";
+                gurtText = gm.GurtHasAbility(GurtAbility.Jump) ? "Jump distance increase" : "Jump distance x1.5";
+                gurtTitleText = "Leg Day";
+                rend.materials[2].mainTexture = cardLibrary.jumpDistanceGurtCard;
                 break;
             case GurtAbility.Speed:
-                gurtText = gm.GurtHasAbility(GurtAbility.Speed) ? "Gurt increases his speed" : "Gurt increases his speed by 2x";
+                gurtText = gm.GurtHasAbility(GurtAbility.Speed) ? "Speed increase" : "Speed x2";
+                gurtTitleText = "Goblin Mode";
+                rend.materials[2].mainTexture = cardLibrary.speedGurtCard;
                 break;
             case GurtAbility.Spit:
-                gurtText = gm.GurtHasAbility(GurtAbility.Spit) ? "Gurt increases his spit velocity" : "Gurt can spit";
+                gurtText = gm.GurtHasAbility(GurtAbility.Spit) ? "Spit velocity increase" : "Gurt can spit";
+                gurtTitleText = "Congestion";
+                rend.materials[2].mainTexture = cardLibrary.spitGurtCard;
                 break;
             default:
                 gurtText = "???";
@@ -279,6 +307,8 @@ public class CardUpgrade : MonoBehaviour
         }
 
         playerText.text = text;
+        playerTitle.text = yoTitleText;
+        gurtTitle.text = gurtTitleText;
         gurtTextMesh.text = gurtText;
     }
 

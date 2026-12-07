@@ -352,6 +352,8 @@ public class PlayerMovement : MonoBehaviour
             diveSpeed += gm.bonusDiveSpeed;
             jumpForce += gm.bonusJumpForce;
             crouchSpeed += gm.bonusCrouchSpeed;
+            dashSpeed += gm.bonusDashSpeed;
+            wallRunSpeed += gm.bonusWallRunSpeed;
         }
 
         movementEnabled = true;
