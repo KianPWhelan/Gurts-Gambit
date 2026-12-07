@@ -314,6 +314,8 @@ public class PlayerMovement : MonoBehaviour
     public readonly int speedHash = Animator.StringToHash("Speed");
     public readonly int doubleJHash = Animator.StringToHash("doubleJ");
     public readonly int DJFallHash = Animator.StringToHash("DJFall");
+    
+    
     void Start()
     {
         hasJumped = false;
@@ -494,10 +496,12 @@ public class PlayerMovement : MonoBehaviour
         animator.SetBool(IdleHash, !isMoving && !diving && grounded && !wallRunning);
         animator.SetBool(WalkHash, isMoving && !diving && grounded && !wallRunning && !sprinting);
         animator.SetBool(RunHash, isMoving && !diving && grounded && !wallRunning && sprinting);
-        if (isMoving && !diving && grounded && !wallRunning && sprinting)
+        
+        if (isMoving && !diving && grounded && !wallRunning && sprinting && unlockedSprint)
         {
             animator.SetFloat(speedHash, 1.5f);
         }
+
         animator.SetBool(JumpHash, hasJumped && !diving && !grounded && !wallRunning);
         animator.SetBool(DiveHash, diving && !wallRunning);
         animator.SetBool(FallHash, !diving && !grounded && !wallRunning);
@@ -505,8 +509,11 @@ public class PlayerMovement : MonoBehaviour
         {
             animator.SetFloat(speedHash, 1f);
         }
+        
         animator.SetBool(doubleJHash, hasDoubleJumped);
-        animator.SetBool(DJFallHash, hasDoubleJumped);
+        //animator.SetBool(DJFallHash, hasDoubleJumped);     
+        
+        
         if (hasDoubleJumped)
         {
             if (Time.time - djTime > 0.2f)
@@ -514,9 +521,7 @@ public class PlayerMovement : MonoBehaviour
                 hasDoubleJumped = false;
             }
         }
-       
-
-
+        
     }
     
    
