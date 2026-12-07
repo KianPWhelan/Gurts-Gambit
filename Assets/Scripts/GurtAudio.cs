@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Audio;
 
 // 3D wet-footstep audio for Main Gurt with wall occlusion (low-pass + volume duck when line of sight to the listener is blocked).
 [DisallowMultipleComponent]
@@ -20,6 +21,10 @@ public class GurtAudio : MonoBehaviour
     [Header("3D Settings")]
     public float minDistance = 3f;
     public float maxDistance = 35f;
+
+    [Header("Mixer Routing")]
+    [Tooltip("Optional. Leave empty to use AudioSettingsManager's SFX group automatically.")]
+    public AudioMixerGroup outputGroupOverride;
 
     [Header("Wall Occlusion")]
     [Tooltip("Layers that block sound. Layers in Excluded Layer Names are always removed from this mask.")]
@@ -65,6 +70,17 @@ public class GurtAudio : MonoBehaviour
         source.rolloffMode = AudioRolloffMode.Logarithmic;
         source.minDistance = minDistance;
         source.maxDistance = maxDistance;
+
+        if (outputGroupOverride != null)
+        {
+            source.outputAudioMixerGroup = outputGroupOverride;
+        }
+        else
+        {
+            // Routes to the SFX group now, or as soon as AudioSettingsManager exists.
+            AudioMixerRoute route = audioObj.AddComponent<AudioMixerRoute>();
+            route.channel = AudioMixerRoute.Channel.SFX;
+        }
 
         lowPass = audioObj.AddComponent<AudioLowPassFilter>();
         lowPass.cutoffFrequency = openCutoff;

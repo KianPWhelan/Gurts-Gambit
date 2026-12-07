@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Reflection.Metadata.Ecma335;
 using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.Audio;
 
 public class LevelManager : MonoBehaviour
 {
@@ -24,6 +25,8 @@ public class LevelManager : MonoBehaviour
     [Range(0f, 1f)] public float gurtTeleportVolume = 0.85f;
     [Range(0f, 1f)] public float gurtTeleportSpatialBlend = 0.45f;
     public bool playTeleportSoundOnInitialSpawn = false;
+    [Tooltip("Optional. Leave empty to use AudioSettingsManager's SFX group automatically.")]
+    public AudioMixerGroup gurtTeleportMixerGroup;
 
     private List<LevelChunk> activeChunks = new List<LevelChunk>(); // Swapped to a List for precise indexing
     private Vector3 nextSpawnPosition;
@@ -262,6 +265,9 @@ public class LevelManager : MonoBehaviour
         src.minDistance = 8f;
         src.maxDistance = 80f;
         src.playOnAwake = false;
+        src.outputAudioMixerGroup = gurtTeleportMixerGroup != null
+            ? gurtTeleportMixerGroup
+            : AudioSettingsManager.GetGroupOrNull(AudioMixerRoute.Channel.SFX);
         src.Play();
         Destroy(temp, gurtTeleportClip.length + 0.1f);
     }
