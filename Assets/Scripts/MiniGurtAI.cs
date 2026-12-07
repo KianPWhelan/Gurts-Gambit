@@ -67,6 +67,7 @@ public class MiniGurtAI : MonoBehaviour
 
     private const float TwoPi = Mathf.PI * 2f;
     private const float HitHeightTolerance = 2f;
+    private const float OverheadOffsetThreshold = 0.25f;
     private const float JumpSpeedMultiplier = 1.15f;
     private const float OutOfBoundsDepth = 60f;
     private const float OffMeshRetryInterval = 1f;
@@ -128,12 +129,51 @@ public class MiniGurtAI : MonoBehaviour
     private float spreadAngle;
     private float wavePhase;
 
+    private bool isLunging;
+    private float nextLungeCheckTime;
+    private float nextLungeTime;
+    private Coroutine lungeRoutine;
+
+    [Header("Anti-Air Lunge")]
+    public bool enableLunge = true;
+    [Tooltip("Seconds between lunge checks (interval-based, not per-frame).")]
+    public float lungeCheckInterval = 0.35f;
+    public float minLungeDistance = 1.5f;
+    public float maxLungeDistance = 5.5f;
+    public float lungeCooldown = 4.5f;
+    [Range(0f, 1f)] public float lungeChance = 0.25f;
+    [Range(0f, 1f)] public float airborneLungeChance = 0.40f;
+    [Tooltip("Yo counts as airborne/above when Yo's Y minus this Mini Gurt's Y exceeds this.")]
+    public float airborneHeightThreshold = 0.75f;
+    public float lungeWindup = 0.1f;
+    public float lungeDuration = 0.52f;
+    [Tooltip("0 = plain arc. Higher values slow the motion near the apex so the leap floats longer at the top.")]
+    [Range(0f, 0.95f)] public float apexHang = 0.6f;
+    public float minLungeHeight = 1.2f;
+    public float maxLungeHeight = 3.2f;
+    [Tooltip("How far ahead of Yo's horizontal velocity to aim the landing (seconds).")]
+    public float lungeLeadTime = 0.1f;
+    [Tooltip("Height above the Mini Gurt's feet used for the wall-clearance linecasts.")]
+    public float lungeClearanceHeight = 0.4f;
+    [Tooltip("Pause after landing before chasing resumes.")]
+    public float lungeRecoveryTime = 0.15f;
+    [Tooltip("Floor for the speed-scaled recovery so big speed upgrades never reach 0.")]
+    public float minLungeRecoveryTime = 0.03f;
+    [Tooltip("Recovery = base / SpeedMultiplier^power. 1 = inversely proportional, 0 = no speed scaling.")]
+    public float lungeRecoverySpeedScalePower = 1f;
+    [Tooltip("Short retry delay when a lunge is aborted (no valid landing / blocked) instead of the full cooldown.")]
+    public float lungeAbortRetryDelay = 0.5f;
+
     public MiniGurtSettings Settings => settings;
     public bool IsTumbling => state == State.Tumbling;
     public bool IsDesperate => desperate;
 
     // Derived live from main Gurt's stats, so upgrades and multiplier edits take effect immediately.
     public float DerivedSpeed => ownerSpeed * settings.speedMultiplier;
+    // Main Gurt's speed ratio when known; otherwise this Mini Gurt's own current speed over its default base speed.
+    public float SpeedMultiplier => owner != null
+        ? owner.SpeedMultiplier
+        : AntiAirLunge.SpeedMultiplier(DerivedSpeed, DefaultOwnerSpeed * settings.speedMultiplier);
     public float BaseLeapLimit => ownerJump * settings.leapDistanceMultiplier;
     public float EmergencyLeapLimit => Mathf.Max(BaseLeapLimit, ownerEmergencyJump * settings.emergencyLeapMultiplier);
     public float LeapLimit => desperate ? EmergencyLeapLimit : BaseLeapLimit;
@@ -272,6 +312,17 @@ public class MiniGurtAI : MonoBehaviour
             return;
         }
 
+        if (isLunging)
+        {
+            // Contact is checked here (not in the coroutine) so it also works during the wind-up.
+            if (IsTouchingPlayer())
+            {
+                CancelLunge();
+                StartCoroutine(TumbleRoutine());
+            }
+            return;
+        }
+
         if (!agent.isOnNavMesh)
         {
             // Placed (or left) off the mesh: keep trying to get back onto it instead of idling forever.
@@ -322,6 +373,153 @@ public class MiniGurtAI : MonoBehaviour
         }
 
         CheckForDesperation();
+        UpdateLunge();
+    }
+
+    private bool PlayerIsAlive()
+    {
+        if (playerTransform == null) return false;
+        return playerMovement == null || !playerMovement.IsDead;
+    }
+
+    private NavMeshQueryFilter LungeFilter => NavAgentTypes.MiniGurtFilter(agent.areaMask);
+
+    private void UpdateLunge()
+    {
+        if (!enableLunge || isLunging || isJumping || state != State.Chasing || desperationRoutine != null) return;
+        if (Time.time < nextLungeCheckTime) return;
+        nextLungeCheckTime = Time.time + lungeCheckInterval;
+
+        if (Time.time < nextLungeTime) return;
+        if (!agent.enabled || !agent.isOnNavMesh || agent.isOnOffMeshLink || !PlayerIsAlive()) return;
+
+        Vector3 toPlayer = playerTransform.position - transform.position;
+        float flatDistance = new Vector3(toPlayer.x, 0f, toPlayer.z).magnitude;
+        if (flatDistance < minLungeDistance || flatDistance > maxLungeDistance) return;
+
+        float chance = toPlayer.y > airborneHeightThreshold ? airborneLungeChance : lungeChance;
+        if (Random.value > chance) return;
+
+        if (!TryPlanLunge(out _, out _))
+        {
+            nextLungeTime = Time.time + lungeAbortRetryDelay;
+            return;
+        }
+
+        lungeRoutine = StartCoroutine(LungeRoutine());
+    }
+
+    private bool TryPlanLunge(out Vector3 landing, out float peak)
+    {
+        landing = transform.position;
+        peak = minLungeHeight;
+        if (!PlayerIsAlive() || !agent.isOnNavMesh) return false;
+
+        Vector3 velocity = Vector3.zero;
+        Rigidbody playerBody = playerTransform.GetComponentInParent<Rigidbody>();
+        if (playerBody != null) velocity = playerBody.linearVelocity;
+
+        return AntiAirLunge.TryPlan(transform.position, Vector3.up * lungeClearanceHeight, playerTransform.position, velocity,
+            lungeLeadTime, LungeFilter, Mathf.Min(minLungeHeight, maxLungeHeight), maxLungeHeight, transform.root, playerTransform.root,
+            out landing, out peak);
+    }
+
+    private IEnumerator LungeRoutine()
+    {
+        isLunging = true;
+        Vector3 startPos = transform.position;
+        agent.isStopped = true;
+        agent.velocity = Vector3.zero;
+
+        float windup = 0f;
+        while (windup < lungeWindup)
+        {
+            if (!PlayerIsAlive() || !agent.isOnNavMesh)
+            {
+                AbortLunge();
+                yield break;
+            }
+            Vector3 face = playerTransform.position - transform.position;
+            face.y = 0f;
+            if (face.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(face), Time.deltaTime * 20f);
+            windup += Time.deltaTime;
+            yield return null;
+        }
+
+        // Yo kept moving during the wind-up, so plan the landing again at launch.
+        if (!TryPlanLunge(out Vector3 landing, out float peak))
+        {
+            AbortLunge();
+            yield break;
+        }
+
+        animator.SetBool(jumpHash, true);
+        animator.SetBool(FallHash, true);
+        agent.isStopped = false;
+        agent.enabled = false;
+
+        float duration = Mathf.Max(0.1f, lungeDuration);
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            transform.position = AntiAirLunge.Evaluate(startPos, landing, peak, t, apexHang);
+
+            Vector3 flatDir = new Vector3(landing.x - startPos.x, 0f, landing.z - startPos.z);
+            if (flatDir.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flatDir), Time.deltaTime * 12f);
+            yield return null;
+        }
+
+        transform.position = landing;
+        agent.enabled = true;
+        Vector3 warpTarget = startPos;
+        if (NavMesh.SamplePosition(landing, out NavMeshHit hit, 2.0f, LungeFilter)) warpTarget = hit.position;
+        agent.Warp(warpTarget);
+        lastNavPosition = warpTarget;
+
+        animator.SetBool(jumpHash, false);
+        animator.SetBool(FallHash, false);
+        nextLungeTime = Time.time + lungeCooldown;
+
+        yield return new WaitForSeconds(AntiAirLunge.ScaledRecovery(lungeRecoveryTime, SpeedMultiplier, lungeRecoverySpeedScalePower, minLungeRecoveryTime));
+
+        isLunging = false;
+        lungeRoutine = null;
+        needsFreshPlan = true;
+        nextRepathTime = 0f;
+    }
+
+    // Before launch only: resume chasing and retry soon instead of burning the full cooldown.
+    private void AbortLunge()
+    {
+        if (agent != null && agent.enabled && agent.isOnNavMesh) agent.isStopped = false;
+        nextLungeTime = Time.time + lungeAbortRetryDelay;
+        isLunging = false;
+        lungeRoutine = null;
+    }
+
+    // Stops a lunge in progress (hit the player, disabled). The caller decides where the Mini Gurt ends up next.
+    private void CancelLunge()
+    {
+        if (lungeRoutine != null)
+        {
+            StopCoroutine(lungeRoutine);
+            lungeRoutine = null;
+        }
+        isLunging = false;
+        nextLungeTime = Time.time + lungeCooldown;
+        if (agent != null && agent.enabled && agent.isOnNavMesh) agent.isStopped = false;
+        if (animator != null)
+        {
+            animator.SetBool(jumpHash, false);
+            animator.SetBool(FallHash, false);
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (isLunging) CancelLunge();
     }
 
     // Cheap per-frame sync so Inspector / code edits to the shared settings take effect immediately.
@@ -541,7 +739,12 @@ public class MiniGurtAI : MonoBehaviour
             playerMovement.ApplySlow();
             if (wasAlreadySlowed && !playerMovement.IsInvincible)
             {
-                playerMovement.TakeDamage(1, transform.position);
+                // Yo directly overhead would be launched straight up; aim the knockback sideways instead.
+                Vector3 source = transform.position;
+                Vector3 flatOffset = playerTransform.position - transform.position;
+                flatOffset.y = 0f;
+                if (flatOffset.magnitude < OverheadOffsetThreshold) source = transform.position - transform.forward * 1.0f;
+                playerMovement.TakeDamage(1, source);
             }
         }
 
