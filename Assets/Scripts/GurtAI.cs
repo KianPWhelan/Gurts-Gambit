@@ -83,6 +83,7 @@ public class GoblinAI : MonoBehaviour
 
     private NavMeshAgent agent;
     private bool isTraversingJump = false;
+    public bool IsTraversingJump => isTraversingJump;
     private float stuckTimer = 0f;
     private bool forceRepath = false;
     private Coroutine desperationRoutine;
@@ -116,6 +117,8 @@ public class GoblinAI : MonoBehaviour
     private GameManager gm;
     void Awake()
     {
+        // Safety net: clips only persist if GurtAudio is added to the prefab itself.
+        if (GetComponent<GurtAudio>() == null) gameObject.AddComponent<GurtAudio>();
         chasePath = new NavMeshPath();
         NavMeshAgent ownAgent = GetComponent<NavMeshAgent>();
         if (ownAgent != null) navAgentTypeId = ownAgent.agentTypeID;

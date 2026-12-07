@@ -1063,6 +1063,10 @@ MonoBehaviour:
   levelSize: 4
   totalActiveChunks: 3
   chunksCanSpawn: []
+  gurtTeleportClip: {fileID: 8300000, guid: 13748a26e3b92f54894f92a9a158761c, type: 3}
+  gurtTeleportVolume: 0.85
+  gurtTeleportSpatialBlend: 0.45
+  playTeleportSoundOnInitialSpawn: 0
 --- !u!4 &339095896
 Transform:
   m_ObjectHideFlags: 0
