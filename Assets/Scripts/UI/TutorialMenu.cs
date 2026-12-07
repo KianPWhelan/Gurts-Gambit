@@ -1,4 +1,6 @@
+using Unity.VectorGraphics;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class TutorialMenu : MonoBehaviour
 {
@@ -8,12 +10,25 @@ public class TutorialMenu : MonoBehaviour
 
     public InputsUI pauseScript;
     
+    public bool settingsClicked = false;
+    public bool inMainMenu = false;
+    
     private GameManager gm;
     void Start()
-    {
+    { 
+        inMainMenu = SceneManager.GetActiveScene().name == "MainMenu";
         gm = GameManager.instance;
         
-        if (!gm.tutorialFlag)
+        if (!gm.tutorialFlag && !inMainMenu)
+        {
+            OpenTutorial();
+        }
+        else
+        {
+            CloseTutorial();
+        }
+
+        if (settingsClicked)
         {
             OpenTutorial();
         }
@@ -24,9 +39,10 @@ public class TutorialMenu : MonoBehaviour
         
     }
 
-    void OpenTutorial()
+    public void OpenTutorial()
     {
         pauseScript.enabled = false;
+        isTutorialActive = true;
         tutorialPanel.SetActive(true);
         Time.timeScale = 0f;
         gm.tutorialFlag= true;
@@ -46,6 +62,7 @@ public class TutorialMenu : MonoBehaviour
         isTutorialActive = false;
         tutorialPanel.SetActive(false);
         Time.timeScale = 1f;
+        settingsClicked = false;
     }
 
     
