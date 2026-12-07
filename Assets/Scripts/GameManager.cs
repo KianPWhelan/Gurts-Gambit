@@ -4,7 +4,7 @@ using UnityEngine;
 public class GameManager : MonoBehaviour
 {
     private static GameManager _instance;
-    public bool tutorialFlag;
+    [SerializeField] public bool tutorialFlag = false;
     public bool endlessMode = false;
 
     public static GameManager instance
