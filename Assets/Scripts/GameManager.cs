@@ -204,6 +204,7 @@ public class GameManager : MonoBehaviour
     public void ResetGameManager()
     {
         collectilbeOverall = 0;
+        LevelsFinished = 0;
         //Player
         collectibleTotal = 0;
         collectiblesFound = 0;
