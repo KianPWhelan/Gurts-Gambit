@@ -258,9 +258,9 @@ VideoPlayer:
   m_DataSource: 0
   m_TimeUpdateMode: 2
   m_PlaybackSpeed: 1
-  m_AudioOutputMode: 2
+  m_AudioOutputMode: 1
   m_TargetAudioSources:
-  - {fileID: 0}
+  - {fileID: 14417581}
   m_DirectAudioVolumes:
   - 1
   m_Url: 
@@ -273,6 +273,103 @@ VideoPlayer:
   m_WaitForFirstFrame: 1
   m_FrameReadyEventEnabled: 0
   m_VideoShaders: []
+--- !u!82 &14417581
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 14417576}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 24300002, guid: ce02803b268d45b448312d9dde89d809, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &45103416
 GameObject:
   m_ObjectHideFlags: 0
@@ -325,7 +422,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &73999374
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -994,10 +1091,10 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 18
+  m_fontSize: 12
   m_fontSizeBase: 12
   m_fontWeight: 400
-  m_enableAutoSizing: 1
+  m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
   m_fontStyle: 0
@@ -1079,10 +1176,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 2036143075}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -359, y: -0.00048828}
-  m_SizeDelta: {x: 659.77, y: 556.3}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: -690, y: -0.5004883}
+  m_SizeDelta: {x: 1321.77, y: 1583.3}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &530829955
 MonoBehaviour:
@@ -2554,6 +2651,7 @@ GameObject:
   - component: {fileID: 1181081150}
   - component: {fileID: 1181081149}
   - component: {fileID: 1181081148}
+  - component: {fileID: 1181081152}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -2590,12 +2688,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0cd44c1031e13a943bb63640046fad76, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.CanvasScaler
-  m_UiScaleMode: 0
+  m_UiScaleMode: 1
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
-  m_ReferenceResolution: {x: 800, y: 600}
+  m_ReferenceResolution: {x: 1920, y: 1080}
   m_ScreenMatchMode: 0
-  m_MatchWidthOrHeight: 0
+  m_MatchWidthOrHeight: 0.5
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
@@ -2637,9 +2735,9 @@ RectTransform:
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 2036143075}
   - {fileID: 1707810514}
   - {fileID: 1878070754}
-  - {fileID: 2036143075}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -2647,6 +2745,32 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1181081152
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1181081147}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d96b612a9ecb45dca0e3575dd4df3bc8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MainMenuSlide
+  settingsPanel: {fileID: 2036143075}
+  panelHiddenOffsetX: 2000
+  panelOpenOffset: {x: 0, y: 0}
+  buttons:
+  - {fileID: 1728440155}
+  - {fileID: 1844886011}
+  - {fileID: 307357046}
+  columnShift: {x: -200, y: 0}
+  columnGap: 30
+  logo: {fileID: 1707810514}
+  logoOpenOffset: {x: -375, y: 100}
+  logoOpenScale: 0.7
+  scaleAroundCenter: 1
+  duration: 0.45
 --- !u!1 &1188893689
 GameObject:
   m_ObjectHideFlags: 0
@@ -3540,14 +3664,14 @@ RectTransform:
   m_GameObject: {fileID: 1707810513}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.5569, y: 1.5569, z: 1.5569}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1181081151}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -170, y: 53}
+  m_AnchoredPosition: {x: -343, y: 135}
   m_SizeDelta: {x: 370.4815, y: 224.5503}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1707810515
@@ -3970,8 +4094,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: SlidePanel, Assembly-CSharp
+      - m_Target: {fileID: 1181081152}
+        m_TargetAssemblyTypeName: MainMenuSlide, Assembly-CSharp
         m_MethodName: Toggle
         m_Mode: 1
         m_Arguments:
@@ -4079,6 +4203,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b8776fdb962fce34f95154ef9dd462f8, type: 3}
       insertIndex: -1
       addedObject: {fileID: 14417577}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b8776fdb962fce34f95154ef9dd462f8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 14417581}
   m_SourcePrefab: {fileID: 100100000, guid: b8776fdb962fce34f95154ef9dd462f8, type: 3}
 --- !u!1 &1878070753
 GameObject:
@@ -4105,7 +4232,7 @@ RectTransform:
   m_GameObject: {fileID: 1878070753}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.7955, y: 1.7955, z: 1.7955}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1728440155}
@@ -4115,7 +4242,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: -44, y: 50}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1992093894
@@ -4454,7 +4581,6 @@ GameObject:
   - component: {fileID: 2036143075}
   - component: {fileID: 2036143079}
   - component: {fileID: 2036143078}
-  - component: {fileID: 2036143077}
   - component: {fileID: 2036143076}
   m_Layer: 5
   m_Name: SettingsPanel
@@ -4472,7 +4598,7 @@ RectTransform:
   m_GameObject: {fileID: 2036143074}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 0}
+  m_LocalScale: {x: 0.97841203, y: 0.97841203, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 530829954}
@@ -4485,7 +4611,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 1404, y: 33}
+  m_AnchoredPosition: {x: 395, y: 6}
   m_SizeDelta: {x: -701.885, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2036143076
@@ -4508,27 +4634,6 @@ MonoBehaviour:
   sfxParam: SFXVolume
   minSensitivity: 0.2
   maxSensitivity: 3
---- !u!114 &2036143077
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2036143074}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: af24cd6d3d27be14b9fa774a2c89f1d6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SlidePanel
-  hiddenOffsetX: 1400
-  menuParent: {fileID: 0}
-  menuClosedOffset: {x: 500, y: 0}
-  centerTargets:
-  - {fileID: 1728440155}
-  - {fileID: 1844886011}
-  - {fileID: 307357046}
-  duration: 0.45
-  startHidden: 1
 --- !u!114 &2036143078
 MonoBehaviour:
   m_ObjectHideFlags: 0
