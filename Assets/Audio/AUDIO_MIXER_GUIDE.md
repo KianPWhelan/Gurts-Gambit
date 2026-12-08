@@ -74,6 +74,14 @@ and use `slider.SetValueWithoutNotify(...)` when syncing in `Refresh()` so openi
 ### A button
 Add a `Button` field to `SettingsMenuUI`, add/remove its listener in `AddListeners` / `RemoveListeners`, and call the manager from the handler.
 
+## Voice lines and music
+
+Both live on the persistent manager prefab `Assets/Resources/AudioSettingsManager.prefab`, so clips are assigned in one place.
+
+- `VoiceDirector` plays Yo, Gurt and Gurtling lines through the SFX group. Call it from gameplay code, e.g. `VoiceDirector.PlayGurtSpit(transform)`. All calls are null-safe. Cooldowns and speaker priority live in the director, so respawning Gurt never resets them.
+- `MusicPlayer` loops the level track through the Music group. It plays in the scenes listed in `playInScenes` (`Main`) and fades out in `stopInScenes` (`MainMenu`). Asking for the clip already playing does nothing, so level reloads don't restart it.
+- The Volume (Master) slider scales voices and music; the SFX slider scales voices and SFX only.
+
 ## Gotchas
 
 - `AudioMixer.SetFloat` is ignored during `Awake()`, so `AudioSettingsManager` applies saved volumes in `Start()`. Don't move it.

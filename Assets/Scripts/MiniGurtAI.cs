@@ -348,7 +348,7 @@ public class MiniGurtAI : MonoBehaviour
             return;
         }
         bool isMoving = agent.velocity.magnitude > 0.1f;
-
+        if (isMoving) VoiceDirector.TickGurtlingChase(transform);
         if (!isMoving)
         {
             animator.SetBool(idleHash, true);
@@ -730,6 +730,7 @@ public class MiniGurtAI : MonoBehaviour
         // The state lock is what prevents re-triggering: nothing checks for the player again until recovery.
         state = State.Tumbling;
         CancelDesperation();
+        VoiceDirector.PlayGurtlingDie(transform);
 
         if (playerMovement == null && playerTransform != null) playerMovement = playerTransform.GetComponentInParent<PlayerMovement>();
         if (playerMovement != null)

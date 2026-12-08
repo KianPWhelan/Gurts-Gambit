@@ -120,6 +120,7 @@ public class PlayerMovement : MonoBehaviour
     public void ResetHealth()
     {
         IsDead = false;
+        VoiceDirector.NotifyYoRevived();
         health = maxHealth;
         invincibleEndTime = float.NegativeInfinity;
         knockbackEndTime = float.NegativeInfinity;
@@ -142,6 +143,7 @@ public class PlayerMovement : MonoBehaviour
         OnHealthChanged?.Invoke(health, maxHealth);
 
         if (health <= 0) Die();
+        else VoiceDirector.PlayYoHurt();
         return true;
     }
 
@@ -158,6 +160,7 @@ public class PlayerMovement : MonoBehaviour
         movementEnabled = false;
         hasPendingKnockback = false;
         OnDeath?.Invoke();
+        VoiceDirector.PlayYoDeath();
         if (reloadSceneOnDeath) StartCoroutine(ReloadAfterDeath());
     }
     
@@ -847,6 +850,7 @@ public class PlayerMovement : MonoBehaviour
             exitingSlope = true; 
         }
         readyToJump = false;
+        VoiceDirector.PlayYoJump(!grounded);
         if (!grounded)
         {
             rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);

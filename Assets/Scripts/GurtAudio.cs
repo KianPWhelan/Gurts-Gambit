@@ -67,6 +67,7 @@ public class GurtAudio : MonoBehaviour
         source.playOnAwake = false;
         source.loop = false;
         source.spatialBlend = 1f;
+        source.dopplerLevel = 0f;
         source.rolloffMode = AudioRolloffMode.Logarithmic;
         source.minDistance = minDistance;
         source.maxDistance = maxDistance;

@@ -325,7 +325,7 @@ public class GoblinAI : MonoBehaviour
             animator.SetBool(ChaseHash, true);
         }
         isMoving = agent.velocity.magnitude > 0.1f;
-
+        if (isMoving) VoiceDirector.TickGurtChase(transform);
         if (!isMoving)
         {
             animator.SetBool(idleHash, true);
@@ -496,6 +496,7 @@ public class GoblinAI : MonoBehaviour
             yield break;
         }
 
+        VoiceDirector.PlayGurtJump(transform);
         animator.SetBool(jumpHash, true);
         animator.SetBool(FallHash, true);
         isTraversingJump = true;
@@ -614,6 +615,7 @@ public class GoblinAI : MonoBehaviour
             MiniGurtAI clone = Instantiate(miniGurtPrefab, spawnHit.position, rotation);
             clone.Init(miniGurtSettings, targetPlayer, this);
             activeClones.Add(clone);
+            VoiceDirector.PlayGurtLingSpawn(transform);
             return true;
         }
 
@@ -651,6 +653,7 @@ public class GoblinAI : MonoBehaviour
         SpitProjectile spit = Instantiate(spitPrefab, origin, Quaternion.LookRotation(direction));
         // Collision is disabled against every collider on Gurt before the first physics step, so it can never hit him.
         spit.Launch(direction * spitVelocity, ownColliders);
+        VoiceDirector.PlayGurtSpit(transform);
     }
 
     // Plans the route ourselves so an unreachable target never leaves Gurt idle: a partial path is
@@ -834,6 +837,7 @@ public class GoblinAI : MonoBehaviour
     
     private IEnumerator PerformParabolicJump(Vector3 landingPos, bool isOffMeshLink)
     {
+        VoiceDirector.PlayGurtJump(transform);
         animator.SetBool(jumpHash, true);
         animator.SetBool(FallHash, true);
         isTraversingJump = true;
@@ -886,6 +890,10 @@ public class GoblinAI : MonoBehaviour
         if (flatOffset.magnitude < overheadOffsetThreshold) source = transform.position - transform.forward * 1.0f;
 
         // Ignored by the player while invincible, so contact during i-frames does no damage or knockback.
-        if (!targetPlayerMovement.IsInvincible) targetPlayerMovement.TakeDamage(contactDamage, source);
+        if (!targetPlayerMovement.IsInvincible && !targetPlayerMovement.IsDead)
+        {
+            targetPlayerMovement.TakeDamage(contactDamage, source);
+            VoiceDirector.PlayGurtAttack(transform);
+        }
     }
 }

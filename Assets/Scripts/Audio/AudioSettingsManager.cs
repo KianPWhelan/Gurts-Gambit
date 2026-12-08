@@ -91,6 +91,9 @@ public class AudioSettingsManager : MonoBehaviour
         if (transform.parent != null) transform.SetParent(null, true);
         DontDestroyOnLoad(gameObject);
 
+        // Safety net: clips only persist if these components are added to the prefab in the Editor.
+        if (GetComponent<MusicPlayer>() == null) gameObject.AddComponent<MusicPlayer>();
+        if (GetComponent<VoiceDirector>() == null) gameObject.AddComponent<VoiceDirector>();
         // Read saved values now so UI can sync in its own Awake/OnEnable. They are pushed to the mixer in Start().
         master = LoadVolume(MasterVolume);
         music = LoadVolume(MusicVolume);

@@ -501,8 +501,40 @@ MonoBehaviour:
   jumpArcHeight: 1
   jumpSpeedMultiplier: 1.15
   stuckBeforeLeapTime: 1
+  jumpLandingRecoveryTime: 0.8
+  minJumpLandingRecoveryTime: 0.15
   catchDistance: 1.35
+  catchHeight: 2.6
+  catchBelowTolerance: 1
+  overheadOffsetThreshold: 0.25
+  overheadRadius: 1
+  overheadMinHeight: 1
+  headSlideOffAcceleration: 25
+  headEscapeDistance: 2.5
   contactDamage: 1
+  enableLunge: 1
+  lungeCheckInterval: 0.35
+  minLungeDistance: 2
+  maxLungeDistance: 7
+  lungeCooldown: 4
+  lungeChance: 0.3
+  airborneLungeChance: 0.45
+  airborneHeightThreshold: 0.75
+  lungeWindup: 0.12
+  lungeDuration: 0.72
+  apexHang: 0.6
+  minLungeHeight: 1.6
+  maxLungeHeight: 4
+  lungeLeadTime: 0.15
+  lungeClearanceHeight: 1
+  lungeRecoveryTime: 0.2
+  minLungeRecoveryTime: 0.04
+  lungeRecoverySpeedScalePower: 1
+  lungeAbortRetryDelay: 0.5
+  lungeBuffHeightMultiplier: 1.25
+  lungeBuffRangeBonus: 1.5
+  lungeBuffChanceBonus: 0.1
+  lungeBuffCooldownMultiplier: 0.75
   animator: {fileID: 0}
   isMoving: 0
 --- !u!95 &7756579640488399621
@@ -543,7 +575,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: fe15214ee856d3f43ac1090e2012b94c, type: 3}
   - {fileID: 8300000, guid: 01d37dc0e72a392458a2b7035373470c, type: 3}
   - {fileID: 8300000, guid: 01d37dc0e72a392458a2b7035373470c, type: 3}
-  footstepVolume: 0.6
+  footstepVolume: 0.9
   minMoveSpeed: 0.5
   strideLength: 2
   minStepInterval: 0.12
@@ -551,6 +583,7 @@ MonoBehaviour:
   volumeVariation: {x: 0.85, y: 1}
   minDistance: 3
   maxDistance: 35
+  outputGroupOverride: {fileID: 0}
   occlusionLayers:
     serializedVersion: 2
     m_Bits: 4294967295

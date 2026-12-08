@@ -68,7 +68,7 @@ public class LockedDoor : MonoBehaviour
         }
         if (count >= keysRequired.Count) 
         {
-            AudioSource.PlayClipAtPoint(clip, transform.position, volume);
+            AudioSettingsManager.PlayClipAtPoint(clip, transform.position, volume, AudioMixerRoute.Channel.SFX);
             Destroy(gameObject);
         }
         else
