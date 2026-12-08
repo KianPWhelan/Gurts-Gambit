@@ -47,12 +47,15 @@ public class GoblinAI : MonoBehaviour
     public SpitProjectile spitPrefab;
     [Tooltip("Where the spit appears (e.g. an empty child at Gurt's mouth). Falls back to a point above Gurt.")]
     public Transform spitSpawnPoint;
-    public float spitMinCooldown = 2f;
-    public float spitMaxCooldown = 4f;
-    public float spitVelocity = 20f;
+    public float spitMinCooldown = 1.5f;
+    public float spitMaxCooldown = 3f;
+    public float spitVelocity = 53f;
+    [Tooltip("Hard floor for the effective spit cooldown after Wednesday Mode scaling, so it can never become a machine gun.")]
+    public float spitMinimumCooldown = 0.4f;
     [Tooltip("Added to the player's position so Gurt aims at the chest/head instead of the feet.")]
     public float spitAimHeight = 1.0f;
 
+    private float baseSpitVelocity;
     private float spitTimer;
     private Collider[] ownColliders;
 
@@ -206,6 +209,7 @@ public class GoblinAI : MonoBehaviour
         baseMoveSpeed = moveSpeed;
         baseMaxNavJumpDist = maxNavJumpDistance;
         baseEmergencyNavJumpDist = emergencyNavJumpDistance;
+        baseSpitVelocity = spitVelocity;
         baseStatsSaved = true;
 
 
@@ -240,7 +244,7 @@ public class GoblinAI : MonoBehaviour
             maxNavJumpDistance += gm.gurtBonusJump;
             emergencyNavJumpDistance += gm.gurtBonusJump;
             maxActiveClones += gm.gurtBonusClones; maxActiveClones = (int)Mathf.Clamp(maxActiveClones, 2, 7);
-            spitVelocity += gm.gurtBonusSpit;
+            spitVelocity = baseSpitVelocity + gm.gurtBonusSpit;
 
             if (GameManager.WednesdayMode)
             {
@@ -646,7 +650,7 @@ public class GoblinAI : MonoBehaviour
     {
         float min = Mathf.Max(0f, Mathf.Min(spitMinCooldown, spitMaxCooldown));
         float max = Mathf.Max(spitMinCooldown, spitMaxCooldown);
-        spitTimer = Random.Range(min, max) * CooldownScale;
+        spitTimer = Mathf.Max(spitMinimumCooldown, Random.Range(min, max) * CooldownScale);
     }
 
     // Reached from Update only after the catch, jump-in-progress and off-mesh-link early-outs, so the timer

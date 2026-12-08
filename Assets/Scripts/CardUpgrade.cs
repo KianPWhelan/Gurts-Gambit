@@ -24,6 +24,22 @@ public class CardUpgrade : MonoBehaviour
 
     [HideInInspector] public Ability attachedAbility = Ability.None;
     [HideInInspector] public GurtAbility attachedGurtAbility = GurtAbility.None;
+    [HideInInspector] public bool hasBeenRolled;
+    [HideInInspector] public bool hasBeenChosen;
+
+    [Header("Roll Weights")]
+    [Tooltip("Base weight for every player (Yo) ability.")]
+    [SerializeField] float playerBaseWeight = 1f;
+    [Tooltip("Multiplier applied to a player ability Yo does not own yet.")]
+    [SerializeField] float unownedPlayerMultiplier = 3f;
+    [SerializeField] float gurtSpitWeight = 2.5f;
+    [SerializeField] float gurtCloneWeight = 2.5f;
+    [SerializeField] float gurtSpeedWeight = 1f;
+    [SerializeField] float gurtJumpWeight = 1f;
+    [SerializeField] float gurtNoneWeight = 0.5f;
+    [Tooltip("Multiplier applied to a Gurt ability he does not own yet.")]
+    [SerializeField] float unownedGurtMultiplier = 3f;
+
     private BoxCollider boxCollider;
     
     private LevelComplete levelcomplete;
@@ -70,10 +86,12 @@ public class CardUpgrade : MonoBehaviour
         camera = FindAnyObjectByType<CinemachineCamera>();
         mainCam = Camera.main;
 
-        attachedAbility = abilities[UnityEngine.Random.Range(0, abilities.Length)];
-        attachedGurtAbility = gurtAbilities[UnityEngine.Random.Range(0, gurtAbilities.Length)];
-
         parent = transform.parent.gameObject;
+
+        if (!hasBeenRolled)
+        {
+            RollGroup();
+        }
 
         GurtGrabCard = GameObject.Find("GurtCardGrab");
         gurt = null;
@@ -105,6 +123,8 @@ public class CardUpgrade : MonoBehaviour
             {
                 if (hit.collider.gameObject == this.gameObject || hit.transform.IsChildOf(transform))
                 {
+                    if (hasBeenChosen) return;
+                    hasBeenChosen = true;
 
                     movement = FindAnyObjectByType<PlayerMovement>();
 
@@ -146,31 +166,29 @@ public class CardUpgrade : MonoBehaviour
                             gm.Unlock(Ability.Sprint);
                             break;
                         case Ability.WallRun:
-                            if (gm.HasAbility(Ability.WallRun)); // add future wallrun increase?
+                            if (gm.HasAbility(Ability.WallRun)) gm.IncreaseWallRun(1); // add future wallrun increase?
                             gm.Unlock(Ability.WallRun);
                             break;
                         default:
                             break;
                     }
 
-                    List<Transform> siblings = new List<Transform>();
-
-                    int numSiblings = 0;
-
+                    List<CardUpgrade> siblings = new List<CardUpgrade>();
                     foreach (Transform child in parent.transform)
                     {
-                        if (child != this.transform)
-                        {
-                            siblings.Add(child);
-                            numSiblings++;
-                        }
+                        if (child == this.transform) continue;
+                        if (child.TryGetComponent<CardUpgrade>(out CardUpgrade sibling)) siblings.Add(sibling);
                     }
-        
-                    int random = Random.Range(0, numSiblings);
-                    Transform gurtCard = siblings[random];
-                    
-                    
-                    gurtCard.TryGetComponent<CardUpgrade>(out CardUpgrade gurtsChosenCard);
+
+                    if (siblings.Count == 0)
+                    {
+                        UnityEngine.Debug.LogWarning("CardUpgrade: no sibling cards found for Gurt to choose from.");
+                        return;
+                    }
+
+                    CardUpgrade gurtsChosenCard = DrawWithoutReplacement(new List<CardUpgrade>(siblings),
+                        c => GurtWeight(c.attachedGurtAbility));
+                    Transform gurtCard = gurtsChosenCard.transform;
 
                     switch (gurtsChosenCard.attachedGurtAbility)
                     {
@@ -212,16 +230,16 @@ public class CardUpgrade : MonoBehaviour
                     //Should always be true, but just to make sure it only does this once
                     if (gurt == null)
                     {
-                        Vector3 gurtSpawn = siblings[random].TransformPoint(new Vector3(0f, 0f, -0.333f));
-                        GameObject gurt = Instantiate(GurtGrabCard, gurtSpawn, siblings[random].rotation);
+                        Vector3 gurtSpawn = gurtCard.TransformPoint(new Vector3(0f, 0f, -0.333f));
+                        GameObject gurt = Instantiate(GurtGrabCard, gurtSpawn, gurtCard.rotation);
                         VoiceDirector.PlayGurtSelect(gurt.transform);
                         
-                        GameObject sibling = siblings[random].gameObject;
+                        GameObject sibling = gurtCard.gameObject;
                     
                         StartCoroutine(AnimateCardRisingThenDestroy(gurt, sibling));
                     
                         //Get Gurt's and Card's Animators, then trigger them. Hopefully it lines up
-                        siblings[random].TryGetComponent<Animator>(out siblingAnimator);
+                        gurtCard.TryGetComponent<Animator>(out siblingAnimator);
                         gurt.TryGetComponent<Animator>(out gurtAnimator);
                     
                         gurtAnimator.SetTrigger("GrabCard");
@@ -233,6 +251,66 @@ public class CardUpgrade : MonoBehaviour
             }
         }
     }
+    void RollGroup()
+    {
+        List<CardUpgrade> group = new List<CardUpgrade>(parent.GetComponentsInChildren<CardUpgrade>());
+        if (!group.Contains(this)) group.Add(this);
+
+        List<Ability> playerPool = new List<Ability>(abilities);
+        List<GurtAbility> gurtPool = new List<GurtAbility>(gurtAbilities);
+
+        foreach (CardUpgrade card in group)
+        {
+            if (playerPool.Count == 0) playerPool.AddRange(abilities);
+            if (gurtPool.Count == 0) gurtPool.AddRange(gurtAbilities);
+
+            card.attachedAbility = DrawWithoutReplacement(playerPool, PlayerWeight);
+            card.attachedGurtAbility = DrawWithoutReplacement(gurtPool, GurtWeight);
+            card.hasBeenRolled = true;
+        }
+    }
+
+    float PlayerWeight(Ability ability)
+    {
+        return playerBaseWeight * (gm.HasAbility(ability) ? 1f : unownedPlayerMultiplier);
+    }
+
+    float GurtWeight(GurtAbility ability)
+    {
+        float baseWeight = ability switch
+        {
+            GurtAbility.Spit => gurtSpitWeight,
+            GurtAbility.Clone => gurtCloneWeight,
+            GurtAbility.Speed => gurtSpeedWeight,
+            GurtAbility.Jump => gurtJumpWeight,
+            _ => gurtNoneWeight,
+        };
+        bool unowned = ability != GurtAbility.None && !gm.GurtHasAbility(ability);
+        return baseWeight * (unowned ? unownedGurtMultiplier : 1f);
+    }
+
+    static T DrawWithoutReplacement<T>(List<T> pool, Func<T, float> weightOf)
+    {
+        float total = 0f;
+        foreach (T item in pool) total += Mathf.Max(0f, weightOf(item));
+
+        float roll = Random.Range(0f, total);
+        for (int i = 0; i < pool.Count; i++)
+        {
+            roll -= Mathf.Max(0f, weightOf(pool[i]));
+            if (roll < 0f)
+            {
+                T chosen = pool[i];
+                pool.RemoveAt(i);
+                return chosen;
+            }
+        }
+
+        T last = pool[pool.Count - 1];
+        pool.RemoveAt(pool.Count - 1);
+        return last;
+    }
+
     private void SetCardVisuals()
     {
         string yoTitleText = "";
