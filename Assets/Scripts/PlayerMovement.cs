@@ -802,7 +802,7 @@ public class PlayerMovement : MonoBehaviour
         else
         {
 
-            if (!grounded)
+            if (!grounded && !dashing)
             {
                 Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
 
@@ -978,22 +978,37 @@ public class PlayerMovement : MonoBehaviour
 
     private IEnumerator Dash()
     {
-        
+
         dashing = true;
         canDash = false;
         Vector3 dashDir = orientation.forward * vertical + orientation.right * horizontal;
         if (dashDir == Vector3.zero) dashDir = orientation.forward;
         dashDir = dashDir.normalized;
- 
+
         float endTime = Time.time + dashDuration;
-        while (Time.time < endTime && !InKnockback)
+        while (Time.time < endTime && !InKnockback && grounded)
         {
             rb.linearVelocity = new Vector3(dashDir.x * dashSpeed, 0, dashDir.z * dashSpeed);
             yield return null;
         }
- 
+
+        while (Time.time < endTime && !InKnockback && !grounded)
+        {
+            rb.linearDamping = 0f;
+            Vector3 targetVel = new Vector3(dashDir.x * dashSpeed, 0, dashDir.z * dashSpeed);
+            rb.linearVelocity = targetVel;
+
+            yield return null;
+        }
+
         dashing = false;
+        rb.linearDamping = 1f;
         moveSpeed = walkSpeed;
+        while (!grounded)
+        {
+            yield return null;
+        }
+
         yield return new WaitForSeconds(dashCooldown);
         canDash = true;
         
