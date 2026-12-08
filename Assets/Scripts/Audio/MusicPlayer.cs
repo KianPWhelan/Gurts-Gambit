@@ -31,6 +31,8 @@ public class MusicPlayer : MonoBehaviour
     public string introCutsceneScene = "IntroCutscene";
     [Tooltip("Scene name of the outro cutscene.")]
     public string outroCutsceneScene = "OutroCutscene";
+    [Tooltip("Scene name of the credits. Uses the outro track (or Level Music if that is empty).")]
+    public string creditsScene = "Credits";
     [Tooltip("Scene names where music fades out and stops. Other scenes leave the music alone.")]
     public string[] stopInScenes = { "MainMenu" };
 
@@ -183,7 +185,7 @@ public class MusicPlayer : MonoBehaviour
         currentScene = sceneName;
         if (sceneName == introCutsceneScene)
             Play(introCutsceneMusic != null ? introCutsceneMusic : levelMusic);
-        else if (sceneName == outroCutsceneScene)
+        else if (sceneName == outroCutsceneScene || sceneName == creditsScene)
             Play(outroCutsceneMusic != null ? outroCutsceneMusic : levelMusic);
         else if (Contains(playInScenes, sceneName)) Play(levelMusic);
         else if (Contains(stopInScenes, sceneName)) { wanted = false; pendingClip = null; }
