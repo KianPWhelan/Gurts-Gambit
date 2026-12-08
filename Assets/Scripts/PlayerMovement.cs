@@ -170,21 +170,24 @@ public class PlayerMovement : MonoBehaviour
         
         yield return new WaitForSecondsRealtime(deathReloadDelay);
         GameManager.instance.ResetGameManager();
+        FindAnyObjectByType<InputsUI>().loseScreen.enabled = true;
+        FindAnyObjectByType<InputsUI>().canPause = false;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        //if (LoadingScreenManager.Instance)
+        //{
+        //    LoadingScreenManager.Instance.LoadScene("MainMenu");
+        //}
+        //else
+        //{
+        //    AsyncOperation op = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex - 1);
+        //    while (op != null && !op.isDone)
+        //    {
+        //        yield return null;
+        //    }
+        //}
 
-        if (LoadingScreenManager.Instance)
-        {
-            LoadingScreenManager.Instance.LoadScene("MainMenu");
-        }
-        else 
-        {
-            AsyncOperation op = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex - 1);
-            while (op != null && !op.isDone)
-            {
-                yield return null;
-            }
-        }
 
-        
     }
 
     private void UpdateInvincibility()

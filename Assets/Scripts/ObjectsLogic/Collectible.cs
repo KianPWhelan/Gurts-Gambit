@@ -23,6 +23,7 @@ public class Collectible : MonoBehaviour
         {
             GameManager.instance.Score += scoreValue;
             GameManager.instance.CollectiblesFound++;
+            GameManager.instance.collectiblesFoundTotal++;
 
             AudioSource.PlayClipAtPoint(clip, transform.position, volume);
 

@@ -14,26 +14,24 @@ public class TutorialMenu : MonoBehaviour
     public bool inMainMenu = false;
     
     private GameManager gm;
-    void Start()
+    private void Start()
     { 
         inMainMenu = SceneManager.GetActiveScene().name == "MainMenu";
         gm = GameManager.instance;
         
-        if (!gm.tutorialFlag && !inMainMenu)
+        if (!inMainMenu && !gm.tutorialFlag)
         {
+            Debug.Log("Tutorial Menu");
             OpenTutorial();
         }
-        else
-        {
-            CloseTutorial();
-        }
-
-        if (settingsClicked)
+        else if(settingsClicked)
         {
             OpenTutorial();
-        }
+            
+        } 
         else
         {
+            Debug.Log("Tutorial closing");
             CloseTutorial();
         }
         
@@ -41,24 +39,31 @@ public class TutorialMenu : MonoBehaviour
 
     public void OpenTutorial()
     {
+        Debug.Log("Tutorial Opened");
+        Time.timeScale = 0f;
         pauseScript.enabled = false;
         isTutorialActive = true;
         tutorialPanel.SetActive(true);
-        Time.timeScale = 0f;
         gm.tutorialFlag= true;
+        Debug.Log(isTutorialActive);
+        Debug.Log(Time.timeScale);
     }
 
-    void Update()
+    private void LateUpdate()
     {
         if (isTutorialActive && Input.anyKeyDown)
         {
+            Debug.Log("Tutorial Closed");
             CloseTutorial();
         }
     }
 
-    void CloseTutorial()
+    private void CloseTutorial()
     {
-        pauseScript.enabled = true;
+        if (pauseScript)
+        {
+            pauseScript.enabled = true;
+        }
         isTutorialActive = false;
         tutorialPanel.SetActive(false);
         Time.timeScale = 1f;

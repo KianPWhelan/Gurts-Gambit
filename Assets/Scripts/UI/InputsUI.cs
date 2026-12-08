@@ -8,9 +8,13 @@ public class InputsUI : MonoBehaviour
     [Tooltip("The SettingsPanel inside the pause canvas. If it has a SlidePanel it slides; otherwise it is shown/hidden.")]
     [SerializeField] private GameObject settingsPanel;
     bool isPaused = false;
+    public bool canPause = true;
     bool settingsOpen = false;
     SlidePanel slidePanel;
     SettingsMenuUI settingsUI;
+
+    public Canvas winScreen;
+    public Canvas loseScreen;
 
     void Start()
     {
@@ -19,6 +23,9 @@ public class InputsUI : MonoBehaviour
         settingsUI = settingsPanel.GetComponentInChildren<SettingsMenuUI>(true);
         if (settingsUI != null) settingsUI.CloseRequested += CloseSettings;
         if (slidePanel == null) settingsPanel.SetActive(false);
+
+        winScreen.enabled = false;
+        loseScreen.enabled = false;
     }
 
     void OnDestroy()
@@ -35,7 +42,7 @@ public class InputsUI : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            if (!isPaused) 
+            if (!isPaused && canPause) 
             {
                 PauseGame();
             }
@@ -70,10 +77,22 @@ public class InputsUI : MonoBehaviour
         Time.timeScale = 1f;
         isPaused = false;
 
-        // Show the cursor.
+     
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
      }
+    public void RestartGame()
+    {
+        GameManager.instance.ResetGameManager();
+        if (LoadingScreenManager.Instance)
+        {
+            LoadingScreenManager.Instance.LoadScene("Main");
+        }
+        else
+        {
+            SceneManager.LoadScene("Main");
+        }
+    }
 
     public void ReturnToMainMenu()
     {
@@ -93,6 +112,19 @@ public class InputsUI : MonoBehaviour
         Application.Quit();
     }
 
+    public void EndlessMode()
+    {
+        GameManager.instance.endlessMode = true;
+        if (LoadingScreenManager.Instance)
+        {
+            LoadingScreenManager.Instance.LoadScene("Main");
+        }
+        else
+        {
+            SceneManager.LoadScene("Main");
+        }
+
+    }
     /// <summary>Hook for the pause menu's Settings button.</summary>
     public void OpenSettings()
     {

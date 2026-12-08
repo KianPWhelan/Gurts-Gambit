@@ -4,7 +4,8 @@ using UnityEngine;
 public class GameManager : MonoBehaviour
 {
     private static GameManager _instance;
-    public bool tutorialFlag;
+    [SerializeField] public bool tutorialFlag = false;
+    public bool endlessMode = false;
 
     public static GameManager instance
     {
@@ -24,6 +25,7 @@ public class GameManager : MonoBehaviour
     }
     public event Action<int> OnScoreChanged;
     public event Action<int> OnCollectiblesChanged;
+    public event Action<int> OnLevelFinished;
 
     private int score = 0;
     public int Score
@@ -46,8 +48,21 @@ public class GameManager : MonoBehaviour
             OnCollectiblesChanged?.Invoke(collectiblesFound);
         }
     }
-    public int collectibleTotal = 0;
 
+    private int levelsFinished = 0;
+    public int levelsNeededToWin = 5;
+    public int LevelsFinished 
+    {
+        get => levelsFinished;
+        set
+        {
+            levelsFinished = value;
+            OnLevelFinished?.Invoke(levelsFinished);
+        }
+    }
+    public int collectiblesFoundTotal = 0;
+    public int collectibleTotal = 0;
+    public int collectilbeOverall = 0;
 
     //Player Unlocks
     public Ability unlockedAbilities { get; private set; } = Ability.None;
@@ -109,6 +124,7 @@ public class GameManager : MonoBehaviour
     public void SetTotalCollectibles()
     {
         collectibleTotal = FindObjectsByType<Collectible>().Length;
+        collectilbeOverall += collectibleTotal;
         CollectiblesFound = 0;
     }
 
@@ -187,6 +203,9 @@ public class GameManager : MonoBehaviour
 
     public void ResetGameManager()
     {
+        collectilbeOverall = 0;
+        LevelsFinished = 0;
+        endlessMode = false;
         //Player
         collectibleTotal = 0;
         collectiblesFound = 0;
