@@ -18,7 +18,7 @@ public class BouncePad : MonoBehaviour
 
         rb.linearVelocity = transform.up * bounceForce;
 
-        AudioSource.PlayClipAtPoint(clip, transform.position, volume);
+        AudioSettingsManager.PlayClipAtPoint(clip, transform.position, volume, AudioMixerRoute.Channel.SFX);
     }
 
 }

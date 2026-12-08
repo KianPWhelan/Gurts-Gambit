@@ -28,7 +28,7 @@ public class KeyPickup : MonoBehaviour
         if(other.tag == "Player")
         {
             GameManager.instance.Score += 10;
-            AudioSource.PlayClipAtPoint(clip, transform.position, volume);
+            AudioSettingsManager.PlayClipAtPoint(clip, transform.position, volume, AudioMixerRoute.Channel.SFX);
             Destroy(gameObject);
         }
     }

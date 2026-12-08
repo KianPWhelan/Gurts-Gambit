@@ -40,7 +40,7 @@ public class ButtonDoor : MonoBehaviour
             doorMesh.enabled = false;
             doorCollider.enabled = false;
             isOpen = true;
-            AudioSource.PlayClipAtPoint(clip, transform.position, volume);
+            AudioSettingsManager.PlayClipAtPoint(clip, transform.position, volume, AudioMixerRoute.Channel.SFX);
         }
     }
 
@@ -65,7 +65,7 @@ public class ButtonDoor : MonoBehaviour
         doorCollider.enabled = true;
         if (isOpen)
         {
-            AudioSource.PlayClipAtPoint(clip, transform.position, volume);
+            AudioSettingsManager.PlayClipAtPoint(clip, transform.position, volume, AudioMixerRoute.Channel.SFX);
         }
         isOpen = false;
         timerRunning = false;

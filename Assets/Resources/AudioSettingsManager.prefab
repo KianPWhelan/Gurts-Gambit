@@ -10,6 +10,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1412326022489045191}
   - component: {fileID: 2565057374832776304}
+  - component: {fileID: 916172105369689131}
+  - component: {fileID: 3092422049138986734}
   m_Layer: 0
   m_Name: AudioSettingsManager
   m_TagString: Untagged
@@ -49,3 +51,108 @@ MonoBehaviour:
   musicGroup: {fileID: 7036744814612423526, guid: ce02803b268d45b448312d9dde89d809, type: 2}
   sfxGroup: {fileID: 5764890761399738785, guid: ce02803b268d45b448312d9dde89d809, type: 2}
   uiGroup: {fileID: -5953494959088624127, guid: ce02803b268d45b448312d9dde89d809, type: 2}
+--- !u!114 &916172105369689131
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 711261905213245813}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4865abdcab4f9144f87250e51b11e63f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VoiceDirector
+  yoJumpClips:
+  - {fileID: 8300000, guid: 14d322fe1b1ac834a8e51b43a890d6f2, type: 3}
+  - {fileID: 8300000, guid: 378a518d701488e4c987e2e71447050a, type: 3}
+  - {fileID: 8300000, guid: f199559ff2d4d5c47b6f089e3eb29f8f, type: 3}
+  yoDoubleJumpClips:
+  - {fileID: 8300000, guid: 18eee625ed24a7140a797676a9f2048d, type: 3}
+  yoHurtClips:
+  - {fileID: 8300000, guid: c7bf085d595ca2c40812652287a64f81, type: 3}
+  - {fileID: 8300000, guid: 371e10e5678a34443971e82c07c6092a, type: 3}
+  - {fileID: 8300000, guid: 7c16b1c5d024a7a4d8faaf5c73f0b382, type: 3}
+  yoDeathClips:
+  - {fileID: 8300000, guid: 8d86c56ee2bd3fa48a2f36eef0851f6b, type: 3}
+  gurtAttackClips:
+  - {fileID: 8300000, guid: da5c00b2ffee47e4aa148980ad80f930, type: 3}
+  - {fileID: 8300000, guid: 4a6ac8beabbe81d4994d46df6944aadb, type: 3}
+  - {fileID: 8300000, guid: b035fe74f41642049b2fe330e972a0c4, type: 3}
+  gurtChaseClips:
+  - {fileID: 8300000, guid: 677ac0b6f302b8a47969f17e5e8695aa, type: 3}
+  - {fileID: 8300000, guid: 1dde8afb0b6c2074da01bc19ee1e6508, type: 3}
+  - {fileID: 8300000, guid: c7bf4823f0b730c49b30450c6ae4debf, type: 3}
+  - {fileID: 8300000, guid: 746421b05b5553c40b35de08da88cd19, type: 3}
+  - {fileID: 8300000, guid: 5ae8f917380b00a4aa8b4ee7c2f946fb, type: 3}
+  gurtJumpClips:
+  - {fileID: 8300000, guid: b3d9e7e4e5765db4bb49101e2c4e27c8, type: 3}
+  - {fileID: 8300000, guid: 72f9cf8bea6abb24b8f884ad1cd464e4, type: 3}
+  gurtLingSpawnClips:
+  - {fileID: 8300000, guid: 69cd17bbbeafc1c4faa3cbc342d1fe0d, type: 3}
+  - {fileID: 8300000, guid: 66692f8c004d02543be500a234ef280b, type: 3}
+  - {fileID: 8300000, guid: 8e004ad7a4ae91648b98d029a9375747, type: 3}
+  - {fileID: 8300000, guid: c43d6a745c4ec6147b4a199a524d4359, type: 3}
+  gurtSelectClips:
+  - {fileID: 8300000, guid: 8f27dee60946f524699a13bd290d62ad, type: 3}
+  - {fileID: 8300000, guid: 590b0380213b8724eb092b6262c6900a, type: 3}
+  - {fileID: 8300000, guid: 30951c097d75b68438b974d896ffe3cc, type: 3}
+  - {fileID: 8300000, guid: 2376d1a04316812489a2349cc7362e32, type: 3}
+  gurtSpitClips:
+  - {fileID: 8300000, guid: c368b7f701fa81a49bfd5984b7e9febe, type: 3}
+  - {fileID: 8300000, guid: 090107140c1f1e045ae1fc727b567dd4, type: 3}
+  gurtWinClips:
+  - {fileID: 8300000, guid: 01b3fda32e259384eac24ddab1d3f0f8, type: 3}
+  - {fileID: 8300000, guid: 9577429694620674c9781d76d5d589a8, type: 3}
+  - {fileID: 8300000, guid: 1d3b2e6d023b7b942bafff880684769e, type: 3}
+  - {fileID: 8300000, guid: 6269a1d7ea34f5f43807323dafe9f963, type: 3}
+  - {fileID: 8300000, guid: 6450372bf71f149488d939369cd3a7ad, type: 3}
+  - {fileID: 8300000, guid: 56258b7604c5f3c40aadd3c74f8a504b, type: 3}
+  - {fileID: 8300000, guid: fba34c71099140b4ba4c141a4c9b6d00, type: 3}
+  gurtlingChaseClips:
+  - {fileID: 8300000, guid: 2b28e0f3fe07f1640bc23f7d27ff9e55, type: 3}
+  gurtlingDieClips:
+  - {fileID: 8300000, guid: 5d10448331e42de4c85c839563aa1a0c, type: 3}
+  yoVolume: 1
+  yoPitchRange: {x: 0.98, y: 1.03}
+  yoJumpMinGap: 0.15
+  gurtVolume: 1
+  gurtWinVolume: 1
+  gurtPitchRange: {x: 0.96, y: 1.04}
+  gurtSpatialBlend: 0.6
+  gurtMinDistance: 8
+  gurtMaxDistance: 60
+  gurtWinDelay: 0.6
+  gurtChaseInterval: {x: 6, y: 12}
+  gurtAttackCooldown: 1.5
+  gurtJumpCooldown: 2.5
+  gurtLingSpawnCooldown: 0.5
+  gurtSpitCooldown: 1
+  gurtlingVolume: 0.8
+  gurtlingPitchRange: {x: 0.9, y: 1.15}
+  gurtlingSpatialBlend: 1
+  gurtlingMinDistance: 4
+  gurtlingMaxDistance: 40
+  gurtlingChaseInterval: {x: 2.5, y: 5}
+  gurtlingDieCooldown: 0.3
+  maxGurtlingVoices: 3
+--- !u!114 &3092422049138986734
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 711261905213245813}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5410ae061e56d34bb7231e5e6596e61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MusicPlayer
+  levelMusic: {fileID: 8300000, guid: ed14b02455fcfcd45a725cad669bf5f3, type: 3}
+  trackVolume: 1
+  playInScenes:
+  - Main
+  stopInScenes:
+  - MainMenu
+  fadeInSeconds: 1.5
+  fadeOutSeconds: 1

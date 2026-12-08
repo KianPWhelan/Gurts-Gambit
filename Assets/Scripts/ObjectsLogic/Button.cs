@@ -32,7 +32,7 @@ public class Button : MonoBehaviour
             myMat.color = Color.green;
             wireMesh.material.color = Color.green;
             isPressed = true;
-            AudioSource.PlayClipAtPoint(clip, transform.position, volume);
+            AudioSettingsManager.PlayClipAtPoint(clip, transform.position, volume, AudioMixerRoute.Channel.SFX);
             door.CheckButtons();
             door.StartTimer();
         }
@@ -44,7 +44,7 @@ public class Button : MonoBehaviour
         myMat.color = Color.red;
         wireMesh.material.color = Color.red;
         isPressed = false;
-        AudioSource.PlayClipAtPoint(clip, transform.position, volume);
+        AudioSettingsManager.PlayClipAtPoint(clip, transform.position, volume, AudioMixerRoute.Channel.SFX);
     }
     
 }

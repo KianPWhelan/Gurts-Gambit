@@ -449,6 +449,11 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 86d0d7a2c749ca645a5a83e1219702c5, type: 3}
   - {fileID: 21300000, guid: 99035ab3eaa6c3647b9d76ae7ea29bc1, type: 3}
   frameRate: 0.15
+  crumpleInClip: {fileID: 8300000, guid: 7b87d7a443a660b4fb1fb799cf3df09f, type: 3}
+  crumpleOutClip: {fileID: 8300000, guid: 7b87d7a443a660b4fb1fb799cf3df09f, type: 3}
+  crumpleVolume: 0.2
+  crumplePitchRange: {x: 0.7, y: 1.2}
+  crumpleChannel: 2
 --- !u!4 &73999375
 Transform:
   m_ObjectHideFlags: 0
@@ -5924,6 +5929,34 @@ PrefabInstance:
       propertyPath: m_Name
       value: AudioSettingsManager
       objectReference: {fileID: 0}
+    - target: {fileID: 916172105369689131, guid: cec62595756ed814388a5756d92cef42, type: 3}
+      propertyPath: yoVolume
+      value: 0.15
+      objectReference: {fileID: 0}
+    - target: {fileID: 916172105369689131, guid: cec62595756ed814388a5756d92cef42, type: 3}
+      propertyPath: gurtWinDelay
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 916172105369689131, guid: cec62595756ed814388a5756d92cef42, type: 3}
+      propertyPath: yoPitchRange.x
+      value: 0.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 916172105369689131, guid: cec62595756ed814388a5756d92cef42, type: 3}
+      propertyPath: yoPitchRange.y
+      value: 1.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 916172105369689131, guid: cec62595756ed814388a5756d92cef42, type: 3}
+      propertyPath: yoJumpClips.Array.size
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 916172105369689131, guid: cec62595756ed814388a5756d92cef42, type: 3}
+      propertyPath: 'yoJumpClips.Array.data[3]'
+      value: 
+      objectReference: {fileID: 8300000, guid: 18eee625ed24a7140a797676a9f2048d, type: 3}
+    - target: {fileID: 916172105369689131, guid: cec62595756ed814388a5756d92cef42, type: 3}
+      propertyPath: yoDoubleJumpClips.Array.size
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1412326022489045191, guid: cec62595756ed814388a5756d92cef42, type: 3}
       propertyPath: m_LocalPosition.x
       value: -8.97262
@@ -5963,6 +5996,10 @@ PrefabInstance:
     - target: {fileID: 1412326022489045191, guid: cec62595756ed814388a5756d92cef42, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3092422049138986734, guid: cec62595756ed814388a5756d92cef42, type: 3}
+      propertyPath: trackVolume
+      value: 0.05
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

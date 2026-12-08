@@ -214,6 +214,7 @@ public class CardUpgrade : MonoBehaviour
                     {
                         Vector3 gurtSpawn = siblings[random].TransformPoint(new Vector3(0f, 0f, -0.333f));
                         GameObject gurt = Instantiate(GurtGrabCard, gurtSpawn, siblings[random].rotation);
+                        VoiceDirector.PlayGurtSelect(gurt.transform);
                         
                         GameObject sibling = siblings[random].gameObject;
                     

@@ -25,7 +25,7 @@ public class Collectible : MonoBehaviour
             GameManager.instance.CollectiblesFound++;
             GameManager.instance.collectiblesFoundTotal++;
 
-            AudioSource.PlayClipAtPoint(clip, transform.position, volume);
+            AudioSettingsManager.PlayClipAtPoint(clip, transform.position, volume, AudioMixerRoute.Channel.SFX);
 
             Destroy(gameObject);
         }
