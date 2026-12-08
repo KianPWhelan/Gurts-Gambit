@@ -2716,6 +2716,8 @@ MonoBehaviour:
   sfxParam: SFXVolume
   minSensitivity: 0.2
   maxSensitivity: 3
+  wednesdayToggle: {fileID: 0}
+  mainMenuSceneName: MainMenu
 --- !u!1 &730254975
 GameObject:
   m_ObjectHideFlags: 0

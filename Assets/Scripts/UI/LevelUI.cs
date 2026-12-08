@@ -35,14 +35,14 @@ public class LevelUI : MonoBehaviour
 
     private void UpdateScoreText(int newScore)
     {
-        scoreText.text = $"Score: {newScore}";
+        if (scoreText) scoreText.text = $"Score: {newScore}";
         winPanelScore.text = $"Score: {gm.Score}";
         losePanelScore.text = $"Score: {gm.Score}";
     }
 
     private void UpdateCollectibleText(int collectiblesFound)
     {
-        collectibleText.text = $"Collectibles: {collectiblesFound}/{gm.collectibleTotal}";
+        if(collectibleText) collectibleText.text = $"Collectibles: {collectiblesFound}/{gm.collectibleTotal}";
         winPanelCollectibles.text = $"Collectibles: {gm.collectiblesFoundTotal}/{gm.collectilbeOverall}";
         losePanelCollectibles.text = $"Collectibles: {gm.collectiblesFoundTotal}/{gm.collectilbeOverall}";
     }

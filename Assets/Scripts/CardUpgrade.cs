@@ -468,8 +468,16 @@ public class CardUpgrade : MonoBehaviour
         int sceneIndex = SceneManager.GetActiveScene().buildIndex;
         if (gm.LevelsFinished >= gm.levelsNeededToWin && !gm.endlessMode)
         {
-            FindAnyObjectByType<InputsUI>().winScreen.enabled = true;
-            FindAnyObjectByType<InputsUI>().canPause = false;
+            //FindAnyObjectByType<InputsUI>().winScreen.enabled = true;
+            //FindAnyObjectByType<InputsUI>().canPause = false;
+            if (LoadingScreenManager.Instance)
+            {
+                LoadingScreenManager.Instance.LoadScene("OutroCutscene");
+            }
+            else
+            {
+                SceneManager.LoadScene("OutroCutscene");
+            }
         }
 
         else if(LoadingScreenManager.Instance != null) 

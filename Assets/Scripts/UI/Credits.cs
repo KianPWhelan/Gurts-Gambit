@@ -16,6 +16,7 @@ public class Credits : MonoBehaviour
     [SerializeField] private float endDelay = 1f;
 
     [SerializeField] private string nextSceneName = "MainMenu";
+    [SerializeField] private Canvas winScreen;
 
     private RectTransform area;
     private CanvasGroup contentGroup;
@@ -108,9 +109,11 @@ public class Credits : MonoBehaviour
         finished = true;
         CancelInvoke();
 
-        if (LoadingScreenManager.Instance != null)
-            LoadingScreenManager.Instance.LoadScene(nextSceneName);
-        else
-            UnityEngine.SceneManagement.SceneManager.LoadScene(nextSceneName);
+        winScreen.enabled = true;
+
+        //if (LoadingScreenManager.Instance != null)
+        //    LoadingScreenManager.Instance.LoadScene(nextSceneName);
+        //else
+        //    UnityEngine.SceneManagement.SceneManager.LoadScene(nextSceneName);
     }
 }

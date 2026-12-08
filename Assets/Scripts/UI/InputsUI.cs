@@ -42,7 +42,7 @@ public class InputsUI : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            if (!isPaused && canPause) 
+            if (!isPaused && canPause && pauseMenu) 
             {
                 PauseGame();
             }
