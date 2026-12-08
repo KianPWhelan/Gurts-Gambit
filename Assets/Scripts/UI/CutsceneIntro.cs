@@ -27,7 +27,6 @@ public class CutsceneIntro : MonoBehaviour
     [SerializeField] private float boilInterval = 0.2f;
     [SerializeField] private float charactersPerSecond = 40f;
     [SerializeField] private string nextSceneName = "Main";
-    [SerializeField] private LoadingScreenManager loadingScreenPrefab;
 
     private const string SeenKey = "IntroSeen";
     public static bool HasSeenIntro => PlayerPrefs.GetInt(SeenKey, 0) == 1;
@@ -142,12 +141,6 @@ public class CutsceneIntro : MonoBehaviour
 
         PlayerPrefs.SetInt(SeenKey, 1);
         PlayerPrefs.Save();
-
-        // Make sure a loading screen exists (e.g. when testing this scene directly).
-        if (LoadingScreenManager.Instance == null && loadingScreenPrefab != null)
-        {
-            Instantiate(loadingScreenPrefab);
-        }
 
         if (LoadingScreenManager.Instance != null)
             LoadingScreenManager.Instance.LoadScene(nextSceneName);
