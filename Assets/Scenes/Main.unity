@@ -1417,11 +1417,11 @@ MonoBehaviour:
   - {fileID: 2961172502891252591, guid: 558c863689cb07248b5e7dc66adf1043, type: 3}
   - {fileID: 162652505610157275, guid: 96d41c3723ffb0543b116f73b6701c3e, type: 3}
   randomizeStartChunk: 1
-  setEndChunk: 0
+  setEndChunk: 1
   startingChunk: {fileID: 162652505610157275, guid: 96d41c3723ffb0543b116f73b6701c3e, type: 3}
   endingChunk: {fileID: 2651451511695543148, guid: 96ae32f6cfe51684a9224697f76d334d, type: 3}
   player: {fileID: 1054830395476567458, guid: ffca7b834da9b1945b49c86b5525c3cf, type: 3}
-  levelSize: 3
+  levelSize: 1
   totalActiveChunks: 3
   chunksCanSpawn: []
   gurtTeleportClip: {fileID: 8300000, guid: 13748a26e3b92f54894f92a9a158761c, type: 3}
@@ -2093,7 +2093,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   tutorialFlag: 0
   endlessMode: 0
-  levelsNeededToWin: 5
+  levelsNeededToWin: 1
   collectiblesFoundTotal: 0
   collectibleTotal: 0
   collectilbeOverall: 0
