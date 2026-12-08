@@ -205,6 +205,7 @@ public class GameManager : MonoBehaviour
     {
         collectilbeOverall = 0;
         LevelsFinished = 0;
+        endlessMode = false;
         //Player
         collectibleTotal = 0;
         collectiblesFound = 0;
