@@ -29,6 +29,13 @@ public class GoblinAI : MonoBehaviour
     public bool hasJumpBuff;
     public float jumpBuffMultiplier = 1.5f;
 
+    [Header("Wednesday Mode (Gurt On Crack)")]
+    [Tooltip("Applied only while Wednesday Mode is on. Multiplies chase speed on top of the normal upgrades.")]
+    public float wednesdaySpeedMultiplier = 1.3f;
+    [Tooltip("Applied only while Wednesday Mode is on. Multiplies the spit, clone and lunge cooldowns (lower = faster).")]
+    [Range(0.1f, 1f)] public float wednesdayCooldownMultiplier = 0.6f;
+    [Tooltip("Applied only while Wednesday Mode is on. Added to spit velocity.")]
+    public float wednesdaySpitVelocityBonus = 8f;
     private float baseMoveSpeed;
     private float baseMaxNavJumpDist;
     private float baseEmergencyNavJumpDist;
@@ -185,7 +192,7 @@ public class GoblinAI : MonoBehaviour
         if (ownAgent != null) navAgentTypeId = ownAgent.agentTypeID;
         ownColliders = GetComponentsInChildren<Collider>(true);
         ResetSpitTimer();
-        cloneTimer = cloneSpawnInterval;
+        cloneTimer = EffectiveCloneInterval;
     }
 
     void Start()
@@ -234,6 +241,12 @@ public class GoblinAI : MonoBehaviour
             emergencyNavJumpDistance += gm.gurtBonusJump;
             maxActiveClones += gm.gurtBonusClones; maxActiveClones = (int)Mathf.Clamp(maxActiveClones, 2, 7);
             spitVelocity += gm.gurtBonusSpit;
+
+            if (GameManager.WednesdayMode)
+            {
+                moveSpeed *= wednesdaySpeedMultiplier;
+                spitVelocity += wednesdaySpitVelocityBonus;
+            }
         }
 
         UpdateAvailableJumps();
@@ -258,6 +271,9 @@ public class GoblinAI : MonoBehaviour
     // Jump limits derived from the upgrades only, ignoring the temporary Desperation boost (Mini Gurts scale from these).
     // Current chase speed (upgrades + GameManager bonuses) relative to Gurt's unbuffed base speed. 1 = base.
     public float SpeedMultiplier => baseStatsSaved ? AntiAirLunge.SpeedMultiplier(moveSpeed, baseMoveSpeed) : 1f;
+
+    // Gurt's unbuffed base speed (no upgrades, GameManager bonuses or Wednesday boost).
+    public float BaseMoveSpeed => baseStatsSaved ? baseMoveSpeed : moveSpeed;
 
     public float UpgradedJumpDistance => baseStatsSaved
         ? (hasJumpBuff ? baseMaxNavJumpDist * jumpBuffMultiplier : baseMaxNavJumpDist)
@@ -416,7 +432,11 @@ public class GoblinAI : MonoBehaviour
 
     private float EffectiveMaxLungeDistance => maxLungeDistance + (hasJumpBuff ? lungeBuffRangeBonus : 0f);
     private float EffectiveMaxLungeHeight => maxLungeHeight * (hasJumpBuff ? lungeBuffHeightMultiplier : 1f);
-    private float EffectiveLungeCooldown => lungeCooldown * (hasJumpBuff ? lungeBuffCooldownMultiplier : 1f);
+    private float EffectiveLungeCooldown => lungeCooldown * (hasJumpBuff ? lungeBuffCooldownMultiplier : 1f) * CooldownScale;
+
+    // Wednesday Mode shortens the spit, clone and lunge cooldowns.
+    private float CooldownScale => GameManager.WednesdayMode ? Mathf.Clamp(wednesdayCooldownMultiplier, 0.1f, 1f) : 1f;
+    private float EffectiveCloneInterval => Mathf.Max(0.1f, cloneSpawnInterval * CooldownScale);
 
     private NavMeshQueryFilter LungeFilter => NavAgentTypes.Filter(agent.agentTypeID, agent.areaMask);
 
@@ -577,11 +597,11 @@ public class GoblinAI : MonoBehaviour
         if (maxActiveClones > 0 && activeClones.Count >= maxActiveClones) return;
 
         // Clamp so shortening the interval at runtime takes effect right away.
-        cloneTimer = Mathf.Min(cloneTimer, Mathf.Max(0.1f, cloneSpawnInterval));
+        cloneTimer = Mathf.Min(cloneTimer, EffectiveCloneInterval);
         cloneTimer -= Time.deltaTime;
         if (cloneTimer > 0f) return;
 
-        cloneTimer = TrySpawnClone() ? Mathf.Max(0.1f, cloneSpawnInterval) : CloneSpawnRetryDelay;
+        cloneTimer = TrySpawnClone() ? EffectiveCloneInterval : CloneSpawnRetryDelay;
     }
 
     private bool TrySpawnClone()
@@ -626,7 +646,7 @@ public class GoblinAI : MonoBehaviour
     {
         float min = Mathf.Max(0f, Mathf.Min(spitMinCooldown, spitMaxCooldown));
         float max = Mathf.Max(spitMinCooldown, spitMaxCooldown);
-        spitTimer = Random.Range(min, max);
+        spitTimer = Random.Range(min, max) * CooldownScale;
     }
 
     // Reached from Update only after the catch, jump-in-progress and off-mesh-link early-outs, so the timer

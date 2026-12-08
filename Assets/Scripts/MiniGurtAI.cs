@@ -16,6 +16,9 @@ public class MiniGurtSettings
     [Header("Movement (relative to main Gurt)")]
     [Tooltip("Multiplier on main Gurt's current moveSpeed, upgrades included (1.5 = 50% faster). Live.")]
     public float speedMultiplier = 1.5f;
+    [Tooltip("Fraction of Gurt's BONUS speed (upgrades, stacked bonuses, Wednesday Mode) that Gurtlings inherit. " +
+             "0 = never faster than at base, 1 = full bonus. Base speeds are unaffected.")]
+    [Range(0f, 1f)] public float gurtSpeedBonusInheritance = 0.4f;
     public float acceleration = 20f;
     public float angularSpeed = 540f;
     public float repathInterval = 0.4f;
@@ -246,7 +249,9 @@ public class MiniGurtAI : MonoBehaviour
     private void RefreshOwnerStats()
     {
         if (owner == null) return;
-        ownerSpeed = owner.moveSpeed;
+        float baseSpeed = owner.BaseMoveSpeed;
+        float bonus = owner.moveSpeed - baseSpeed;
+        ownerSpeed = baseSpeed + bonus * settings.gurtSpeedBonusInheritance;
         ownerJump = owner.UpgradedJumpDistance;
         ownerEmergencyJump = owner.UpgradedEmergencyJumpDistance;
     }

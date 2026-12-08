@@ -1,6 +1,7 @@
 ﻿using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Hooks up the Volume / Camera / SFX sliders, saves them, and applies them on load.
@@ -25,6 +26,11 @@ public class SettingsMenu : MonoBehaviour
     [SerializeField] private float minSensitivity = 0.2f;
     [SerializeField] private float maxSensitivity = 3f;
 
+    [Header("Wednesday Mode")]
+    [Tooltip("Optional. If left empty, the first Toggle under this panel is used.")]
+    [SerializeField] private Toggle wednesdayToggle;
+    [SerializeField] private string mainMenuSceneName = "MainMenu";
+
     private const string VolumeKey = "settings.volume";
     private const string SfxKey = "settings.sfx";
     private const string CameraKey = "settings.camera";
@@ -45,17 +51,24 @@ public class SettingsMenu : MonoBehaviour
         ApplyCamera(cameraSlider.value);
 
         SyncAudioSliders();
+        if (wednesdayToggle == null) wednesdayToggle = GetComponentInChildren<Toggle>(true);
+        SyncWednesdayToggle();
         started = true;
 
         volumeSlider.onValueChanged.AddListener(ApplyVolume);
         sfxSlider.onValueChanged.AddListener(ApplySfx);
         cameraSlider.onValueChanged.AddListener(ApplyCamera);
+        if (wednesdayToggle != null) wednesdayToggle.onValueChanged.AddListener(ApplyWednesday);
     }
 
     private void OnEnable()
     {
         // The panel is shown and hidden, so re-read the manager's values (e.g. after a Reset elsewhere).
-        if (started) SyncAudioSliders();
+        if (started)
+        {
+            SyncAudioSliders();
+            SyncWednesdayToggle();
+        }
     }
 
     private void OnDestroy()
@@ -64,9 +77,29 @@ public class SettingsMenu : MonoBehaviour
         volumeSlider.onValueChanged.RemoveListener(ApplyVolume);
         sfxSlider.onValueChanged.RemoveListener(ApplySfx);
         cameraSlider.onValueChanged.RemoveListener(ApplyCamera);
+        if (wednesdayToggle != null) wednesdayToggle.onValueChanged.RemoveListener(ApplyWednesday);
     }
 
     private bool started;
+
+    // Shows the run's current Wednesday Mode state; only editable from the main menu.
+    private void SyncWednesdayToggle()
+    {
+        if (wednesdayToggle == null) return;
+        wednesdayToggle.SetIsOnWithoutNotify(GameManager.WednesdayMode);
+        wednesdayToggle.interactable = SceneManager.GetActiveScene().name == mainMenuSceneName;
+    }
+
+    private void ApplyWednesday(bool on)
+    {
+        if (SceneManager.GetActiveScene().name != mainMenuSceneName)
+        {
+            wednesdayToggle.SetIsOnWithoutNotify(GameManager.WednesdayMode);
+            return;
+        }
+
+        GameManager.instance.SetWednesdayMode(on);
+    }
 
     // Loads saved values into the sliders without firing events, from the manager when it exists.
     private void SyncAudioSliders()

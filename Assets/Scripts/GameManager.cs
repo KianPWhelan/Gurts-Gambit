@@ -77,7 +77,13 @@ public class GameManager : MonoBehaviour
     public float bonusWallRunSpeed { get; private set; } = 0f;
 
     //Gurt Unlocks
-    public bool isWednesday { get; private set; } = false;
+    // Session-only flag (never saved): always false when the game launches.
+    private static bool wednesdayMode;
+    public static bool WednesdayMode => wednesdayMode;
+    public bool isWednesday => wednesdayMode;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetWednesdayStatic() => wednesdayMode = false;
     public GurtAbility gurtUnlockedAbilities { get; private set; } = GurtAbility.None;
     public float gurtBonusSpeed { get; private set; } = 0f;
     public float gurtBonusJump {  get; private set; } = 0f;
@@ -101,6 +107,10 @@ public class GameManager : MonoBehaviour
         {
             _instance = this;
             DontDestroyOnLoad(gameObject);
+            if (!TryGetComponent<WednesdayAtmosphere>(out _))
+            {
+                gameObject.AddComponent<WednesdayAtmosphere>();
+            }
             if (unlockAllAbilities)
             {
                 UnlockAll();
@@ -201,6 +211,27 @@ public class GameManager : MonoBehaviour
     }
 
 
+    /// <summary>
+    /// Turns Wednesday Mode on/off for the run. On: Gurt owns every ability from level 1 (and keeps them across
+    /// resets). Off: Gurt's progression is cleared back to a normal fresh run. Only call from the main menu.
+    /// </summary>
+    public void SetWednesdayMode(bool on)
+    {
+        if (wednesdayMode == on) return;
+        wednesdayMode = on;
+        ResetGurtProgress();
+    }
+
+    private void ResetGurtProgress()
+    {
+        gurtUnlockedAbilities = GurtAbility.None;
+        gurtBonusJump = 0;
+        gurtBonusClones = 0;
+        gurtBonusSpeed = 0;
+        gurtBonusSpit = 0;
+        if (wednesdayMode) UnlockAllGurt();
+    }
+
     public void ResetGameManager()
     {
         collectilbeOverall = 0;
@@ -217,12 +248,8 @@ public class GameManager : MonoBehaviour
         bonusDashSpeed = 0;
         unlockedAbilities = Ability.None;
 
-        //Gurt
-        gurtUnlockedAbilities = GurtAbility.None;
-        gurtBonusJump = 0;
-        gurtBonusClones = 0;
-        gurtBonusSpeed = 0;
-        gurtBonusSpit = 0;
+        //Gurt (Wednesday Mode keeps every ability unlocked)
+        ResetGurtProgress();
         
     }
 
