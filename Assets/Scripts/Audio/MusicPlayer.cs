@@ -20,6 +20,8 @@ public class MusicPlayer : MonoBehaviour
     public AudioClip levelMusic;
     [Tooltip("Optional track for IntroCutscene. Empty = reuse Level Music (continues into Main without restarting).")]
     public AudioClip introCutsceneMusic;
+    [Tooltip("Optional track for OutroCutscene. Empty = reuse Level Music.")]
+    public AudioClip outroCutsceneMusic;
     [Range(0f, 1f)] public float trackVolume = 1f;
 
     [Header("Scenes")]
@@ -27,6 +29,8 @@ public class MusicPlayer : MonoBehaviour
     public string[] playInScenes = { "Main" };
     [Tooltip("Scene name of the intro cutscene.")]
     public string introCutsceneScene = "IntroCutscene";
+    [Tooltip("Scene name of the outro cutscene.")]
+    public string outroCutsceneScene = "OutroCutscene";
     [Tooltip("Scene names where music fades out and stops. Other scenes leave the music alone.")]
     public string[] stopInScenes = { "MainMenu" };
 
@@ -179,6 +183,8 @@ public class MusicPlayer : MonoBehaviour
         currentScene = sceneName;
         if (sceneName == introCutsceneScene)
             Play(introCutsceneMusic != null ? introCutsceneMusic : levelMusic);
+        else if (sceneName == outroCutsceneScene)
+            Play(outroCutsceneMusic != null ? outroCutsceneMusic : levelMusic);
         else if (Contains(playInScenes, sceneName)) Play(levelMusic);
         else if (Contains(stopInScenes, sceneName)) { wanted = false; pendingClip = null; }
     }

@@ -149,10 +149,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MusicPlayer
   levelMusic: {fileID: 8300000, guid: ed14b02455fcfcd45a725cad669bf5f3, type: 3}
+  introCutsceneMusic: {fileID: 0}
+  outroCutsceneMusic: {fileID: 8300000, guid: 6d072e72d2bed4246979c63cfa83df2e, type: 3}
   trackVolume: 1
   playInScenes:
   - Main
+  introCutsceneScene: IntroCutscene
+  outroCutsceneScene: OutroCutscene
   stopInScenes:
   - MainMenu
   fadeInSeconds: 1.5
   fadeOutSeconds: 1
+  normalPitch: 1
+  wednesdayPitch: 1.33
+  pitchTransitionSeconds: 0.35
