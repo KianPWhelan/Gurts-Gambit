@@ -438,17 +438,21 @@ public class PlayerMovement : MonoBehaviour
         {
             // Don't refresh coyote time in the few frames right after a jump
             lastGroundTime = Time.time;
-            if (Time.time - lastJumpTime > 0.2f)
+            if (lastGroundTime - lastJumpTime > 0.2f)
             {
-                coyoteTimeCurr = 0f;
-                timeRanOut = false;
-                canCoyoteJump = true;
+                if (grounded)
+                {
+                    coyoteTimeCurr = 0f;
+                    timeRanOut = false;
+                    canCoyoteJump = true;    
+                    ResetJump();
+                    hasDoubleJumped = false;
+                    hasJumped = false;
+                    actuallyJumped = false;
+                    if (!diving) alreadyDived = false;
+                }
             }
-            ResetJump();
-            hasDoubleJumped = false;
-            hasJumped = false;
-            actuallyJumped = false;
-            if (!diving) alreadyDived = false;
+            
         }
         
         if (!grounded && !actuallyJumped && !diving && !wallRunning && !timeRanOut)
@@ -462,7 +466,7 @@ public class PlayerMovement : MonoBehaviour
                 timeRanOut = true;
             }
 
-            if (timeRanOut)
+            if (timeRanOut && !actuallyJumped)
             {
                 JumpsLeft--;
             }
