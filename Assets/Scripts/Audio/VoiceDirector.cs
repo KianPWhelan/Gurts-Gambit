@@ -97,6 +97,7 @@ public class VoiceDirector : MonoBehaviour
         public AudioSource source;
         public Transform follow;
         public int priority;
+        public bool isPaused;
     }
 
     private readonly List<Voice> yoVoices = new List<Voice>();
@@ -109,6 +110,7 @@ public class VoiceDirector : MonoBehaviour
     private float nextGurtlingChaseTime;
     private float nextGurtlingDieTime;
     private bool yoDead;
+    private bool voicesPaused;
     private Coroutine winRoutine;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -144,9 +146,38 @@ public class VoiceDirector : MonoBehaviour
 
     private void Update()
     {
+        SyncPauseState(Time.timeScale <= 0f);
         UpdateVoices(yoVoices);
         UpdateVoices(gurtVoices);
         UpdateVoices(gurtlingVoices);
+    }
+
+    private void SyncPauseState(bool shouldPause)
+    {
+        if (voicesPaused == shouldPause) return;
+        voicesPaused = shouldPause;
+
+        foreach (List<Voice> list in new[] { yoVoices, gurtVoices, gurtlingVoices })
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                Voice v = list[i];
+                if (v == null || v.source == null) continue;
+                if (shouldPause)
+                {
+                    if (v.source.isPlaying)
+                    {
+                        v.source.Pause();
+                        v.isPaused = true;
+                    }
+                }
+                else if (v.isPaused)
+                {
+                    v.isPaused = false;
+                    v.source.UnPause();
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------------
@@ -179,7 +210,7 @@ public class VoiceDirector : MonoBehaviour
 
     private void DoYoJump(bool isAirJump)
     {
-        if (yoDead || Time.time < nextYoJumpTime) return;
+        if (yoDead || voicesPaused || Time.timeScale <= 0f || Time.time < nextYoJumpTime) return;
 
         AudioClip[] clips = isAirJump && HasClips(yoDoubleJumpClips) ? yoDoubleJumpClips : yoJumpClips;
         if (SpeakExclusive(yoVoices, clips, YoJumpPriority, null, transform.position, yoVolume, 0f, 1f, 500f, yoPitchRange))
@@ -363,6 +394,7 @@ public class VoiceDirector : MonoBehaviour
     private bool SpeakExclusive(List<Voice> voices, AudioClip[] clips, int priority, Transform follow, Vector3 pos,
         float volume, float blend, float minDistance, float maxDistance, Vector2 pitchRange)
     {
+        if (voicesPaused || Time.timeScale <= 0f) return false;
         PruneVoices(voices);
         for (int i = 0; i < voices.Count; i++)
             if (voices[i].priority >= priority) return false;
@@ -417,7 +449,7 @@ public class VoiceDirector : MonoBehaviour
         for (int i = voices.Count - 1; i >= 0; i--)
         {
             Voice v = voices[i];
-            if (v.source != null && v.source.isPlaying) continue;
+            if (v.source != null && (v.source.isPlaying || v.isPaused)) continue;
             DestroyVoice(v);
             voices.RemoveAt(i);
         }

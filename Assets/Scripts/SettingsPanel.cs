@@ -1,5 +1,7 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 /// <summary>
 /// Slides the settings panel in from the right and, in sync, slides the menu
@@ -34,6 +36,9 @@ public class SlidePanel : MonoBehaviour
     private float progress;          // 0 = closed, 1 = open
     private Coroutine routine;
     private bool isOpen;
+    private GameObject previousSelected;
+
+    public bool IsOpen => isOpen;
 
     private void Awake()
     {
@@ -54,6 +59,9 @@ public class SlidePanel : MonoBehaviour
         isOpen = !startHidden;
         progress = isOpen ? 1f : 0f;
         Apply(progress);
+        UIControllerNavigation.SetCanvasGroupInteractable(gameObject, isOpen);
+        UIControllerNavigation.EnsureSelectedVisuals(gameObject);
+        SetMainButtonsInteractable(!isOpen);
     }
 
     // How far MenuParent must move so the combined bounds of centerTargets land on
@@ -100,6 +108,8 @@ public class SlidePanel : MonoBehaviour
         progress = 0f;
 
         if (panel != null) Apply(0f);
+        UIControllerNavigation.SetCanvasGroupInteractable(gameObject, false);
+        SetMainButtonsInteractable(true);
     }
 
     public void Toggle()
@@ -110,9 +120,43 @@ public class SlidePanel : MonoBehaviour
     public void Show() => SlideTo(true);
     public void Hide() => SlideTo(false);
 
+    private void SetMainButtonsInteractable(bool interactable)
+    {
+        if (menuParent != null)
+        {
+            UIControllerNavigation.SetCanvasGroupInteractable(menuParent.gameObject, interactable);
+            return;
+        }
+
+        if (centerTargets != null)
+        {
+            for (int i = 0; i < centerTargets.Length; i++)
+            {
+                if (centerTargets[i] != null)
+                {
+                    UIControllerNavigation.SetCanvasGroupInteractable(centerTargets[i].gameObject, interactable);
+                }
+            }
+        }
+    }
+
     private void SlideTo(bool open)
     {
         isOpen = open;
+        UIControllerNavigation.SetCanvasGroupInteractable(gameObject, open);
+        SetMainButtonsInteractable(!open);
+        if (open)
+        {
+            previousSelected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            UIControllerNavigation.SelectFirstSelectable(gameObject);
+        }
+        else
+        {
+            Selectable preferred = previousSelected != null ? previousSelected.GetComponent<Selectable>() : null;
+            GameObject fallbackRoot = menuParent != null ? menuParent.gameObject : transform.root.gameObject;
+            UIControllerNavigation.SelectFirstSelectable(fallbackRoot, preferred);
+        }
+
         if (routine != null) StopCoroutine(routine);
         routine = StartCoroutine(Animate(open ? 1f : 0f));
     }

@@ -1,11 +1,14 @@
 using System;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour
 {
     private static GameManager _instance;
     [SerializeField] public bool tutorialFlag = false;
     public bool endlessMode = false;
+    public bool pendingEndlessCardSelection = false;
+    public bool IsEndlessIntroCardSelectActive => endlessMode && pendingEndlessCardSelection;
 
     public static GameManager instance
     {
@@ -26,6 +29,15 @@ public class GameManager : MonoBehaviour
     public event Action<int> OnScoreChanged;
     public event Action<int> OnCollectiblesChanged;
     public event Action<int> OnLevelFinished;
+    public event Action<int> OnUpgradesChanged;
+
+    // Run & Floor Timers
+    public float RunElapsedTime { get; private set; }
+    public float FloorElapsedTime { get; private set; }
+    public float LastCompletedFloorTime { get; private set; }
+    public bool RunTimerRunning { get; private set; }
+    public bool FloorTimerRunning { get; private set; }
+    private bool awaitingFloorStartAfterLoad;
 
     private int score = 0;
     public int Score
@@ -63,6 +75,7 @@ public class GameManager : MonoBehaviour
     public int collectiblesFoundTotal = 0;
     public int collectibleTotal = 0;
     public int collectilbeOverall = 0;
+    public int upgradesCollected { get; private set; } = 0;
 
     //Player Unlocks
     public Ability unlockedAbilities { get; private set; } = Ability.None;
@@ -107,6 +120,9 @@ public class GameManager : MonoBehaviour
         {
             _instance = this;
             DontDestroyOnLoad(gameObject);
+            SceneManager.sceneLoaded -= HandleSceneLoadedForTimers;
+            SceneManager.sceneLoaded += HandleSceneLoadedForTimers;
+            InitializeTimersForScene(SceneManager.GetActiveScene().name);
             if (!TryGetComponent<WednesdayAtmosphere>(out _))
             {
                 gameObject.AddComponent<WednesdayAtmosphere>();
@@ -131,6 +147,86 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    private void OnDestroy()
+    {
+        if (_instance == this)
+        {
+            SceneManager.sceneLoaded -= HandleSceneLoadedForTimers;
+        }
+    }
+
+    private void Update()
+    {
+        bool inMain = SceneManager.GetActiveScene().name == "Main";
+        if (awaitingFloorStartAfterLoad &&
+            inMain &&
+            !LoadingScreenManager.IsLoadingActive &&
+            !IsEndlessIntroCardSelectActive)
+        {
+            awaitingFloorStartAfterLoad = false;
+            FloorElapsedTime = 0f;
+            FloorTimerRunning = true;
+            RunTimerRunning = true;
+        }
+
+        if (RunTimerRunning && !IsEndlessIntroCardSelectActive && inMain)
+        {
+            RunElapsedTime += Time.deltaTime;
+        }
+
+        if (FloorTimerRunning && !IsEndlessIntroCardSelectActive && inMain)
+        {
+            FloorElapsedTime += Time.deltaTime;
+        }
+    }
+
+    private void HandleSceneLoadedForTimers(Scene scene, LoadSceneMode mode)
+    {
+        InitializeTimersForScene(scene.name);
+    }
+
+    private void InitializeTimersForScene(string sceneName)
+    {
+        if (sceneName == "Main")
+        {
+            FloorElapsedTime = 0f;
+            FloorTimerRunning = false;
+            awaitingFloorStartAfterLoad = true;
+            if (!IsEndlessIntroCardSelectActive)
+            {
+                RunTimerRunning = true;
+            }
+        }
+        else
+        {
+            awaitingFloorStartAfterLoad = false;
+            FloorTimerRunning = false;
+            RunTimerRunning = false;
+        }
+    }
+
+    public void StopFloorTimer()
+    {
+        FloorTimerRunning = false;
+        LastCompletedFloorTime = FloorElapsedTime;
+    }
+
+    public void StopAllTimers()
+    {
+        awaitingFloorStartAfterLoad = false;
+        FloorTimerRunning = false;
+        RunTimerRunning = false;
+        LastCompletedFloorTime = FloorElapsedTime;
+    }
+
+    public static string FormatTime(float seconds)
+    {
+        if (seconds < 0f) seconds = 0f;
+        int totalMinutes = Mathf.FloorToInt(seconds / 60f);
+        float remainder = seconds - totalMinutes * 60f;
+        return $"{totalMinutes:00}:{remainder:00.00}";
+    }
+
     public void SetTotalCollectibles()
     {
         collectibleTotal = FindObjectsByType<Collectible>().Length;
@@ -148,37 +244,54 @@ public class GameManager : MonoBehaviour
         Unlock(Ability.Dash);
         Unlock(Ability.Dive);
     }
-    public void Unlock(Ability a) { unlockedAbilities |= a;}
+    public void Unlock(Ability a)
+    {
+        unlockedAbilities |= a;
+        OnUpgradesChanged?.Invoke(upgradesCollected);
+    }
+
+    public void RecordUpgradeCollected()
+    {
+        upgradesCollected++;
+        OnUpgradesChanged?.Invoke(upgradesCollected);
+    }
+
     public bool HasAbility(Ability a) => (unlockedAbilities & a) == a;
 
     public void IncreaseJump(float increaseAmount)
     {
         bonusJumpForce += increaseAmount;
+        OnUpgradesChanged?.Invoke(upgradesCollected);
     }
 
     public void IncreaseSprint(float increaseAmount) 
     {
         bonusSprintSpeed += increaseAmount;
+        OnUpgradesChanged?.Invoke(upgradesCollected);
     }
 
     public void IncreaseDive(float increaseAmount) 
     {
         bonusDiveSpeed += increaseAmount;
+        OnUpgradesChanged?.Invoke(upgradesCollected);
     }
 
     public void IncreaseCrouch(float increaseAmount)
     {
         bonusCrouchSpeed += increaseAmount;
+        OnUpgradesChanged?.Invoke(upgradesCollected);
     }
 
     public void IncreaseDash(float increaseAmount)
     {
         bonusDashSpeed += increaseAmount;
+        OnUpgradesChanged?.Invoke(upgradesCollected);
     }
 
     public void IncreaseWallRun(float increaseAmount)
     {
         bonusWallRunSpeed += increaseAmount;
+        OnUpgradesChanged?.Invoke(upgradesCollected);
     }
 
     //Gurt Upgrade Functions
@@ -235,18 +348,29 @@ public class GameManager : MonoBehaviour
     public void ResetGameManager()
     {
         collectilbeOverall = 0;
+        collectiblesFoundTotal = 0;
         LevelsFinished = 0;
         endlessMode = false;
+        pendingEndlessCardSelection = false;
         //Player
         collectibleTotal = 0;
         collectiblesFound = 0;
-        score = 0;
+        Score = 0;
+        upgradesCollected = 0;
         bonusJumpForce = 0;
         bonusSprintSpeed = 0;
         bonusDiveSpeed = 0;
         bonusCrouchSpeed = 0;
         bonusDashSpeed = 0;
+        bonusWallRunSpeed = 0;
         unlockedAbilities = Ability.None;
+        RunElapsedTime = 0f;
+        FloorElapsedTime = 0f;
+        LastCompletedFloorTime = 0f;
+        RunTimerRunning = false;
+        FloorTimerRunning = false;
+        awaitingFloorStartAfterLoad = false;
+        OnUpgradesChanged?.Invoke(upgradesCollected);
 
         //Gurt (Wednesday Mode keeps every ability unlocked)
         ResetGurtProgress();

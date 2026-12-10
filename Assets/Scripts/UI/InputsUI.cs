@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class InputsUI : MonoBehaviour
 {
@@ -12,20 +13,49 @@ public class InputsUI : MonoBehaviour
     bool settingsOpen = false;
     SlidePanel slidePanel;
     SettingsMenuUI settingsUI;
+    bool winScreenWasEnabled = false;
+    bool loseScreenWasEnabled = false;
+    DevicePromptBar pausePromptBar;
+    DevicePromptBar winPromptBar;
+    DevicePromptBar losePromptBar;
 
     public Canvas winScreen;
     public Canvas loseScreen;
 
     void Start()
     {
+        if (pauseMenu != null)
+        {
+            UIControllerNavigation.EnsureSelectedVisuals(pauseMenu);
+            pausePromptBar = DevicePromptBar.Attach(pauseMenu, DevicePromptContext.PauseMenu);
+            if (settingsPanel == null)
+            {
+                slidePanel = pauseMenu.GetComponentInChildren<SlidePanel>(true);
+                if (slidePanel != null) settingsPanel = slidePanel.gameObject;
+            }
+        }
+
+        if (winScreen != null)
+        {
+            UIControllerNavigation.EnsureSelectedVisuals(winScreen.gameObject);
+            winPromptBar = DevicePromptBar.Attach(winScreen.gameObject, DevicePromptContext.MenuButtons);
+            winScreenWasEnabled = winScreen.enabled;
+        }
+        if (loseScreen != null)
+        {
+            UIControllerNavigation.EnsureSelectedVisuals(loseScreen.gameObject);
+            losePromptBar = DevicePromptBar.Attach(loseScreen.gameObject, DevicePromptContext.MenuButtons);
+            loseScreenWasEnabled = loseScreen.enabled;
+        }
+
         if (settingsPanel == null) return;
-        slidePanel = settingsPanel.GetComponent<SlidePanel>();
+        if (slidePanel == null) slidePanel = settingsPanel.GetComponent<SlidePanel>();
         settingsUI = settingsPanel.GetComponentInChildren<SettingsMenuUI>(true);
         if (settingsUI != null) settingsUI.CloseRequested += CloseSettings;
         if (slidePanel == null) settingsPanel.SetActive(false);
 
-        winScreen.enabled = false;
-        loseScreen.enabled = false;
+        if (winScreen != null) winScreen.enabled = false;
+        if (loseScreen != null) loseScreen.enabled = false;
     }
 
     void OnDestroy()
@@ -36,38 +66,108 @@ public class InputsUI : MonoBehaviour
     void Update()
     {
         Inputs();
+        UpdateMenuNavigation();
+    }
+
+    public bool IsPaused => isPaused;
+    public bool IsPausedOrSettingsOpen => isPaused || IsSettingsCurrentlyOpen();
+
+    private bool IsSettingsCurrentlyOpen()
+    {
+        return settingsOpen || (slidePanel != null && slidePanel.IsOpen);
+    }
+
+    private void UpdateMenuNavigation()
+    {
+        if (ControllerBindsMenu.IsOpen) return;
+
+        if (winScreen != null)
+        {
+            if (winScreen.enabled && !winScreenWasEnabled)
+            {
+                UIControllerNavigation.SelectFirstSelectable(winScreen.gameObject);
+            }
+            winScreenWasEnabled = winScreen.enabled;
+            if (winScreen.enabled)
+            {
+                UIControllerNavigation.EnsureSelectionOnNavigate(winScreen.gameObject);
+                return;
+            }
+        }
+
+        if (loseScreen != null)
+        {
+            if (loseScreen.enabled && !loseScreenWasEnabled)
+            {
+                UIControllerNavigation.SelectFirstSelectable(loseScreen.gameObject);
+            }
+            loseScreenWasEnabled = loseScreen.enabled;
+            if (loseScreen.enabled)
+            {
+                UIControllerNavigation.EnsureSelectionOnNavigate(loseScreen.gameObject);
+                return;
+            }
+        }
+
+        if (isPaused && pauseMenu != null && pauseMenu.activeInHierarchy)
+        {
+            bool settingsCurrentlyOpen = IsSettingsCurrentlyOpen();
+            if (pausePromptBar != null)
+            {
+                pausePromptBar.SetContext(settingsCurrentlyOpen
+                    ? DevicePromptContext.SettingsMenu
+                    : DevicePromptContext.PauseMenu);
+            }
+            GameObject activeRoot = settingsCurrentlyOpen && settingsPanel != null ? settingsPanel : pauseMenu;
+            UIControllerNavigation.EnsureSelectionOnNavigate(activeRoot);
+        }
     }
 
     private void Inputs()
     {
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (ControllerBindsMenu.IsOpen) return;
+
+        bool pausePressed = GameInput.WasPausePressedThisFrame();
+        bool cancelPressed = !pausePressed && isPaused && GameInput.WasUICancelPressedThisFrame();
+
+        if (pausePressed)
         {
-            if (!isPaused && canPause && pauseMenu != null) 
+            if (!isPaused && canPause && pauseMenu != null)
             {
                 PauseGame();
             }
-            else if (settingsOpen)
+            else if (IsSettingsCurrentlyOpen())
             {
-                // First Esc backs out of settings, second Esc resumes.
+                // First Esc/Start backs out of settings, second resumes.
                 CloseSettings();
             }
-            else 
+            else if (isPaused)
             {
                 ResumeGame();
             }
-
-            
+        }
+        else if (cancelPressed)
+        {
+            if (IsSettingsCurrentlyOpen())
+            {
+                CloseSettings();
+            }
+            else
+            {
+                ResumeGame();
+            }
         }
     }
 
     public void PauseGame()
-  {
+    {
         pauseMenu.SetActive(true);
         Time.timeScale = 0f;
         isPaused = true;
         // Show the cursor.
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+        UIControllerNavigation.SelectFirstSelectable(pauseMenu);
     }
 
     public void ResumeGame()
@@ -76,11 +176,12 @@ public class InputsUI : MonoBehaviour
         pauseMenu.SetActive(false);
         Time.timeScale = 1f;
         isPaused = false;
+        GameInput.SuppressGameplayInputForFrames(1);
 
-     
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
-     }
+        UIControllerNavigation.ClearSelection();
+    }
     public void RestartGame()
     {
         GameManager.instance.ResetGameManager();
@@ -115,6 +216,7 @@ public class InputsUI : MonoBehaviour
     public void EndlessMode()
     {
         GameManager.instance.endlessMode = true;
+        GameManager.instance.pendingEndlessCardSelection = true;
         if (LoadingScreenManager.Instance)
         {
             LoadingScreenManager.Instance.LoadScene("Main");
@@ -132,7 +234,11 @@ public class InputsUI : MonoBehaviour
         settingsOpen = true;
 
         if (slidePanel != null) slidePanel.Show();
-        else settingsPanel.SetActive(true);
+        else
+        {
+            settingsPanel.SetActive(true);
+            UIControllerNavigation.SelectFirstSelectable(settingsPanel);
+        }
 
         if (settingsUI != null) settingsUI.Refresh();
     }
@@ -142,7 +248,8 @@ public class InputsUI : MonoBehaviour
 
     private void CloseSettings(bool instant)
     {
-        if (settingsPanel == null || !settingsOpen) return;
+        bool wasOpen = settingsOpen || (slidePanel != null && slidePanel.IsOpen);
+        if (settingsPanel == null || !wasOpen) return;
         settingsOpen = false;
 
         if (slidePanel != null)
@@ -152,6 +259,10 @@ public class InputsUI : MonoBehaviour
         else
         {
             settingsPanel.SetActive(false);
+            if (!instant && pauseMenu != null && pauseMenu.activeInHierarchy)
+            {
+                UIControllerNavigation.SelectFirstSelectable(pauseMenu);
+            }
         }
     }
 }

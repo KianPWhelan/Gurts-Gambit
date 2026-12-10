@@ -43,6 +43,15 @@ public class CardUpgrade : MonoBehaviour
     private BoxCollider boxCollider;
     
     private LevelComplete levelcomplete;
+    private LevelComplete endlessIntroOwner;
+    private bool isEndlessIntroCard;
+
+    /// <summary>Marks this card instance as the Endless Mode starting card pick.</summary>
+    public void ConfigureAsEndlessIntro(LevelComplete owner)
+    {
+        isEndlessIntroCard = true;
+        endlessIntroOwner = owner;
+    }
 
     private Collider other;
 
@@ -79,14 +88,23 @@ public class CardUpgrade : MonoBehaviour
     private CinemachineRotationComposer rotationComposer;
     private CinemachineInputAxisController axisController;
     private GameManager gm;
+    internal BoxCollider CardCollider => boxCollider;
+    internal TextMeshPro PlayerTitleText => playerTitle;
+    internal TextMeshPro GurtTitleText => gurtTitle;
+
     private void Start()
     {
         gm = GameManager.instance;
+        boxCollider = GetComponent<BoxCollider>();
         rend = GetComponentInChildren<MeshRenderer>();
         camera = FindAnyObjectByType<CinemachineCamera>();
         mainCam = Camera.main;
 
         parent = transform.parent.gameObject;
+        if (parent != null && parent.GetComponent<CardUpgradeController>() == null)
+        {
+            parent.AddComponent<CardUpgradeController>();
+        }
 
         if (!hasBeenRolled)
         {
@@ -106,149 +124,169 @@ public class CardUpgrade : MonoBehaviour
         
         axisController = camera.GetComponent<CinemachineInputAxisController>();
 
-        levelcomplete =  FindObjectOfType<LevelComplete>();
-        thirdpersonCamPos = levelcomplete.camPosStore;
+        levelcomplete = endlessIntroOwner != null ? endlessIntroOwner : FindAnyObjectByType<LevelComplete>();
+        thirdpersonCamPos = levelcomplete != null ? levelcomplete.camPosStore : null;
 
         SetCardVisuals();
         
         
     }
 
+    private bool? lastVisualGamepad;
+    private GamepadBrand lastVisualBrand = GamepadBrand.None;
+    private int lastVisualBindingsVersion = -1;
+
     void Update()
     {
-        if (Mouse.current.leftButton.wasPressedThisFrame)
+        if (Time.timeScale <= 0f || hasBeenChosen) return;
+
+        if (lastVisualGamepad != GameInput.LastUsedGamepad ||
+            lastVisualBrand != GameInput.LastGamepadBrand ||
+            lastVisualBindingsVersion != GameInput.BindingsVersion)
+        {
+            SetCardVisuals();
+        }
+
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
             Ray ray = mainCam.ScreenPointToRay(Mouse.current.position.ReadValue());
             if (Physics.Raycast(ray, out RaycastHit hit))
             {
                 if (hit.collider.gameObject == this.gameObject || hit.transform.IsChildOf(transform))
                 {
-                    if (hasBeenChosen) return;
-                    hasBeenChosen = true;
-
-                    movement = FindAnyObjectByType<PlayerMovement>();
-
-
-                    foreach (Transform child in parent.transform)
-                    {
-                        BoxCollider box = child.GetComponent<BoxCollider>();
-                        if (box == null)
-                        {
-                            box = child.GetComponentInParent<BoxCollider>();
-                        }
-
-                        if (box)
-                        {
-                            box.enabled = false;
-                        }
-                    }
-
-                    switch (attachedAbility)
-                    {
-                        case Ability.Crouch:
-                            if (gm.HasAbility(Ability.Crouch)) gm.IncreaseCrouch(1);
-                            gm.Unlock(Ability.Crouch);
-                            break;
-                        case Ability.Dash:
-                            if (gm.HasAbility(Ability.Dash)) gm.IncreaseDash(1); // add future Dash increase?
-                            gm.Unlock(Ability.Dash);
-                            break;
-                        case Ability.Dive:
-                            if (gm.HasAbility(Ability.Dive)) gm.IncreaseDive(1);
-                            gm.Unlock(Ability.Dive);
-                            break;
-                        case Ability.DoubleJump:
-                            if (gm.HasAbility(Ability.DoubleJump)) gm.IncreaseJump(1);
-                            gm.Unlock(Ability.DoubleJump);
-                            break;
-                        case Ability.Sprint:
-                            if (gm.HasAbility(Ability.Sprint)) gm.IncreaseSprint(.5f);
-                            gm.Unlock(Ability.Sprint);
-                            break;
-                        case Ability.WallRun:
-                            if (gm.HasAbility(Ability.WallRun)) gm.IncreaseWallRun(1); // add future wallrun increase?
-                            gm.Unlock(Ability.WallRun);
-                            break;
-                        default:
-                            break;
-                    }
-
-                    List<CardUpgrade> siblings = new List<CardUpgrade>();
-                    foreach (Transform child in parent.transform)
-                    {
-                        if (child == this.transform) continue;
-                        if (child.TryGetComponent<CardUpgrade>(out CardUpgrade sibling)) siblings.Add(sibling);
-                    }
-
-                    if (siblings.Count == 0)
-                    {
-                        UnityEngine.Debug.LogWarning("CardUpgrade: no sibling cards found for Gurt to choose from.");
-                        return;
-                    }
-
-                    CardUpgrade gurtsChosenCard = DrawWithoutReplacement(new List<CardUpgrade>(siblings),
-                        c => GurtWeight(c.attachedGurtAbility));
-                    Transform gurtCard = gurtsChosenCard.transform;
-
-                    switch (gurtsChosenCard.attachedGurtAbility)
-                    {
-                        case GurtAbility.None:
-                            gm.GurtIncreaseJump(1); 
-                            gm.GurtIncreaseSpeed(1);
-                            UnityEngine.Debug.Log("Gurt chose: Jump++, Speed++");
-                            break;
-                        case GurtAbility.Clone:
-                            if (gm.GurtHasAbility(GurtAbility.Clone)) gm.GurtIncreaseClones(1);
-                            gm.GurtUnlock(GurtAbility.Clone);
-                            UnityEngine.Debug.Log("Gurt chose: Clone");
-                            break;
-                        case GurtAbility.Jump:
-                            if (gm.GurtHasAbility(GurtAbility.Jump)) gm.GurtIncreaseJump(1);
-                            gm.GurtUnlock(GurtAbility.Jump);
-                            UnityEngine.Debug.Log("Gurt chose: Jump");
-                            break;
-                        case GurtAbility.Speed:
-                            if (gm.GurtHasAbility(GurtAbility.Speed)) gm.GurtIncreaseSpeed(.5f);
-                            gm.GurtUnlock(GurtAbility.Speed);
-                            UnityEngine.Debug.Log("Gurt chose: Speed");
-                            break;
-                        case GurtAbility.Spit:
-                            if (gm.GurtHasAbility(GurtAbility.Spit)) gm.GurtIncreaseSpit(3);
-                            gm.GurtUnlock(GurtAbility.Spit);
-                            UnityEngine.Debug.Log("Gurt chose: Spit");
-                            break;
-                        default:
-                            break;
-                    }
-                    
-                    if (this.TryGetComponent<Animator>(out animator))
-                    {
-                        animator.SetTrigger("selected");
-                    }
-                    
-
-                    //Should always be true, but just to make sure it only does this once
-                    if (gurt == null)
-                    {
-                        Vector3 gurtSpawn = gurtCard.TransformPoint(new Vector3(0f, 0f, -0.333f));
-                        GameObject gurt = Instantiate(GurtGrabCard, gurtSpawn, gurtCard.rotation);
-                        VoiceDirector.PlayGurtSelect(gurt.transform);
-                        
-                        GameObject sibling = gurtCard.gameObject;
-                    
-                        StartCoroutine(AnimateCardRisingThenDestroy(gurt, sibling));
-                    
-                        //Get Gurt's and Card's Animators, then trigger them. Hopefully it lines up
-                        gurtCard.TryGetComponent<Animator>(out siblingAnimator);
-                        gurt.TryGetComponent<Animator>(out gurtAnimator);
-                    
-                        gurtAnimator.SetTrigger("GrabCard");
-                        siblingAnimator.SetTrigger("CardGrabbed");
-                        
-                        
-                    }
+                    SelectCard();
                 }
             }
+        }
+    }
+
+    public void SelectCard()
+    {
+        if (hasBeenChosen) return;
+        hasBeenChosen = true;
+
+        movement = FindAnyObjectByType<PlayerMovement>();
+
+
+        foreach (Transform child in parent.transform)
+        {
+            BoxCollider box = child.GetComponent<BoxCollider>();
+            if (box == null)
+            {
+                box = child.GetComponentInParent<BoxCollider>();
+            }
+
+            if (box)
+            {
+                box.enabled = false;
+            }
+        }
+
+        switch (attachedAbility)
+        {
+            case Ability.Crouch:
+                if (gm.HasAbility(Ability.Crouch)) gm.IncreaseCrouch(1);
+                gm.Unlock(Ability.Crouch);
+                break;
+            case Ability.Dash:
+                if (gm.HasAbility(Ability.Dash)) gm.IncreaseDash(1); // add future Dash increase?
+                gm.Unlock(Ability.Dash);
+                break;
+            case Ability.Dive:
+                if (gm.HasAbility(Ability.Dive)) gm.IncreaseDive(1);
+                gm.Unlock(Ability.Dive);
+                break;
+            case Ability.DoubleJump:
+                if (gm.HasAbility(Ability.DoubleJump)) gm.IncreaseJump(1);
+                gm.Unlock(Ability.DoubleJump);
+                break;
+            case Ability.Sprint:
+                if (gm.HasAbility(Ability.Sprint)) gm.IncreaseSprint(.5f);
+                gm.Unlock(Ability.Sprint);
+                break;
+            case Ability.WallRun:
+                if (gm.HasAbility(Ability.WallRun)) gm.IncreaseWallRun(1); // add future wallrun increase?
+                gm.Unlock(Ability.WallRun);
+                break;
+            default:
+                break;
+        }
+        gm.RecordUpgradeCollected();
+
+        List<CardUpgrade> siblings = new List<CardUpgrade>();
+        foreach (Transform child in parent.transform)
+        {
+            if (child == this.transform) continue;
+            if (child.TryGetComponent<CardUpgrade>(out CardUpgrade sibling)) siblings.Add(sibling);
+        }
+
+        if (siblings.Count == 0)
+        {
+            UnityEngine.Debug.LogWarning("CardUpgrade: no sibling cards found for Gurt to choose from.");
+            return;
+        }
+
+        CardUpgrade gurtsChosenCard = DrawWithoutReplacement(new List<CardUpgrade>(siblings),
+            c => GurtWeight(c.attachedGurtAbility));
+        Transform gurtCard = gurtsChosenCard.transform;
+
+        switch (gurtsChosenCard.attachedGurtAbility)
+        {
+            case GurtAbility.None:
+                gm.GurtIncreaseJump(1); 
+                gm.GurtIncreaseSpeed(1);
+                UnityEngine.Debug.Log("Gurt chose: Jump++, Speed++");
+                break;
+            case GurtAbility.Clone:
+                if (gm.GurtHasAbility(GurtAbility.Clone)) gm.GurtIncreaseClones(1);
+                gm.GurtUnlock(GurtAbility.Clone);
+                UnityEngine.Debug.Log("Gurt chose: Clone");
+                break;
+            case GurtAbility.Jump:
+                if (gm.GurtHasAbility(GurtAbility.Jump)) gm.GurtIncreaseJump(1);
+                gm.GurtUnlock(GurtAbility.Jump);
+                UnityEngine.Debug.Log("Gurt chose: Jump");
+                break;
+            case GurtAbility.Speed:
+                if (gm.GurtHasAbility(GurtAbility.Speed)) gm.GurtIncreaseSpeed(.5f);
+                gm.GurtUnlock(GurtAbility.Speed);
+                UnityEngine.Debug.Log("Gurt chose: Speed");
+                break;
+            case GurtAbility.Spit:
+                if (gm.GurtHasAbility(GurtAbility.Spit)) gm.GurtIncreaseSpit(3);
+                gm.GurtUnlock(GurtAbility.Spit);
+                UnityEngine.Debug.Log("Gurt chose: Spit");
+                break;
+            default:
+                break;
+        }
+        gm.RecordUpgradeCollected();
+        
+        if (this.TryGetComponent<Animator>(out animator))
+        {
+            animator.SetTrigger("selected");
+        }
+        
+
+        //Should always be true, but just to make sure it only does this once
+        if (gurt == null)
+        {
+            Vector3 gurtSpawn = gurtCard.TransformPoint(new Vector3(0f, 0f, -0.333f));
+            GameObject gurt = Instantiate(GurtGrabCard, gurtSpawn, gurtCard.rotation);
+            VoiceDirector.PlayGurtSelect(gurt.transform);
+            
+            GameObject sibling = gurtCard.gameObject;
+        
+            StartCoroutine(AnimateCardRisingThenDestroy(gurt, sibling));
+        
+            //Get Gurt's and Card's Animators, then trigger them. Hopefully it lines up
+            gurtCard.TryGetComponent<Animator>(out siblingAnimator);
+            gurt.TryGetComponent<Animator>(out gurtAnimator);
+        
+            gurtAnimator.SetTrigger("GrabCard");
+            siblingAnimator.SetTrigger("CardGrabbed");
+            
+            
         }
     }
     void RollGroup()
@@ -313,6 +351,15 @@ public class CardUpgrade : MonoBehaviour
 
     private void SetCardVisuals()
     {
+        lastVisualGamepad = GameInput.LastUsedGamepad;
+        lastVisualBrand = GameInput.LastGamepadBrand;
+        lastVisualBindingsVersion = GameInput.BindingsVersion;
+
+        string crouchBtn = GameInput.GetCrouchLabel();
+        string sprintBtn = GameInput.GetSprintLabel();
+        string diveBtn = GameInput.GetDiveLabel();
+        string jumpBtn = GameInput.GetJumpLabel();
+
         string yoTitleText = "";
         string gurtTitleText = "";
         string text = "";
@@ -320,27 +367,27 @@ public class CardUpgrade : MonoBehaviour
         switch (attachedAbility) 
         {
             case Ability.Crouch:
-                text = gm.HasAbility(Ability.Crouch) ? "Increase crouch walk speed" : "Ctrl to crouch";
+                text = gm.HasAbility(Ability.Crouch) ? "Increase crouch walk speed" : $"{crouchBtn} to crouch";
                 yoTitleText = "Knee Surgery";
                 rend.materials[0].mainTexture = cardLibrary.crouchCard;
                 break;
             case Ability.Dash:
-                text = gm.HasAbility(Ability.Dash) ? "Increase dash distance" : "Tap Shift x2 to dash";
+                text = gm.HasAbility(Ability.Dash) ? "Increase dash distance" : $"Tap {sprintBtn} x2 to dash";
                 yoTitleText = "Gassy";
                 rend.materials[0].mainTexture = cardLibrary.dashCard;
                 break;
             case Ability.Dive:
-                text = gm.HasAbility(Ability.Dive) ? "Increase dive distance" : "E to dive";
+                text = gm.HasAbility(Ability.Dive) ? "Increase dive distance" : $"{diveBtn} to dive";
                 yoTitleText = "Ballsy";
                 rend.materials[0].mainTexture = cardLibrary.diveCard;
                 break;
             case Ability.DoubleJump:
-                text = gm.HasAbility(Ability.DoubleJump) ? "Increase jump height" : "Unlock double jump";
+                text = gm.HasAbility(Ability.DoubleJump) ? "Increase jump height" : $"Unlock double jump ({jumpBtn} x2)";
                 yoTitleText = "Lightweight";
                 rend.materials[0].mainTexture = cardLibrary.doubleJumpCard;
                 break;
             case Ability.Sprint:
-                text = gm.HasAbility(Ability.Sprint) ? "Increase sprint speed" : "Shift to sprint";
+                text = gm.HasAbility(Ability.Sprint) ? "Increase sprint speed" : $"{sprintBtn} to sprint";
                 yoTitleText = "New Shoes";
                 rend.materials[0].mainTexture = cardLibrary.sprintCard;
                 break;
@@ -461,15 +508,21 @@ public class CardUpgrade : MonoBehaviour
         this.GetComponentInChildren(typeof(MeshRenderer)).GetComponent<MeshRenderer>().enabled = false;
         
         this.transform.parent = null;
- 
+
+        if (isEndlessIntroCard && endlessIntroOwner != null)
+        {
+            movement.movementEnabled = false;
+            endlessIntroOwner.FinishEndlessIntroCardSelection();
+            yield return new WaitForSeconds(1.5f);
+            Destroy(gameObject);
+            yield break;
+        }
 
         //Just forcing the next scene manually
    
         int sceneIndex = SceneManager.GetActiveScene().buildIndex;
         if (gm.LevelsFinished >= gm.levelsNeededToWin && !gm.endlessMode)
         {
-            //FindAnyObjectByType<InputsUI>().winScreen.enabled = true;
-            //FindAnyObjectByType<InputsUI>().canPause = false;
             if (LoadingScreenManager.Instance)
             {
                 LoadingScreenManager.Instance.LoadScene("OutroCutscene");
@@ -479,8 +532,7 @@ public class CardUpgrade : MonoBehaviour
                 SceneManager.LoadScene("OutroCutscene");
             }
         }
-
-        else if(LoadingScreenManager.Instance != null) 
+        else if (LoadingScreenManager.Instance != null) 
         {
             LoadingScreenManager.Instance.LoadScene("Main");
         }

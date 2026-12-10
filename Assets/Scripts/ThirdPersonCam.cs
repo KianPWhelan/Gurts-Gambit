@@ -1,6 +1,7 @@
 using System;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 
 public class ThirdPersonCam : MonoBehaviour
@@ -13,6 +14,16 @@ public class ThirdPersonCam : MonoBehaviour
     [SerializeField] private CinemachineCamera thirdPersonCamera;
     private CinemachineOrbitalFollow orbitalFollow;
     private CinemachineDecollider decollider;
+    private CinemachineInputAxisController axisController;
+    private PlayerMovement playerMovement;
+
+    [Header("Center Camera")]
+    [SerializeField] private float centerSmoothTime = 0.09f;
+    private bool isCenteringCamera;
+    private float targetHorizontalAngle;
+    private float targetVerticalAngle;
+    private float centerVelH;
+    private float centerVelV;
     
     private float walkRadiusTop = 6f;
     private float walkRadiusCenter = 4.5f;
@@ -81,22 +92,122 @@ public class ThirdPersonCam : MonoBehaviour
         orbitalFollow = thirdPersonCamera.GetComponent<CinemachineOrbitalFollow>();
         orbitalFollow.Radius = 5f;
         decollider = thirdPersonCamera.GetComponent<CinemachineDecollider>();
+        axisController = thirdPersonCamera.GetComponent<CinemachineInputAxisController>();
+        if (axisController != null)
+        {
+            axisController.ReadControlValueOverride = ReadCameraLookAxis;
+        }
+        playerMovement = player != null ? player.GetComponent<PlayerMovement>() : null;
+        if (playerMovement == null)
+        {
+            playerMovement = transform.root.GetComponentInChildren<PlayerMovement>();
+        }
         mwheelSphereOrbitmax = orbitalFollow.Radius + 2f;
         mwheelSphereOrbitmin = orbitalFollow.Radius - 2f;
     }
 
+    private void OnEnable()
+    {
+        if (axisController != null)
+        {
+            axisController.ReadControlValueOverride = ReadCameraLookAxis;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (axisController != null && axisController.ReadControlValueOverride == ReadCameraLookAxis)
+        {
+            axisController.ReadControlValueOverride = null;
+        }
+    }
+
+    private float ReadCameraLookAxis(
+        InputAction action,
+        IInputAxisOwner.AxisDescriptor.Hints hint,
+        UnityEngine.Object context,
+        CinemachineInputAxisController.Reader.ControlValueReader defaultReader)
+    {
+        if (isCenteringCamera) return 0f;
+        float value = defaultReader != null ? defaultReader(action, hint, context, null) : 0f;
+        return value * SettingsMenu.CameraSensitivity;
+    }
+
+    private void UpdateCenterCamera()
+    {
+        if (orbitalFollow == null || Time.timeScale <= 0f) return;
+
+        bool canMove = playerMovement == null || playerMovement.movementEnabled;
+        if (canMove && GameInput.WasCenterCameraPressedThisFrame())
+        {
+            Transform facingTransform = (playerMovement != null && playerMovement.playerModel != null)
+                ? playerMovement.playerModel
+                : (playerObj != null ? playerObj : player);
+
+            if (facingTransform != null)
+            {
+                Vector3 fwd = facingTransform.forward;
+                fwd.y = 0f;
+                if (fwd.sqrMagnitude > 0.001f)
+                {
+                    fwd.Normalize();
+                    targetHorizontalAngle = Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg;
+                    targetVerticalAngle = orbitalFollow.VerticalAxis.Center;
+                    centerVelH = 0f;
+                    centerVelV = 0f;
+                    isCenteringCamera = true;
+                }
+            }
+        }
+
+        if (!isCenteringCamera) return;
+
+        // Cancel centering immediately if the player manually moves the camera.
+        if (GameInput.ReadLookStick().sqrMagnitude > 0.04f || GameInput.ReadMouseDelta().sqrMagnitude > 4f)
+        {
+            isCenteringCamera = false;
+            return;
+        }
+
+        float nextH = Mathf.SmoothDampAngle(
+            orbitalFollow.HorizontalAxis.Value,
+            targetHorizontalAngle,
+            ref centerVelH,
+            centerSmoothTime,
+            900f);
+        float nextV = Mathf.SmoothDamp(
+            orbitalFollow.VerticalAxis.Value,
+            targetVerticalAngle,
+            ref centerVelV,
+            centerSmoothTime,
+            450f);
+
+        orbitalFollow.HorizontalAxis.Value = orbitalFollow.HorizontalAxis.ClampValue(nextH);
+        orbitalFollow.VerticalAxis.Value = orbitalFollow.VerticalAxis.ClampValue(nextV);
+
+        if (Mathf.Abs(Mathf.DeltaAngle(orbitalFollow.HorizontalAxis.Value, targetHorizontalAngle)) < 0.5f &&
+            Mathf.Abs(orbitalFollow.VerticalAxis.Value - targetVerticalAngle) < 0.5f)
+        {
+            orbitalFollow.HorizontalAxis.Value = orbitalFollow.HorizontalAxis.ClampValue(targetHorizontalAngle);
+            orbitalFollow.VerticalAxis.Value = orbitalFollow.VerticalAxis.ClampValue(targetVerticalAngle);
+            isCenteringCamera = false;
+        }
+    }
+
     private void Update()
     {
-       
+        UpdateCenterCamera();
+
         Vector3 viewDir = player.position - new Vector3(transform.position.x, player.position.y, transform.position.z);
         orientation.forward = viewDir.normalized;
 
         decollider.CameraRadius = orbitalFollow.Radius;
 
-        float horizontal = Input.GetAxis("Horizontal");
-        float vertical = Input.GetAxis("Vertical");
+        Vector2 moveInput = GameInput.ReadMove();
+        float horizontal = moveInput.x;
+        float vertical = moveInput.y;
 
-        float mwheel = Input.GetAxis("Mouse ScrollWheel");
+        float mwheel = GameInput.ReadScrollWheel();
 
 
         if (camType == CameraType.Basic)
@@ -198,7 +309,7 @@ public class ThirdPersonCam : MonoBehaviour
                         float transitionSpeed = 5.0f;
 
 
-                        if (Input.GetKey(KeyCode.LeftShift))
+                        if (GameInput.IsSprintHeld())
                         {
 
                             orbitalFollow.Orbits.Top.Radius = Mathf.MoveTowards(orbitalFollow.Orbits.Top.Radius,

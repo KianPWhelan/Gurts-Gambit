@@ -1,5 +1,7 @@
 ﻿using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 /// <summary>
 /// Main menu variant of SlidePanel.
@@ -55,6 +57,10 @@ public class MainMenuSlide : MonoBehaviour
     private float progress;          // 0 = closed (row, centered), 1 = open (column, settings showing)
     private bool isOpen;
     private Coroutine routine;
+    private GameObject previousSelected;
+
+    public bool IsOpen => isOpen;
+    public GameObject SettingsPanelObject => settingsPanel != null ? settingsPanel.gameObject : null;
 
     private void Awake()
     {
@@ -124,11 +130,44 @@ public class MainMenuSlide : MonoBehaviour
         isOpen = false;
         progress = 0f;
         Apply(0f);
+        if (settingsPanel != null)
+        {
+            UIControllerNavigation.SetCanvasGroupInteractable(settingsPanel.gameObject, false);
+            UIControllerNavigation.EnsureSelectedVisuals(settingsPanel.gameObject);
+        }
+        SetMainButtonsInteractable(true);
+    }
+
+    private void SetMainButtonsInteractable(bool interactable)
+    {
+        if (buttons == null) return;
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            if (buttons[i] != null)
+            {
+                UIControllerNavigation.SetCanvasGroupInteractable(buttons[i].gameObject, interactable);
+            }
+        }
     }
 
     private void SlideTo(bool open)
     {
         isOpen = open;
+        SetMainButtonsInteractable(!open);
+        if (settingsPanel != null)
+        {
+            UIControllerNavigation.SetCanvasGroupInteractable(settingsPanel.gameObject, open);
+            if (open)
+            {
+                previousSelected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+                UIControllerNavigation.SelectFirstSelectable(settingsPanel.gameObject);
+            }
+            else
+            {
+                Selectable preferred = previousSelected != null ? previousSelected.GetComponent<Selectable>() : null;
+                UIControllerNavigation.SelectFirstSelectable(gameObject, preferred);
+            }
+        }
         if (routine != null) StopCoroutine(routine);
         routine = StartCoroutine(Animate(open ? 1f : 0f));
     }

@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 public class Credits : MonoBehaviour
@@ -26,15 +27,29 @@ public class Credits : MonoBehaviour
     private float endY;
     private bool ready;
     private bool finished;
+    private DevicePromptBar rollingPromptBar;
+
+    private void Awake()
+    {
+        CutsceneResponsiveScaler.Configure(this, background);
+    }
 
     private IEnumerator Start()
     {
         Time.timeScale = 1f;
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
+        rollingPromptBar = DevicePromptBar.Attach(gameObject, DevicePromptContext.CreditsRolling, DevicePromptCorner.TopRight);
+        if (winScreen != null)
+        {
+            DevicePromptBar.Attach(winScreen.gameObject, DevicePromptContext.MenuButtons);
+        }
 
         if (background != null && backgroundMain != null)
+        {
             background.sprite = backgroundMain;
+            CutsceneResponsiveScaler.UpdateAspectRatio(background);
+        }
 
         area = creditsContent.parent as RectTransform;
 
@@ -65,7 +80,14 @@ public class Credits : MonoBehaviour
 
     private void Update()
     {
-        if (finished) return;
+        if (finished)
+        {
+            if (winScreen != null && winScreen.enabled)
+            {
+                UIControllerNavigation.EnsureSelectionOnNavigate(winScreen.gameObject);
+            }
+            return;
+        }
 
         // Boil the background.
         boilTimer += Time.unscaledDeltaTime;
@@ -77,7 +99,7 @@ public class Credits : MonoBehaviour
         }
 
         // Skip.
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (GameInput.WasPausePressedThisFrame() || GameInput.WasUICancelPressedThisFrame())
         {
             Finish();
             return;
@@ -89,8 +111,11 @@ public class Credits : MonoBehaviour
         timer += Time.unscaledDeltaTime;
         if (timer < startDelay) return;
 
-        // Roll upward; hold Space or the mouse button to speed up.
-        bool fast = Input.GetKey(KeyCode.Space) || Input.GetMouseButton(0);
+        // Roll upward; hold Space, left mouse button, or controller UI Submit (A / Cross) to speed up.
+        bool keyFast = Keyboard.current != null && Keyboard.current.spaceKey.isPressed;
+        bool mouseFast = Mouse.current != null && Mouse.current.leftButton.isPressed;
+        bool padFast = GameInput.IsUISubmitHeld();
+        bool fast = keyFast || mouseFast || padFast;
         float speed = scrollSpeed * (fast ? fastMultiplier : 1f);
 
         Vector2 pos = creditsContent.anchoredPosition;
@@ -108,8 +133,14 @@ public class Credits : MonoBehaviour
     {
         finished = true;
         CancelInvoke();
+        SaveSystem.MarkGameCompleted();
+        if (rollingPromptBar != null) rollingPromptBar.SetVisible(false);
 
-        winScreen.enabled = true;
+        if (winScreen != null)
+        {
+            winScreen.enabled = true;
+            UIControllerNavigation.SelectFirstSelectable(winScreen.gameObject);
+        }
 
         //if (LoadingScreenManager.Instance != null)
         //    LoadingScreenManager.Instance.LoadScene(nextSceneName);

@@ -25,10 +25,17 @@ public class PlayerCam : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        float mouseX = Input.GetAxis("Mouse X")* Time.deltaTime*sensX;
-        float mouseY = Input.GetAxis("Mouse Y") * Time.deltaTime * sensY;
-        xRot -= mouseY;
-        yRot += mouseX;
+        Vector2 mouseDelta = GameInput.ReadMouseDelta();
+        Vector2 stickDelta = GameInput.ReadLookStick();
+
+        float sensMultiplier = SettingsMenu.CameraSensitivity;
+        float mouseX = mouseDelta.x * 0.1f * Time.deltaTime * sensX * sensMultiplier;
+        float mouseY = mouseDelta.y * 0.1f * Time.deltaTime * sensY * sensMultiplier;
+        float stickX = stickDelta.x * (sensX * 0.45f) * sensMultiplier * Time.deltaTime;
+        float stickY = stickDelta.y * (sensY * 0.35f) * sensMultiplier * Time.deltaTime;
+
+        xRot -= mouseY + stickY;
+        yRot += mouseX + stickX;
         
         xRot = Mathf.Clamp(xRot, -90f, 90f);
         
