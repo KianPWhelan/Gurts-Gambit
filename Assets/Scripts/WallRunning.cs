@@ -80,8 +80,15 @@ public class WallRunning : MonoBehaviour
 
     void Update()
     {
-        move.hasJumped = true;
+        if (move == null) return;
         wallRunForce = move.moveSpeed;
+
+        if (move.IsLedgeGrabbing || move.IsMantling || move.IsGroundPounding)
+        {
+            if (move.wallRunning) StopWallRun();
+            return;
+        }
+
         if (!move.unlockedWallRun)
         {
             return;
@@ -89,7 +96,7 @@ public class WallRunning : MonoBehaviour
         CheckForWalls();
         StateMachine();
 
-        if (!move.wallRunning)
+        if (!move.wallRunning && !move.IsLedgeGrabbing && !move.IsMantling && !move.IsGroundPounding)
         {
             animator.SetBool(WRLHash, false);
             animator.SetBool(WRRHash, false);
@@ -204,6 +211,7 @@ public class WallRunning : MonoBehaviour
         {
             move.CancelDive();
         }
+        GameManager.instance?.RecordMoveUsed("WallRun");
         move.wallRunning = true;
         wallRunTimer = 0f;
         rb.useGravity = false;
@@ -271,6 +279,22 @@ public class WallRunning : MonoBehaviour
         move.wallRunning = false;
     }
 
+    public void ForceStopWallRunForLedge()
+    {
+        if (move != null && move.wallRunning)
+        {
+            StopWallRun();
+        }
+    }
+
+    public void ResetWallRunCooldown()
+    {
+        CancelInvoke(nameof(ResetWallRun));
+        canWallRun = true;
+        wallRunTimer = 0f;
+        if (move != null) move.cantJumpWallRun = false;
+    }
+
     private void ResetWallRun()
     {
         canWallRun = true;
@@ -292,6 +316,8 @@ public class WallRunning : MonoBehaviour
 
         rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
         rb.AddForce(forceToApply, ForceMode.VelocityChange);
+        move?.ResetDiveToken();
+        move?.ActivateVariableJump();
 
         Invoke(nameof(ResetWallRun), wallRunCooldown);
         move.wallRunning = false;

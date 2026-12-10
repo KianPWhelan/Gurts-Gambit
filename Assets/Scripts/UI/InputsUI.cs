@@ -197,7 +197,11 @@ public class InputsUI : MonoBehaviour
 
     public void ReturnToMainMenu()
     {
-        GameManager.instance.ResetGameManager();
+        if (GameManager.instance != null)
+        {
+            GameManager.instance.FinalizeAndSaveRunStats(wonRun: false, quitEarly: true);
+            GameManager.instance.ResetGameManager();
+        }
         if (LoadingScreenManager.Instance)
         {
             LoadingScreenManager.Instance.LoadScene("MainMenu");
@@ -215,8 +219,7 @@ public class InputsUI : MonoBehaviour
 
     public void EndlessMode()
     {
-        GameManager.instance.endlessMode = true;
-        GameManager.instance.pendingEndlessCardSelection = true;
+        GameManager.instance.BeginEndlessModeContinuation();
         if (LoadingScreenManager.Instance)
         {
             LoadingScreenManager.Instance.LoadScene("Main");

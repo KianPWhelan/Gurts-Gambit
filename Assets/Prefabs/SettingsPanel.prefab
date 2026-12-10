@@ -673,7 +673,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Camera
+  m_text: Camera Sensitivity
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f3d5adf2db200b44ba5d794422c3aeae, type: 2}
   m_sharedMaterial: {fileID: -70314580205173935, guid: f3d5adf2db200b44ba5d794422c3aeae, type: 2}

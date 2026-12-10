@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using System.Collections;
 using System.Text;
 
@@ -151,6 +151,9 @@ public class PlayerMovement : MonoBehaviour
         invincibleEndTime = Time.time + invincibilityDuration;
         SetInvincibleFlag(true);
         if (diving || alreadyDived) CancelDive();
+        if (groundPounding) CancelGroundPound();
+        if (ledgeGrabbing || mantling) CancelLedgeGrabAndMantle();
+        ResetJumpChain();
 
         OnDamaged?.Invoke(amount);
         OnHealthChanged?.Invoke(health, maxHealth);
@@ -172,7 +175,10 @@ public class PlayerMovement : MonoBehaviour
         IsDead = true;
         movementEnabled = false;
         hasPendingKnockback = false;
-        if (GameManager.instance != null) GameManager.instance.StopAllTimers();
+        if (GameManager.instance != null)
+        {
+            GameManager.instance.FinalizeAndSaveRunStats(wonRun: false, quitEarly: false);
+        }
         OnDeath?.Invoke();
         VoiceDirector.PlayYoDeath();
         if (reloadSceneOnDeath) StartCoroutine(ReloadAfterDeath());
@@ -210,6 +216,37 @@ public class PlayerMovement : MonoBehaviour
     {
         if (invincibleFlag && !IsInvincible) SetInvincibleFlag(false);
     }
+
+    [Header("Triple Jump Chain (Linked to Double Jump)")]
+    public bool unlockedTripleJump;
+    [Tooltip("Grace window (seconds) after touching the ground to input the next jump in the chain (Odyssey ~0.25s).")]
+    [SerializeField] private float tripleJumpLandGraceDuration = 0.25f;
+    [Tooltip("Minimum horizontal direction alignment (dot product) between consecutive jumps in the chain.")]
+    [Range(0f, 1f)]
+    [SerializeField] private float tripleJumpMinDirectionDot = 0.55f;
+    [Tooltip("Minimum horizontal speed or directional movement required to advance the jump chain.")]
+    [SerializeField] private float tripleJumpMinMoveSpeed = 2.0f;
+    [Tooltip("Vertical jump multiplier for Triple Jump relative to jumpForce (Backflip is 1.32x; 1.50x gives higher arc).")]
+    [SerializeField] private float tripleJumpForceMultiplier = 1.50f;
+    [Tooltip("Additional forward horizontal speed added on Triple Jump takeoff.")]
+    [SerializeField] private float tripleJumpForwardBoost = 6.0f;
+    [Tooltip("Forward horizontal speed multiplier relative to current moveSpeed on Triple Jump.")]
+    [SerializeField] private float tripleJumpSpeedMultiplier = 1.55f;
+    [Tooltip("Minimum forward horizontal speed on Triple Jump takeoff (m/s).")]
+    [SerializeField] private float tripleJumpMinForwardSpeed = 14.5f;
+    [SerializeField] private float tripleJumpSpinDuration = 0.58f;
+    [Tooltip("Y-axis twirl degrees added onto the Triple Jump flip for extra visual feedback.")]
+    [SerializeField] private float tripleJumpTwirlDegrees = 360f;
+
+    private int jumpChainStep;
+    private bool jumpChainAwaitingLanding;
+    private bool leftGroundSinceChainJump;
+    private float jumpChainLandTime = float.NegativeInfinity;
+    private Vector3 jumpChainDir = Vector3.forward;
+    private bool tripleJumping;
+    private float tripleJumpHorizCap;
+    private Quaternion tripleJumpSavedLocalRot = Quaternion.identity;
+    private Coroutine tripleJumpSpinCoroutine;
     
     [Header("Jumping")]
     public float jumpForce;
@@ -223,6 +260,17 @@ public class PlayerMovement : MonoBehaviour
     public int JumpsLeft;
     public bool hasJumped;
     private float djTime;
+
+    [Header("Variable Jump Height")]
+    [Tooltip("Holds full original jump height while Jump is held; releasing Jump early cuts upward velocity and adds extra gravity until apex.")]
+    [SerializeField] private bool enableVariableJumpHeight = true;
+    [Range(0.20f, 0.85f)]
+    [SerializeField] private float jumpReleaseVelocityCut = 0.42f;
+    [SerializeField] private float earlyReleaseExtraGravity = 34f;
+    [SerializeField] private float minVariableJumpHoldTime = 0.05f;
+    [SerializeField] private float groundedTakeoffGrace = 0.14f;
+    private bool isVariableJumpActive;
+    private bool variableJumpCutApplied;
     
     
     [Header("Crouching")] 
@@ -292,7 +340,144 @@ public class PlayerMovement : MonoBehaviour
     public bool crouching;
     private bool alreadyDived = false;
     private Coroutine diveCoroutine;
+    private Coroutine dashCoroutine;
     private WallRunning wallRunScript;
+
+    [Header("Slide")]
+    [Tooltip("Extra acceleration gained per second when sliding down an incline (< 90 deg toward ground).")]
+    [SerializeField] private float slideDownhillAccel = 28f;
+    [Tooltip("Proportional viscous friction applied per second when sliding on flat ground.")]
+    [SerializeField] private float slideFlatViscousFriction = 0.72f;
+    [Tooltip("Linear friction decay per second when sliding across flat / straight terrain.")]
+    [SerializeField] private float slideFlatDecay = 2.6f;
+    [Tooltip("Extra braking decay per second applied when sliding uphill.")]
+    [SerializeField] private float slideUphillExtraDecay = 24f;
+    [SerializeField] private float maxSlideSpeed = 30f;
+    [SerializeField] private float slideMinContinueSpeed = 1.8f;
+    [SerializeField] private float slideMinSlopeEntrySpeed = 13.5f;
+    [SerializeField] private float slideFlatEntryBoost = 2.0f;
+    [SerializeField] private float maxLedgeSlideExitSpeed = 16.5f;
+    [SerializeField] private float slideSteerRate = 2.4f;
+    private float currentSlideSpeed;
+    private Vector3 slideDir = Vector3.forward;
+    private float lastAirHorizSpeed;
+    private float lastAirDownwardSpeed;
+    private float lastAirTimestamp = float.NegativeInfinity;
+    private bool wasGroundedPrevFrame;
+
+    [Header("Landing Momentum Grace Period")]
+    [Tooltip("Duration (seconds) after touching ground where carried jump/dive/air speed is preserved without instant walkSpeed clamping.")]
+    [SerializeField] private float landingMomentumGraceDuration = 0.24f;
+    [Tooltip("Linear damping applied during the landing grace window so jump-chaining & jump-sliding stay fluid.")]
+    [SerializeField] private float landingGraceDrag = 0.25f;
+    [Tooltip("Hard upper horizontal speed ceiling for jump-chaining and jump-sliding (prevents infinite compounding speed).")]
+    [SerializeField] private float maxChainMomentumSpeed = 22f;
+    private float landingMomentumGraceEndTime = float.NegativeInfinity;
+    private float preLandHorizSpeed;
+    private float landingPreservedSpeed;
+
+    private bool HasDirectionalMoveInput =>
+        (horizontal * horizontal + vertical * vertical) > 0.04f || GameInput.ReadMove().sqrMagnitude > 0.04f;
+
+    private bool InLandingMomentumGrace =>
+        grounded && Time.time < landingMomentumGraceEndTime &&
+        (Time.time - lastJumpTime) > 0.22f &&
+        !dashing && !InKnockback && HasDirectionalMoveInput;
+
+    [Header("Backflip (Linked to Crouch)")]
+    public bool unlockedBackflip = true;
+    [Tooltip("Continuous crouch hold duration (s) on ground required before Jump performs a high Backflip.")]
+    [SerializeField] private float backflipRequiredCrouchTime = 0.22f;
+    [Tooltip("Jump velocity multiplier applied to Backflip relative to regular jumpForce.")]
+    [SerializeField] private float backflipJumpForceMultiplier = 1.32f;
+    [SerializeField] private float backflipBackwardSpeed = 6.2f;
+    [SerializeField] private float backflipFlipSpinDuration = 0.48f;
+    private float crouchHeldOnGroundTime;
+    private bool backflipping;
+    private Coroutine backflipFlipCoroutine;
+
+    [Header("Long Jump (Linked to Crouch)")]
+    public bool unlockedLongJump = true;
+    [Tooltip("Time window (s) after pressing Crouch while moving where pressing Jump triggers Long Jump.")]
+    [SerializeField] private float longJumpComboWindow = 0.22f;
+    [Tooltip("Grace delay (s) before Crouch slowdown/squash triggers while moving so Long Jump / Slide inputs stay unhindered.")]
+    [SerializeField] private float crouchMoveGraceDelay = 0.14f;
+    [Tooltip("Minimum recent moving speed (m/s) required to trigger Long Jump instead of Backflip.")]
+    [SerializeField] private float longJumpMinMoveSpeed = 3.0f;
+    [SerializeField] private float longJumpForwardSpeed = 19.5f;
+    [SerializeField] private float longJumpUpVelocity = 9.0f;
+    [SerializeField] private float longJumpUpImpulse = 5.5f;
+    [Range(0f, 1f)]
+    [SerializeField] private float longJumpAirSteerInfluence = 0.22f;
+    [Tooltip("Fraction of Long Jump horizontal speed kept when cancelling directly into a mid-air Double Jump.")]
+    [Range(0.4f, 1f)]
+    [SerializeField] private float longJumpDoubleJumpCarryMultiplier = 0.72f;
+    private bool longJumping;
+    private Vector3 longJumpDir = Vector3.forward;
+    private float lastCrouchPressForComboTime = float.NegativeInfinity;
+    private float preCrouchMoveSpeed;
+    private Vector3 preCrouchMoveDir = Vector3.forward;
+    private float lastMovingForLongJumpTime = float.NegativeInfinity;
+
+    [Header("Ground Pound")]
+    [SerializeField] private float groundPoundWindupDuration = 0.322f;
+    [SerializeField] private float groundPoundFallSpeed = 38f;
+    [SerializeField] private float groundPoundDiveForwardMultiplier = 1.25f;
+    [SerializeField] private float groundPoundDiveMinSpeed = 16f;
+    [SerializeField] private float groundPoundDiveUpwardBoost = 11f;
+    private bool groundPounding;
+    private bool alreadyGroundPounded;
+    private Quaternion groundPoundSavedLocalRot = Quaternion.identity;
+    private Coroutine groundPoundCoroutine;
+
+    [Header("Ledge Grab & Mantle")]
+    [SerializeField] private float ledgeDetectDistance = 0.95f;
+    [SerializeField] private float ledgeDetectRadius = 0.25f;
+    [SerializeField] private float ledgeMinGrabHeight = -0.15f;
+    [SerializeField] private float ledgeMaxGrabHeight = 1.35f;
+    [SerializeField] private float ledgeHangBackOffset = 0.52f;
+    [SerializeField] private float ledgeHangDownOffset = 0.72f;
+    [SerializeField] private float ledgeMantleDuration = 0.18f;
+    [SerializeField] private float ledgeWallJumpUpForce = 15f;
+    [SerializeField] private float ledgeWallJumpOutForce = 14f;
+    [SerializeField] private float ledgeRegrabCooldown = 0.35f;
+    [SerializeField] private float ledgeSettleLockDuration = 0.14f;
+    private bool ledgeGrabbing;
+    private bool mantling;
+    private Vector3 ledgeHangPos;
+    private Vector3 ledgeTopPoint;
+    private Vector3 ledgeWallNormal;
+    private float ledgeGrabCooldownEnd = float.NegativeInfinity;
+    private float ledgeControlReadyTime = float.NegativeInfinity;
+    private Coroutine mantleCoroutine;
+
+    public bool IsGroundPounding => groundPounding;
+    public bool IsLedgeGrabbing => ledgeGrabbing;
+    public bool IsMantling => mantling;
+    public bool CanGroundPound =>
+        movementEnabled && !IsDead && !grounded && !wallRunning && !diving &&
+        !groundPounding && !ledgeGrabbing && !mantling && !alreadyGroundPounded && !InKnockback;
+
+    public bool IsSlideUsableForHUD =>
+        movementEnabled && !IsDead && unlockedSlide && grounded && !diving && !dashing && !groundPounding && !wallRunning && !InKnockback &&
+        (sliding || IsEligibleToStartSlideNow());
+
+    public bool IsBackflipUsableForHUD =>
+        movementEnabled && !IsDead && unlockedBackflip && grounded && !sliding && !diving && !dashing &&
+        !groundPounding && !wallRunning && GameInput.IsCrouchHeld(crouchKey) &&
+        crouchHeldOnGroundTime >= backflipRequiredCrouchTime;
+
+    public bool IsLongJumpUsableForHUD =>
+        movementEnabled && !IsDead && unlockedLongJump && grounded && !diving && !dashing && !groundPounding &&
+        (Time.time - lastMovingForLongJumpTime <= 0.25f && preCrouchMoveSpeed >= longJumpMinMoveSpeed);
+
+    public int TripleJumpChainStep => jumpChainStep;
+
+    public bool IsTripleJumpUsableForHUD =>
+        movementEnabled && !IsDead && (unlockedTripleJump || JumpCount > 1) &&
+        !diving && !dashing && !sliding && !crouching && !wallRunning && !groundPounding &&
+        !ledgeGrabbing && !mantling && !InKnockback && !hasDoubleJumped &&
+        (grounded || canCoyoteJump || jumpChainStep > 0 || tripleJumping);
     
     //Unlocked Abilities as Booleans
     //Temp true. All False on game start
@@ -308,13 +493,34 @@ public class PlayerMovement : MonoBehaviour
     private Vector3 crouchScale;
     private Vector3 startScale;
 
+    private struct CapsuleColliderState
+    {
+        public CapsuleCollider collider;
+        public float baseHeight;
+        public Vector3 baseCenter;
+        public float baseRadius;
+    }
+
+    private struct BoxColliderState
+    {
+        public BoxCollider collider;
+        public Vector3 baseSize;
+        public Vector3 baseCenter;
+    }
+
+    private readonly System.Collections.Generic.List<CapsuleColliderState> bodyCapsuleColliders =
+        new System.Collections.Generic.List<CapsuleColliderState>();
+    private readonly System.Collections.Generic.List<BoxColliderState> bodyBoxColliders =
+        new System.Collections.Generic.List<BoxColliderState>();
+    private bool colliderCurrentlyShrunk;
+
 
     public bool movementEnabled = true;
     
     public Transform playerModel;
     public float turnspeed = 720f;
     
-    private readonly float coyoteTimeMax = .20f;
+    private readonly float coyoteTimeMax = 0.25f;
     private float lastGroundTime = -10f;
     private float lastJumpTime = -10f;
     private float coyoteTimeCurr = 0f;
@@ -368,6 +574,10 @@ public class PlayerMovement : MonoBehaviour
 
         CaptureBaseSpeeds();
         RefreshUpgradesFromGameManager();
+        if (gm == null)
+        {
+            unlockedTripleJump = JumpCount > 1;
+        }
 
         bool freezeForEndlessCardPick = gm != null && gm.IsEndlessIntroCardSelectActive;
         movementEnabled = !freezeForEndlessCardPick;
@@ -376,14 +586,16 @@ public class PlayerMovement : MonoBehaviour
             SetExternalInvulnerable(true);
         }
 
-        // Yo's invincibility flash; added here so no prefab wiring is needed.
+        // Yo's invincibility flash & standalone Odyssey drop shadow; added here so no prefab wiring is needed.
         if (GetComponentInChildren<PlayerDamageFlash>(true) == null) gameObject.AddComponent<PlayerDamageFlash>();
+        if (GetComponentInChildren<PlayerShadowProjector>(true) == null) gameObject.AddComponent<PlayerShadowProjector>();
 
         readyToJump = true;
         
         startYscale = transform.localScale.y;
         crouchScale = new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
         startScale = new Vector3(transform.localScale.x, startYscale, transform.localScale.z);
+        CaptureBodyColliders();
         Debug.Log($"[{name}] mass={rb.mass} drag={rb.linearDamping} walk={walkSpeed} sprint={sprintSpeed} " +
              $"movers={FindObjectsByType<PlayerMovement>().Length} " +
              $"bodies={GetComponentsInChildren<Rigidbody>().Length}");
@@ -412,11 +624,16 @@ public class PlayerMovement : MonoBehaviour
         if (gm == null) return;
 
         unlockedCrouch = gm.HasAbility(Ability.Crouch);
+        unlockedSlide = unlockedCrouch;
+        unlockedBackflip = unlockedCrouch;
+        unlockedLongJump = unlockedCrouch;
         unlockedDash = gm.HasAbility(Ability.Dash);
         unlockedDive = gm.HasAbility(Ability.Dive);
         unlockedWallRun = gm.HasAbility(Ability.WallRun);
         unlockedSprint = gm.HasAbility(Ability.Sprint);
-        JumpCount = 1 + (gm.HasAbility(Ability.DoubleJump) ? 1 : 0);
+        bool hasDoubleJump = gm.HasAbility(Ability.DoubleJump);
+        JumpCount = 1 + (hasDoubleJump ? 1 : 0);
+        unlockedTripleJump = hasDoubleJump;
         JumpsLeft = JumpCount;
 
         sprintSpeed = baseSprintSpeed + gm.bonusSprintSpeed;
@@ -431,111 +648,234 @@ public class PlayerMovement : MonoBehaviour
     private void Update()
     {
         UpdateInvincibility();
-        //Debug.Log($"Jumps: {JumpsLeft}");
         grounded = Physics.Raycast(groundCheck.position, Vector3.down, playerHeight * 0.5f + 0.3f, whatIsGround);
 
-        if (grounded && !wallRunning)
+        if (ledgeGrabbing)
         {
-            // Don't refresh coyote time in the few frames right after a jump
+            UpdateLedgeGrab();
+            UpdateScaleAndHitbox();
+            UpdateAnimator();
+            return;
+        }
+
+        if (mantling)
+        {
+            UpdateScaleAndHitbox();
+            UpdateAnimator();
+            return;
+        }
+
+        if (grounded && !wallRunning && !groundPounding)
+        {
+            // Only refresh landing state once past the initial jump takeoff frames.
             lastGroundTime = Time.time;
-            if (Time.time - lastJumpTime > 0.2f)
+            if (Time.time - lastJumpTime > Mathf.Max(0.2f, jumpCooldown))
             {
                 coyoteTimeCurr = 0f;
                 timeRanOut = false;
-                canCoyoteJump = true;
+                canCoyoteJump = false;
+                ResetJump();
+                hasDoubleJumped = false;
+                hasJumped = false;
+                actuallyJumped = false;
+                backflipping = false;
+                longJumping = false;
+                JumpsLeft = JumpCount;
+                if (!diving) alreadyDived = false;
+                alreadyGroundPounded = false;
             }
-            ResetJump();
-            hasDoubleJumped = false;
-            hasJumped = false;
-            actuallyJumped = false;
-            if (!diving) alreadyDived = false;
+
+            // Triple Jump chain landing & Odyssey-style grace window tracking.
+            if (jumpChainStep > 0 && jumpChainAwaitingLanding &&
+                (leftGroundSinceChainJump || Time.time - lastJumpTime > 0.2f))
+            {
+                if (jumpChainStep >= 3)
+                {
+                    ResetJumpChain();
+                }
+                else
+                {
+                    jumpChainAwaitingLanding = false;
+                    jumpChainLandTime = Time.time;
+                }
+            }
+            else if (jumpChainStep > 0 && !jumpChainAwaitingLanding &&
+                     (Time.time - jumpChainLandTime > tripleJumpLandGraceDuration || crouching || sliding || InKnockback))
+            {
+                ResetJumpChain();
+            }
         }
-        
-        if (!grounded && !actuallyJumped && !diving && !wallRunning && !timeRanOut)
+        else if (!grounded && !wallRunning)
         {
-            
-            coyoteTimeCurr += Time.deltaTime;
-            canCoyoteJump = coyoteTimeCurr <= coyoteTimeMax;
-
-            if (coyoteTimeCurr > coyoteTimeMax)
+            if (jumpChainAwaitingLanding)
             {
-                timeRanOut = true;
+                leftGroundSinceChainJump = true;
             }
-
-            if (timeRanOut)
+            bool coyoteEligible = !actuallyJumped && !hasJumped && !diving && !groundPounding && !timeRanOut;
+            if (coyoteEligible)
             {
-                JumpsLeft--;
+                coyoteTimeCurr += Time.deltaTime;
+                if (coyoteTimeCurr <= coyoteTimeMax)
+                {
+                    canCoyoteJump = true;
+                }
+                else
+                {
+                    canCoyoteJump = false;
+                    timeRanOut = true;
+                    // Walking off a ledge without jumping consumes only the grounded jump, keeping Double Jump available.
+                    if (JumpsLeft >= JumpCount)
+                    {
+                        JumpsLeft = Mathf.Max(0, JumpCount - 1);
+                    }
+                }
             }
-
+            else
+            {
+                canCoyoteJump = false;
+            }
         }
-        
+        else
+        {
+            canCoyoteJump = false;
+            if (wallRunning && jumpChainStep > 0)
+            {
+                ResetJumpChain();
+            }
+        }
+
         if (!wallRunning)
         {
             RotateToInput();
         }
-        
-            //Checking if grounded
-            
-            Inputs();
 
-            //Double jump count (if we have them)
-            if ((grounded || wallRunning) && Time.time - lastJumpTime > 0.2f && !hasJumped)
+        Inputs();
+
+        if (!wallRunning && !grounded && !groundPounding && !diving && !InKnockback)
+        {
+            TryGrabLedge();
+            if (ledgeGrabbing)
             {
-                JumpsLeft = JumpCount;
+                UpdateScaleAndHitbox();
+                UpdateAnimator();
+                return;
             }
+        }
 
-            //Change movespeed when wr
-            if (wallRunning)
+        // Keep jump count synced when wall running (without running after a jump takeoff).
+        if (wallRunning && Time.time - lastJumpTime > 0.2f && !hasJumped)
+        {
+            JumpsLeft = JumpCount;
+            alreadyDived = false;
+            alreadyGroundPounded = false;
+        }
+
+        if (wallRunning)
+        {
+            moveSpeed = wallRunSpeed;
+        }
+
+        // Track airborne horizontal & vertical fall speed for jump/dive-to-slide momentum carry.
+        if (!grounded && !wallRunning && !ledgeGrabbing && !mantling)
+        {
+            float airHoriz = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z).magnitude;
+            preLandHorizSpeed = airHoriz;
+            lastAirHorizSpeed = Mathf.Max(lastAirHorizSpeed * (1f - Time.deltaTime * 1.4f), airHoriz);
+            if (rb.linearVelocity.y < 0f)
             {
-                moveSpeed = wallRunSpeed;
+                lastAirDownwardSpeed = Mathf.Max(lastAirDownwardSpeed, -rb.linearVelocity.y);
             }
-
-
-            //(Lerp crouch for smoothness)
-            if (GameInput.IsCrouchHeld(crouchKey) && unlockedCrouch)
+            lastAirTimestamp = Time.time;
+        }
+        else if (grounded && !wasGroundedPrevFrame)
+        {
+            if (!groundPounding && !wallRunning && !InKnockback && HasDirectionalMoveInput)
             {
-                transform.localScale = Vector3.Lerp(transform.localScale, crouchScale, 10f * Time.deltaTime);
-                if (transform.localScale.y < crouchYScale + 0.1f)
+                landingMomentumGraceEndTime = Time.time + landingMomentumGraceDuration;
+                // Strictly preserve ONLY the true horizontal speed Yo actually had right before touching ground (no spike).
+                Vector3 currentFlat = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+                float trueAirSpeed = Mathf.Min(maxChainMomentumSpeed, Mathf.Max(currentFlat.magnitude, preLandHorizSpeed));
+                landingPreservedSpeed = trueAirSpeed;
+
+                if (trueAirSpeed > walkSpeed + 0.5f && currentFlat.magnitude < trueAirSpeed - 0.1f && currentFlat.sqrMagnitude > 0.01f)
                 {
-                    transform.localScale =
-                        new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
+                    Vector3 carryDir = currentFlat.normalized;
+                    rb.linearVelocity = new Vector3(carryDir.x * trueAirSpeed, rb.linearVelocity.y, carryDir.z * trueAirSpeed);
                 }
             }
-
-            //SpeedControl();
-            StateHandler();
-
-            //Drag
-        
-            if (GameInput.WasDivePressedThisFrame(DiveKey))
+            else
             {
-                if (!diving && !alreadyDived)
-                {
-                    TryDive();
-                }
+                landingMomentumGraceEndTime = float.NegativeInfinity;
+                landingPreservedSpeed = 0f;
             }
 
-            //Detect if dash
-            if (GameInput.WasSprintPressedThisFrame(sprintKey))
+            // Landed this frame; TryEvaluateSlideStart below will consume air momentum if Crouch is held.
+            if (!GameInput.IsCrouchHeld(crouchKey))
             {
-                if (Time.time - lastShiftPress <= doubleTapWindow && unlockedDash)
-                {
-                    state = MovementState.dashing;
-                    TryDash();
-                }
-                //Guarantee either order works.
-                else if (GameInput.IsCrouchHeld(crouchKey) && GameInput.IsSprintHeld(sprintKey) && unlockedSlide)
-                {
-                    TrySlide();
-                }
+                preLandHorizSpeed = 0f;
+                lastAirHorizSpeed = 0f;
+                lastAirDownwardSpeed = 0f;
+            }
+        }
 
-                lastShiftPress = Time.time;
+        // Track continuous crouch hold duration for Backflip (works even before delayed Crouch enters) and pre-crouch move speed for Long Jump.
+        bool eligibleForCrouchHoldTimer = grounded && unlockedCrouch && !sliding && !diving && !dashing &&
+                                          !wallRunning && !groundPounding && !ledgeGrabbing && !mantling &&
+                                          !longJumping && !backflipping && !InKnockback &&
+                                          (Time.time - lastJumpTime > 0.2f) && GameInput.IsCrouchHeld(crouchKey);
+        if (eligibleForCrouchHoldTimer)
+        {
+            crouchHeldOnGroundTime += Time.deltaTime;
+        }
+        else
+        {
+            crouchHeldOnGroundTime = 0f;
+        }
+
+        if (grounded && !crouching && !sliding && !diving && !GameInput.IsCrouchHeld(crouchKey))
+        {
+            Vector3 curFlat = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+            float curMag = curFlat.magnitude;
+            if (curMag > 0.5f || HasDirectionalMoveInput)
+            {
+                preCrouchMoveSpeed = Mathf.Max(curMag, HasDirectionalMoveInput ? walkSpeed : 0f);
+                Vector3 inDir = GetInputDir();
+                preCrouchMoveDir = inDir.sqrMagnitude > 0.01f
+                    ? inDir.normalized
+                    : (curMag > 0.5f ? curFlat.normalized : (playerModel != null ? playerModel.forward : orientation.forward));
+                lastMovingForLongJumpTime = Time.time;
+            }
+        }
+
+        // Continuously check ground-exclusive Slide initiation when fast or on a downward slope while holding Crouch
+        TryEvaluateSlideStart();
+
+        StateHandler();
+
+        if (!groundPounding && GameInput.WasDivePressedThisFrame(DiveKey))
+        {
+            if (!diving && !alreadyDived)
+            {
+                if (sliding) StopSlide(keepVelocity: false);
+                TryDive();
+            }
+        }
+
+        // Detect if dash (ground slide + sprint is handled via TryEvaluateSlideStart / StartSlide)
+        if (!groundPounding && GameInput.WasSprintPressedThisFrame(sprintKey))
+        {
+            if (Time.time - lastShiftPress <= doubleTapWindow && unlockedDash)
+            {
+                state = MovementState.dashing;
+                TryDash();
             }
 
-            UpdateAnimator();
-      //  Debug.Log($"grounded={grounded} state={state} drag={rb.linearDamping} " +
-      //$"speed={new Vector3(rb.linearVelocity.x, 0, rb.linearVelocity.z).magnitude:F1} " + $"damping={rb.linearDamping}");
+            lastShiftPress = Time.time;
+        }
 
+        UpdateScaleAndHitbox();
+        wasGroundedPrevFrame = grounded;
+        UpdateAnimator();
     }
 
     
@@ -551,24 +891,25 @@ public class PlayerMovement : MonoBehaviour
         Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
         bool isMoving = grounded && flatVel.magnitude > 0.7f;
 
-        animator.SetBool(IdleHash, !isMoving && !diving && grounded && !wallRunning);
-        animator.SetBool(WalkHash, isMoving && !diving && grounded && !wallRunning && !sprinting);
-        animator.SetBool(RunHash, isMoving && !diving && grounded && !wallRunning && sprinting);
+        animator.SetBool(IdleHash, !isMoving && !diving && !sliding && !groundPounding && grounded && !wallRunning);
+        animator.SetBool(WalkHash, isMoving && !diving && !sliding && !groundPounding && grounded && !wallRunning && !sprinting);
+        animator.SetBool(RunHash, isMoving && !diving && !sliding && !groundPounding && grounded && !wallRunning && sprinting);
         
-        if (isMoving && !diving && grounded && !wallRunning && sprinting && unlockedSprint)
+        if (isMoving && !diving && !sliding && !groundPounding && grounded && !wallRunning && sprinting && unlockedSprint)
         {
             animator.SetFloat(speedHash, 1.5f);
         }
 
-        animator.SetBool(JumpHash, hasJumped && !diving && !grounded && !wallRunning);
-        animator.SetBool(DiveHash, diving && !wallRunning);
-        animator.SetBool(FallHash, !diving && !grounded && !wallRunning);
-        if (!grounded || !sprinting || diving || wallRunning)
+        animator.SetBool(JumpHash, (hasJumped || backflipping || longJumping) && !diving && !sliding && !groundPounding && !grounded && !wallRunning);
+        // Use Dive animation as placeholder for Slide; use Falling animation as placeholder for Ground Pound so combos reset cleanly.
+        animator.SetBool(DiveHash, (diving || sliding) && !groundPounding && !wallRunning);
+        animator.SetBool(FallHash, groundPounding || (!diving && !sliding && !grounded && !wallRunning));
+        if (!grounded || !sprinting || diving || sliding || groundPounding || wallRunning)
         {
             animator.SetFloat(speedHash, 1f);
         }
         
-        animator.SetBool(doubleJHash, hasDoubleJumped);
+        animator.SetBool(doubleJHash, hasDoubleJumped && !groundPounding);
         //animator.SetBool(DJFallHash, hasDoubleJumped);     
         
         
@@ -596,7 +937,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void RotateToInput()
     {
-        if (!movementEnabled || dashing || diving) return;
+        if (!movementEnabled || dashing || diving || longJumping || groundPounding || ledgeGrabbing || mantling || tripleJumpSpinCoroutine != null) return;
         Vector3 inputDir = GetInputDir();
         if (inputDir.sqrMagnitude < 0.01f) return;
         Quaternion target = Quaternion.LookRotation(inputDir);
@@ -613,7 +954,25 @@ public class PlayerMovement : MonoBehaviour
             rb.AddForce(pendingKnockback, ForceMode.VelocityChange);
         }
 
+        if (ledgeGrabbing || mantling)
+        {
+            rb.useGravity = false;
+            rb.linearDamping = 0f;
+            return;
+        }
+
+        HandleVariableJumpHeight();
         ApplyDrag();
+        if (sliding)
+        {
+            UpdateSlidePhysics(Time.fixedDeltaTime);
+            return;
+        }
+        if (longJumping)
+        {
+            UpdateLongJumpPhysics(Time.fixedDeltaTime);
+            return;
+        }
         SpeedControl();
         Movement();
     }
@@ -623,6 +982,12 @@ public class PlayerMovement : MonoBehaviour
         if (wallRunning)
         {
             alreadyDived = false;
+            alreadyGroundPounded = false;
+            return;
+        }
+        if (groundPounding || sliding)
+        {
+            rb.linearDamping = 0f;
             return;
         }
         if (InKnockback)
@@ -632,7 +997,7 @@ public class PlayerMovement : MonoBehaviour
         }
         if (grounded && !dashing && !sliding && !diving)
         {
-            rb.linearDamping = groundDrag;
+            rb.linearDamping = (InLandingMomentumGrace && rb.linearVelocity.y <= 0.5f) ? landingGraceDrag : groundDrag;
         }
         else
             rb.linearDamping = 1;
@@ -647,78 +1012,244 @@ public class PlayerMovement : MonoBehaviour
         horizontal = moveInput.x;
         vertical = moveInput.y;
 
-        bool jumpedThisFrame = false;
+        if (ledgeGrabbing || mantling) return;
 
-        if (canCoyoteJump && GameInput.WasJumpPressedThisFrame(jumpKey) && !diving)
+        // Ground Pound cancels (allowed during either wind-up or downward plummet)
+        if (groundPounding)
         {
-            canCoyoteJump = false;
-            if (!movementEnabled) return;
-            
-            Jump();
-            hasJumped = true;
-            jumpedThisFrame = true;
-            Invoke(nameof(ResetJump), jumpCooldown);
+            if (GameInput.WasJumpPressedThisFrame(jumpKey) && !grounded && JumpsLeft > 0 && readyToJump && unlockedJump && movementEnabled)
+            {
+                CancelGroundPound();
+                Jump(isCoyoteJump: false);
+                Invoke(nameof(ResetJump), jumpCooldown);
+                return;
+            }
+
+            if (GameInput.WasDivePressedThisFrame(DiveKey) && unlockedDive && !alreadyDived && movementEnabled)
+            {
+                CancelGroundPound();
+                TryDive(fromGroundPound: true);
+                return;
+            }
+            return;
         }
 
-        if (!jumpedThisFrame && GameInput.WasJumpPressedThisFrame(jumpKey) && (grounded || JumpsLeft > 0) && readyToJump && unlockedJump)
+        if (GameInput.WasJumpPressedThisFrame(jumpKey) && readyToJump && unlockedJump && !diving)
         {
             if (!movementEnabled) return;
 
-            if (!cantJumpWallRun && !diving)
+            if (grounded)
             {
-                Jump();
+                bool crouchPressedSimultaneously = GameInput.WasCrouchPressedThisFrame(crouchKey);
+                bool backflipReady = unlockedBackflip && !sliding && GameInput.IsCrouchHeld(crouchKey) &&
+                                     crouchHeldOnGroundTime >= backflipRequiredCrouchTime;
+                if (backflipReady)
+                {
+                    ExecuteBackflip();
+                    return;
+                }
+
+                bool recentMovingForLongJump = (Time.time - lastMovingForLongJumpTime <= 0.28f) &&
+                                               preCrouchMoveSpeed >= longJumpMinMoveSpeed;
+                bool withinLongJumpWindow = crouchPressedSimultaneously ||
+                                            (Time.time - lastCrouchPressForComboTime <= longJumpComboWindow);
+
+                if (unlockedLongJump && withinLongJumpWindow && recentMovingForLongJump)
+                {
+                    ExecuteLongJump();
+                    return;
+                }
+
+                if (sliding) StopSlide(keepVelocity: true);
                 canCoyoteJump = false;
+                Jump(isCoyoteJump: false);
+                Invoke(nameof(ResetJump), jumpCooldown);
             }
-            hasJumped = true;
-            Invoke(nameof(ResetJump), jumpCooldown);
-            
+            else if (canCoyoteJump)
+            {
+                canCoyoteJump = false;
+                Jump(isCoyoteJump: true);
+                Invoke(nameof(ResetJump), jumpCooldown);
+            }
+            else if (!cantJumpWallRun && JumpsLeft > 0)
+            {
+                bool wasLongJumping = longJumping;
+                if (longJumping) CancelLongJump();
+                if (backflipping) backflipping = false;
+                Jump(isCoyoteJump: false, fromLongJump: wasLongJumping);
+                Invoke(nameof(ResetJump), jumpCooldown);
+            }
         }
 
-            //Crouch
-            if (GameInput.WasCrouchPressedThisFrame(crouchKey) && unlockedCrouch)
+        // Ground Pound trigger when airborne; Ground Crouch / Slide when grounded (Crouch is strictly lowest priority)
+        if (GameInput.WasCrouchPressedThisFrame(crouchKey) && movementEnabled)
+        {
+            if (!grounded && !wallRunning && !diving && !dashing && !alreadyGroundPounded && !InKnockback)
             {
-                if (movementEnabled)
-                {
+                if (longJumping) CancelLongJump();
+                if (backflipping) backflipping = false;
+                TryGroundPound();
+                return;
+            }
 
+            if (grounded && unlockedCrouch && !sliding && !diving && !dashing && !longJumping && !backflipping)
+            {
+                lastCrouchPressForComboTime = Time.time;
+                if (GameInput.IsCrouchHeld(crouchKey) && !TryEvaluateSlideStart() && CanEnterCrouchState())
+                {
                     rb.AddForce(Vector3.down, ForceMode.Impulse);
-                    //Make SURE that every frame its crouch speed
-                    if (GameInput.IsCrouchHeld(crouchKey))
-                    {
-                        crouching = true;
-                        moveSpeed = crouchSpeed;
-                    }
+                    if (!crouching) gm?.RecordMoveUsed("Crouch");
+                    crouching = true;
+                    sliding = false;
+                    moveSpeed = crouchSpeed;
                 }
-
             }
+        }
+    }
 
-            //Stop Crouch
-            if (!crouching || !GameInput.IsCrouchHeld(crouchKey))
+    private bool CanEnterCrouchState()
+    {
+        if (!grounded || !unlockedCrouch || !movementEnabled || IsDead || InKnockback) return false;
+        if (!GameInput.IsCrouchHeld(crouchKey)) return false;
+        if (sliding || diving || dashing || wallRunning || groundPounding || ledgeGrabbing || mantling ||
+            longJumping || backflipping || tripleJumping)
+            return false;
+        if (Time.time - lastJumpTime <= 0.2f) return false;
+        if (IsEligibleToStartSlideNow()) return false;
+
+        // Lowest priority: delay Crouch while moving right after pressing Crouch so Long Jump / Slide execute unobstructed.
+        bool inMoveComboGrace = (Time.time - lastCrouchPressForComboTime) < crouchMoveGraceDelay;
+        bool movingOrRecent = HasDirectionalMoveInput || (Time.time - lastMovingForLongJumpTime) <= 0.2f;
+        if (inMoveComboGrace && movingOrRecent) return false;
+
+        return true;
+    }
+
+    private void CaptureBodyColliders()
+    {
+        bodyCapsuleColliders.Clear();
+        bodyBoxColliders.Clear();
+
+        foreach (CapsuleCollider col in GetComponentsInChildren<CapsuleCollider>(true))
+        {
+            if (col == null || col.isTrigger || col.height < 0.5f) continue;
+            bodyCapsuleColliders.Add(new CapsuleColliderState
             {
-                if (transform.localScale.y < startYscale)
+                collider = col,
+                baseHeight = col.height,
+                baseCenter = col.center,
+                baseRadius = col.radius
+            });
+        }
+
+        if (bodyCapsuleColliders.Count == 0)
+        {
+            foreach (BoxCollider col in GetComponentsInChildren<BoxCollider>(true))
+            {
+                if (col == null || col.isTrigger || col.size.y < 0.5f) continue;
+                bodyBoxColliders.Add(new BoxColliderState
                 {
-                    if (CanUncrouch())
-                    {
-                        crouching = false;
-                        transform.localScale = Vector3.Lerp(transform.localScale, startScale, 10f * Time.deltaTime);
-                        if (transform.localScale.y > startYscale - 0.1f)
-                        {
-                            transform.localScale =
-                                new Vector3(transform.localScale.x, startYscale, transform.localScale.z);
-                        }
+                    collider = col,
+                    baseSize = col.size,
+                    baseCenter = col.center
+                });
+            }
+        }
+    }
 
-                    }
-                    else
-                    {
-                        transform.localScale =
-                            new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
+    private void ApplyColliderHitboxShrink(bool shrink)
+    {
+        if (shrink == colliderCurrentlyShrunk) return;
+        colliderCurrentlyShrunk = shrink;
 
-                    }
+        float ratio = startYscale > 0.01f ? Mathf.Clamp(crouchYScale / startYscale, 0.35f, 0.9f) : 0.5f;
 
+        for (int i = 0; i < bodyCapsuleColliders.Count; i++)
+        {
+            CapsuleColliderState s = bodyCapsuleColliders[i];
+            if (s.collider == null) continue;
+            if (shrink)
+            {
+                float baseBottom = s.baseCenter.y - s.baseHeight * 0.5f;
+                float targetHeight = Mathf.Max(0.2f, s.baseHeight * ratio);
+                s.collider.radius = Mathf.Min(s.baseRadius, targetHeight * 0.48f);
+                s.collider.height = Mathf.Max(s.collider.radius * 2f, targetHeight);
+                s.collider.center = new Vector3(s.baseCenter.x, baseBottom + s.collider.height * 0.5f, s.baseCenter.z);
+            }
+            else
+            {
+                s.collider.radius = s.baseRadius;
+                s.collider.height = s.baseHeight;
+                s.collider.center = s.baseCenter;
+            }
+        }
+
+        for (int i = 0; i < bodyBoxColliders.Count; i++)
+        {
+            BoxColliderState b = bodyBoxColliders[i];
+            if (b.collider == null) continue;
+            if (shrink)
+            {
+                float baseBottom = b.baseCenter.y - b.baseSize.y * 0.5f;
+                float targetH = Mathf.Max(0.2f, b.baseSize.y * ratio);
+                b.collider.size = new Vector3(b.baseSize.x, targetH, b.baseSize.z);
+                b.collider.center = new Vector3(b.baseCenter.x, baseBottom + targetH * 0.5f, b.baseCenter.z);
+            }
+            else
+            {
+                b.collider.size = b.baseSize;
+                b.collider.center = b.baseCenter;
+            }
+        }
+    }
+
+    private void UpdateScaleAndHitbox()
+    {
+        bool inNonCrouchAbility =
+            !grounded || sliding || diving || dashing || groundPounding ||
+            wallRunning || ledgeGrabbing || mantling || longJumping || backflipping || tripleJumping ||
+            InKnockback || (Time.time - lastJumpTime <= 0.2f);
+
+        // Slide and Dive shrink the collider hitbox cleanly without squashing the visual model.
+        bool wantsHitboxOnlyShrink = !groundPounding && !ledgeGrabbing && !mantling && !InKnockback &&
+                                     (diving || (grounded && sliding));
+        ApplyColliderHitboxShrink(wantsHitboxOnlyShrink);
+
+        if (inNonCrouchAbility)
+        {
+            // Immediately remove any Crouch squash model distortion on non-crouch abilities.
+            transform.localScale = startScale;
+            return;
+        }
+
+        if (crouching && GameInput.IsCrouchHeld(crouchKey) && unlockedCrouch)
+        {
+            transform.localScale = Vector3.Lerp(transform.localScale, crouchScale, 10f * Time.deltaTime);
+            if (transform.localScale.y < crouchYScale + 0.08f)
+            {
+                transform.localScale = new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
+            }
+        }
+        else if (transform.localScale.y < startYscale - 0.001f)
+        {
+            if (CanUncrouch())
+            {
+                crouching = false;
+                transform.localScale = Vector3.Lerp(transform.localScale, startScale, 10f * Time.deltaTime);
+                if (transform.localScale.y > startYscale - 0.1f)
+                {
+                    transform.localScale = new Vector3(transform.localScale.x, startYscale, transform.localScale.z);
                 }
             }
-
-            
-
+            else
+            {
+                transform.localScale = new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
+            }
+        }
+        else if (transform.localScale != startScale)
+        {
+            transform.localScale = startScale;
+        }
     }
 
     public bool sprinting = false;
@@ -738,25 +1269,35 @@ public class PlayerMovement : MonoBehaviour
 
         else if (unlockedDive && diving)
         {
+            crouching = false;
+            sliding = false;
             state = MovementState.diving;
             moveSpeed = diveSpeed;
         }
 
-        //Mode - Crouching
-        else if (grounded && GameInput.IsSprintHeld(sprintKey) && GameInput.IsCrouchHeld(crouchKey) && unlockedSlide)
+        //Mode - Sliding (mutually exclusive with Crouching)
+        else if (grounded && sliding && unlockedSlide)
         {
+            crouching = false;
             state = MovementState.sliding;
+            moveSpeed = Mathf.Max(crouchSpeed, currentSlideSpeed);
+            sprinting = false;
         }
 
-        else if (grounded && GameInput.IsCrouchHeld(crouchKey) && unlockedCrouch)
+        //Mode - Crouching (strictly lowest priority on ground)
+        else if (CanEnterCrouchState())
         {
+            if (!crouching) gm?.RecordMoveUsed("Crouch");
+            crouching = true;
             state = MovementState.crouching;
             moveSpeed = crouchSpeed;
+            sprinting = false;
         }
 
         //Mode - Walking
         else if (grounded && !GameInput.IsSprintHeld(sprintKey))
         {
+            crouching = false;
             state = MovementState.walking;
             moveSpeed = walkSpeed;
             sprinting = false;
@@ -765,12 +1306,19 @@ public class PlayerMovement : MonoBehaviour
         //Mode - Sprinting
         else if (grounded && GameInput.IsSprintHeld(sprintKey) && unlockedSprint)
         {
+            crouching = false;
+            float flatMag = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z).magnitude;
+            if (!sprinting && flatMag > 1.5f)
+            {
+                gm?.RecordMoveUsed("Sprint");
+            }
             state = MovementState.sprinting;
             sprinting = true;
             moveSpeed = sprintSpeed;
         }
         else
         {
+            crouching = false;
             state = MovementState.air;
         }
     }
@@ -780,6 +1328,11 @@ public class PlayerMovement : MonoBehaviour
 
     private void Movement()
     {
+        if (groundPounding)
+        {
+            rb.useGravity = false;
+            return;
+        }
         if (movementEnabled)
         {
 
@@ -793,9 +1346,21 @@ public class PlayerMovement : MonoBehaviour
             {
                 Vector3 flat = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
                 Vector3 target = dir * speed;
-                float rate = dir.sqrMagnitude > 0.01f ? groundAccel : groundDecel;
-
-                flat = Vector3.MoveTowards(flat, target, rate * Time.fixedDeltaTime);
+                if (InLandingMomentumGrace && flat.magnitude > speed)
+                {
+                    // During landing momentum grace, preserve high speed while letting player steer smoothly (no walkSpeed snap).
+                    float preservedSpeed = Mathf.Min(maxChainMomentumSpeed, flat.magnitude);
+                    if (dir.sqrMagnitude > 0.01f)
+                    {
+                        Vector3 steeredDir = Vector3.Slerp(flat.normalized, dir.normalized, 6f * Time.fixedDeltaTime);
+                        flat = steeredDir * preservedSpeed;
+                    }
+                }
+                else
+                {
+                    float rate = dir.sqrMagnitude > 0.01f ? groundAccel : groundDecel;
+                    flat = Vector3.MoveTowards(flat, target, rate * Time.fixedDeltaTime);
+                }
                 rb.linearVelocity = new Vector3(flat.x, rb.linearVelocity.y, flat.z);
             }
 
@@ -818,7 +1383,7 @@ public class PlayerMovement : MonoBehaviour
                 }
             }
 
-            else if (grounded)
+            else if (grounded && (!InLandingMomentumGrace || new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z).magnitude < speed))
             {
                 rb.AddForce(moveDirection.normalized * speed * 10f, ForceMode.Force);
             }
@@ -834,7 +1399,7 @@ public class PlayerMovement : MonoBehaviour
     public void SpeedControl()
     {
         // The speed clamp would erase the knockback impulse, so it waits until the knockback lock ends.
-        if (InKnockback) return;
+        if (InKnockback || groundPounding || ledgeGrabbing || mantling) return;
 
         float speed = moveSpeed * SpeedMultiplier;
 
@@ -854,30 +1419,31 @@ public class PlayerMovement : MonoBehaviour
             if (!grounded && !dashing)
             {
                 Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+                float airMax = tripleJumping ? Mathf.Max(speed * 1.65f, tripleJumpHorizCap) : speed * 1.5f;
 
-                if (flatVel.magnitude > speed)
+                if (flatVel.magnitude > speed && !tripleJumping)
                 {
                     Vector3 limitedVel = Vector3.MoveTowards(flatVel, flatVel.normalized * speed,
                         airMultiplier * Time.deltaTime);
                     rb.linearVelocity = new Vector3(limitedVel.x, rb.linearVelocity.y, limitedVel.z);
                 }
 
-                if (flatVel.magnitude > speed * 1.5f)
+                if (flatVel.magnitude > airMax)
                 {
-                    Vector3 limitedVel =  flatVel.normalized * speed*1.5f;
+                    Vector3 limitedVel = flatVel.normalized * airMax;
                     rb.linearVelocity = new Vector3(limitedVel.x, rb.linearVelocity.y, limitedVel.z);
-                    
-                    
                 }
             }
             else if (grounded)
             {
                 Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+                float graceCap = Mathf.Min(maxChainMomentumSpeed, Mathf.Max(speed, landingPreservedSpeed));
+                float maxAllowed = InLandingMomentumGrace ? graceCap : speed;
 
-                // If your current physical velocity exceeds your active state speed
-                if (flatVel.magnitude > speed && !dashing && !sliding && !diving)
+                // Preserve true landing speed during grace (never exceeds what Yo entered with); otherwise clamp to walk/sprint speed
+                if (flatVel.magnitude > maxAllowed && !dashing && !sliding && !diving)
                 {
-                    Vector3 limitedVel = flatVel.normalized * speed;
+                    Vector3 limitedVel = flatVel.normalized * maxAllowed;
                     rb.linearVelocity = new Vector3(limitedVel.x, rb.linearVelocity.y, limitedVel.z);
                 }
             }
@@ -885,33 +1451,262 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-    private void Jump()
+    private void ResetJumpChain(bool keepActiveTripleJumpFlag = false)
     {
-        
+        jumpChainStep = 0;
+        jumpChainAwaitingLanding = false;
+        leftGroundSinceChainJump = false;
+        jumpChainLandTime = float.NegativeInfinity;
+        if (!keepActiveTripleJumpFlag)
+        {
+            StopTripleJumpVisualAndFlag();
+        }
+    }
+
+    private void StopTripleJumpVisualAndFlag()
+    {
+        tripleJumping = false;
+        tripleJumpHorizCap = 0f;
+        if (tripleJumpSpinCoroutine != null)
+        {
+            StopCoroutine(tripleJumpSpinCoroutine);
+            tripleJumpSpinCoroutine = null;
+            if (playerModel != null) playerModel.localRotation = tripleJumpSavedLocalRot;
+        }
+    }
+
+    private IEnumerator TripleJumpSpinRoutine()
+    {
+        if (playerModel == null) yield break;
+        tripleJumpSavedLocalRot = playerModel.localRotation;
+        float elapsed = 0f;
+        float dur = Mathf.Max(0.15f, tripleJumpSpinDuration);
+        while (elapsed < dur && tripleJumping && !grounded && !wallRunning && !diving && !ledgeGrabbing && !groundPounding && !InKnockback)
+        {
+            float t = Mathf.Clamp01(elapsed / dur);
+            playerModel.localRotation = tripleJumpSavedLocalRot * Quaternion.Euler(360f * t, tripleJumpTwirlDegrees * t, 0f);
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+        if (playerModel != null) playerModel.localRotation = tripleJumpSavedLocalRot;
+        tripleJumpSpinCoroutine = null;
+    }
+
+    private void Jump(bool isCoyoteJump = false, bool fromLongJump = false)
+    {
         lastJumpTime = Time.time;
         lastGroundTime = -10f;
+        landingMomentumGraceEndTime = float.NegativeInfinity;
+        landingPreservedSpeed = 0f;
+        crouching = false;
         if (!unlockedJump || !movementEnabled)
         {
             return;
         }
         if (OnSlope())
         {
-            exitingSlope = true; 
+            exitingSlope = true;
         }
         readyToJump = false;
-        VoiceDirector.PlayYoJump(!grounded);
-        if (!grounded)
+
+        bool countsAsGroundJump = grounded || isCoyoteJump;
+
+        // Any valid jump (including Double Jump out of a Dive) refreshes Dive so Jump->Dive->Jump->Dive chains work cleanly
+        // without enabling infinite mid-air Dive loops when out of jumps.
+        alreadyDived = false;
+
+        bool isTripleJump = false;
+        Vector3 tripleJumpLaunchDir = Vector3.forward;
+        Vector3 flatVelAtTakeoff = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+
+        if (!countsAsGroundJump)
         {
-            rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+            // Standard 3D Mario rules: mid-air Double Jump breaks the grounded Triple Jump chain.
+            ResetJumpChain();
+            Vector3 airFlat = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+            if (fromLongJump && airFlat.sqrMagnitude > 0.01f)
+            {
+                // Tone down Long Jump -> Double Jump horizontal carry while preserving a noticeable boost.
+                float tonedMax = Mathf.Max(sprintSpeed * 1.15f, longJumpForwardSpeed * longJumpDoubleJumpCarryMultiplier);
+                float scaledSpeed = Mathf.Min(airFlat.magnitude * longJumpDoubleJumpCarryMultiplier, tonedMax);
+                Vector3 carryDir = airFlat.normalized;
+                rb.linearVelocity = new Vector3(carryDir.x * scaledSpeed, 0f, carryDir.z * scaledSpeed);
+            }
+            else
+            {
+                rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+            }
             hasDoubleJumped = true;
             djTime = Time.time;
+            JumpsLeft = Mathf.Max(0, JumpsLeft - 1);
         }
-        rb.linearVelocity = new Vector3(rb.linearVelocity.x, jumpForce, rb.linearVelocity.z);
+        else
+        {
+            StopTripleJumpVisualAndFlag();
+            coyoteJumped = isCoyoteJump;
+            JumpsLeft = Mathf.Max(0, JumpCount - 1);
+
+            bool hasTripleJumpUnlocked = unlockedTripleJump || JumpCount > 1;
+            if (hasTripleJumpUnlocked && !InKnockback)
+            {
+                Vector3 inDir = GetInputDir();
+                inDir.y = 0f;
+                bool hasMoveInput = inDir.sqrMagnitude > 0.04f;
+                float flatSpeed = flatVelAtTakeoff.magnitude;
+                if (Time.time - lastAirTimestamp < 0.15f)
+                {
+                    flatSpeed = Mathf.Max(flatSpeed, preLandHorizSpeed);
+                }
+
+                float effectiveSpeed = Mathf.Max(flatSpeed, hasMoveInput ? moveSpeed * SpeedMultiplier : 0f);
+                Vector3 currentDir = hasMoveInput
+                    ? inDir.normalized
+                    : (flatVelAtTakeoff.sqrMagnitude > 0.25f ? flatVelAtTakeoff.normalized : Vector3.zero);
+
+                bool withinLandGrace = !jumpChainAwaitingLanding && (Time.time - jumpChainLandTime <= tripleJumpLandGraceDuration);
+                bool canContinueChain = (jumpChainStep == 1 || jumpChainStep == 2) &&
+                                        withinLandGrace &&
+                                        effectiveSpeed >= tripleJumpMinMoveSpeed &&
+                                        currentDir != Vector3.zero &&
+                                        Vector3.Dot(currentDir, jumpChainDir) >= tripleJumpMinDirectionDot;
+
+                if (canContinueChain)
+                {
+                    jumpChainStep++;
+                    jumpChainDir = currentDir;
+                }
+                else if (effectiveSpeed >= tripleJumpMinMoveSpeed && currentDir != Vector3.zero)
+                {
+                    jumpChainStep = 1;
+                    jumpChainDir = currentDir;
+                }
+                else
+                {
+                    jumpChainStep = 0;
+                }
+
+                jumpChainAwaitingLanding = jumpChainStep > 0;
+                leftGroundSinceChainJump = false;
+
+                if (jumpChainStep == 3)
+                {
+                    isTripleJump = true;
+                    tripleJumping = true;
+                    tripleJumpLaunchDir = currentDir;
+                }
+            }
+            else
+            {
+                ResetJumpChain();
+            }
+        }
+
+        VoiceDirector.PlayYoJump(isTripleJump || !countsAsGroundJump);
+        gm?.RecordMoveUsed(isTripleJump ? "DoubleJump" : (countsAsGroundJump ? "Jump" : "DoubleJump"));
+
+        canCoyoteJump = false;
+        timeRanOut = true;
+        coyoteTimeCurr = coyoteTimeMax;
         hasJumped = true;
         actuallyJumped = true;
-        rb.AddForce(transform.up * jumpForce, ForceMode.Impulse);
-        JumpsLeft--;
 
+        if (isTripleJump)
+        {
+            // Keep Triple Jump full height consistent even on rhythmic Jump taps (just like Backflip/Long Jump).
+            isVariableJumpActive = false;
+            variableJumpCutApplied = false;
+
+            float appliedUpForce = jumpForce * tripleJumpForceMultiplier;
+            float baseMoveCap = moveSpeed * SpeedMultiplier;
+            float desiredTripleSpeed = Mathf.Max(
+                flatVelAtTakeoff.magnitude + tripleJumpForwardBoost,
+                Mathf.Max(baseMoveCap * tripleJumpSpeedMultiplier, tripleJumpMinForwardSpeed));
+            float finalTripleSpeed = Mathf.Min(maxChainMomentumSpeed, desiredTripleSpeed);
+            tripleJumpHorizCap = Mathf.Max(baseMoveCap * 1.65f, finalTripleSpeed);
+
+            if (playerModel != null)
+            {
+                playerModel.rotation = Quaternion.LookRotation(tripleJumpLaunchDir);
+            }
+
+            rb.linearVelocity = new Vector3(
+                tripleJumpLaunchDir.x * finalTripleSpeed,
+                appliedUpForce,
+                tripleJumpLaunchDir.z * finalTripleSpeed);
+            rb.AddForce(transform.up * appliedUpForce, ForceMode.Impulse);
+
+            if (tripleJumpSpinCoroutine != null) StopCoroutine(tripleJumpSpinCoroutine);
+            tripleJumpSpinCoroutine = StartCoroutine(TripleJumpSpinRoutine());
+        }
+        else
+        {
+            ActivateVariableJump();
+
+            rb.linearVelocity = new Vector3(rb.linearVelocity.x, jumpForce, rb.linearVelocity.z);
+            rb.AddForce(transform.up * jumpForce, ForceMode.Impulse);
+
+            // Enforce soft asymptotic ceiling on horizontal jump-chain speed (never multiplies indefinitely).
+            Vector3 postJumpFlat = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+            if (postJumpFlat.magnitude > maxChainMomentumSpeed)
+            {
+                Vector3 capped = postJumpFlat.normalized * maxChainMomentumSpeed;
+                rb.linearVelocity = new Vector3(capped.x, rb.linearVelocity.y, capped.z);
+            }
+        }
+    }
+
+    public void ActivateVariableJump()
+    {
+        if (!enableVariableJumpHeight)
+        {
+            isVariableJumpActive = false;
+            variableJumpCutApplied = false;
+            return;
+        }
+        lastJumpTime = Time.time;
+        isVariableJumpActive = true;
+        variableJumpCutApplied = false;
+    }
+
+    private void HandleVariableJumpHeight()
+    {
+        if (!isVariableJumpActive) return;
+
+        bool pastTakeoffGrace = (Time.time - lastJumpTime) > groundedTakeoffGrace;
+        if ((pastTakeoffGrace && grounded) || wallRunning || groundPounding || diving || ledgeGrabbing || mantling || InKnockback)
+        {
+            isVariableJumpActive = false;
+            variableJumpCutApplied = false;
+            return;
+        }
+
+        // Wait a short minimum hold window so brief physics frames right after AddForce(Impulse) have integrated.
+        float elapsed = Time.time - lastJumpTime;
+        if (elapsed < minVariableJumpHoldTime) return;
+
+        if (rb.linearVelocity.y <= 0.1f)
+        {
+            isVariableJumpActive = false;
+            variableJumpCutApplied = false;
+            return;
+        }
+
+        if (!GameInput.IsJumpHeld(jumpKey))
+        {
+            if (!variableJumpCutApplied)
+            {
+                rb.linearVelocity = new Vector3(
+                    rb.linearVelocity.x,
+                    rb.linearVelocity.y * jumpReleaseVelocityCut,
+                    rb.linearVelocity.z);
+                variableJumpCutApplied = true;
+            }
+
+            if (earlyReleaseExtraGravity > 0f)
+            {
+                rb.AddForce(Vector3.down * earlyReleaseExtraGravity, ForceMode.Acceleration);
+            }
+        }
     }
 
     private void ResetJump()
@@ -951,6 +1746,11 @@ public class PlayerMovement : MonoBehaviour
     /// Stops any active dive coroutine and clears dive locks so taking damage or
     /// entering a wall-run cannot leave dive permanently disabled.
     /// </summary>
+    public void ResetDiveToken()
+    {
+        alreadyDived = false;
+    }
+
     public void CancelDive()
     {
         if (diveCoroutine != null)
@@ -962,15 +1762,19 @@ public class PlayerMovement : MonoBehaviour
         alreadyDived = false;
     }
 
-    private void TryDive()
+    private void TryDive(bool fromGroundPound = false)
     {
         if (!unlockedDive || !movementEnabled) return;
-        if (alreadyDived || diving || sliding || state == MovementState.diving || wallRunning) return;
+        if (alreadyDived || diving || state == MovementState.diving || wallRunning || ledgeGrabbing || mantling) return;
+        ResetJumpChain();
+        if (sliding) StopSlide(keepVelocity: false);
+        if (longJumping) CancelLongJump();
+        if (backflipping) backflipping = false;
         if (diveCoroutine != null) StopCoroutine(diveCoroutine);
-        diveCoroutine = StartCoroutine(Dive());
+        diveCoroutine = StartCoroutine(Dive(fromGroundPound));
     }
 
-    public IEnumerator Dive()
+    public IEnumerator Dive(bool fromGroundPound = false)
     {
         if (wallRunning)
         {
@@ -978,71 +1782,463 @@ public class PlayerMovement : MonoBehaviour
             yield break;
         }
         hasJumped = false;
-        
+        crouching = false;
+        sliding = false;
+        landingMomentumGraceEndTime = float.NegativeInfinity;
+        moveSpeed = diveSpeed;
+
         float timeElapsed = 0f;
-        
+
         diving = true;
         alreadyDived = true;
+        gm?.RecordMoveUsed("Dive");
 
         float steerInfluence = 0.3f;
-        
-        Vector3 diveDir = playerModel.forward;// *vertical + playerModel.right * horizontal;
-        if(diveDir == Vector3.zero) diveDir = playerModel.forward;
+        float effectiveDiveSpeed = fromGroundPound
+            ? Mathf.Max(diveSpeed * groundPoundDiveForwardMultiplier, groundPoundDiveMinSpeed)
+            : diveSpeed;
+
+        Vector3 diveDir = playerModel != null ? playerModel.forward : orientation.forward;
+        if (diveDir == Vector3.zero) diveDir = orientation.forward;
+        diveDir.y = 0f;
         diveDir = diveDir.normalized;
-        
-        
-        //Initial boost
+
+        // Initial boost (Ground Pound cancel zeroes fall momentum and applies an Odyssey-style forward/upward burst).
         VoiceDirector.PlayYoJump(false);
-        if(!grounded && rb.linearVelocity.y <= 0f) {rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);}
-        rb.AddForce(0f, 15f, 0f, ForceMode.Impulse);
+        if (fromGroundPound)
+        {
+            rb.useGravity = true;
+            rb.linearVelocity = new Vector3(
+                diveDir.x * effectiveDiveSpeed,
+                groundPoundDiveUpwardBoost,
+                diveDir.z * effectiveDiveSpeed);
+        }
+        else
+        {
+            if (!grounded && rb.linearVelocity.y <= 0f)
+            {
+                rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+            }
+            rb.AddForce(0f, 15f, 0f, ForceMode.Impulse);
+        }
+
+        bool transitionedToSlide = false;
         while (diving)
         {
-
-            if (wallRunning || InKnockback) {break;}
-            if (GameInput.WasJumpPressedThisFrame(jumpKey) && (JumpsLeft < JumpCount && !(JumpsLeft <= 0)) && JumpCount != 1)
+            if (wallRunning || InKnockback || ledgeGrabbing) { break; }
+            // Keep Dive -> Jump / Double Jump momentum cancel intact!
+            if (GameInput.WasJumpPressedThisFrame(jumpKey) && ((JumpsLeft > 0 && JumpCount > 1) || grounded || canCoyoteJump) && readyToJump && unlockedJump)
             {
                 diving = false;
-                Jump();
+                Jump(isCoyoteJump: !grounded && canCoyoteJump);
+                Invoke(nameof(ResetJump), jumpCooldown);
                 Debug.Log("Double Jumped out of dive");
                 break;
             }
-            
-            Vector3 steerDir = (playerModel.forward * vertical + playerModel.right * horizontal).normalized;
 
+            Vector3 steerDir = (playerModel.forward * vertical + playerModel.right * horizontal).normalized;
             Vector3 finalVector = diveDir + (steerDir * steerInfluence);
 
-            rb.linearVelocity = new Vector3(finalVector.x * diveSpeed, rb.linearVelocity.y, finalVector.z * diveSpeed);
-            if (timeElapsed > 0.5f)
+            rb.linearVelocity = new Vector3(finalVector.x * effectiveDiveSpeed, rb.linearVelocity.y, finalVector.z * effectiveDiveSpeed);
+
+            // Ground contact out of a Dive while Crouch is held transitions cleanly into a momentum Slide!
+            if (timeElapsed > 0.08f && grounded && rb.linearVelocity.y <= 1.5f)
             {
-                if (grounded) break;
+                if (unlockedSlide && GameInput.IsCrouchHeld(crouchKey))
+                {
+                    float carrySpeed = Mathf.Max(effectiveDiveSpeed,
+                        new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z).magnitude +
+                        Mathf.Max(0f, -rb.linearVelocity.y * 0.42f));
+                    Vector3 flatDiveHeading = new Vector3(finalVector.x, 0f, finalVector.z);
+                    if (flatDiveHeading.sqrMagnitude < 0.01f) flatDiveHeading = diveDir;
+                    diving = false;
+                    alreadyDived = false;
+                    diveCoroutine = null;
+                    transitionedToSlide = true;
+                    StartSlide(carrySpeed, flatDiveHeading.normalized);
+                    yield break;
+                }
+
+                if (timeElapsed > 0.5f)
+                {
+                    break;
+                }
             }
             yield return null;
-            
+
             timeElapsed += Time.deltaTime;
         }
-        
-        
-        
+
         diving = false;
-        
-        if (!grounded && readyToJump && hasJumped && !InKnockback)
+        // Dive token stays consumed for the rest of this airtime unless grounded, wall-running, or refreshed by a jump.
+        if ((grounded || wallRunning) && !transitionedToSlide)
         {
-            alreadyDived = true;
-            float waitEnd = Time.time + 2f;
-            while (Time.time < waitEnd && !grounded && !wallRunning && !InKnockback)
+            alreadyDived = false;
+        }
+        diveCoroutine = null;
+    }
+
+    private void TryGroundPound()
+    {
+        if (!CanGroundPound) return;
+        ResetJumpChain();
+        hasJumped = false;
+        backflipping = false;
+        longJumping = false;
+        hasDoubleJumped = false;
+        gm?.RecordMoveUsed("Crouch");
+        if (groundPoundCoroutine != null) StopCoroutine(groundPoundCoroutine);
+        groundPoundCoroutine = StartCoroutine(GroundPoundRoutine());
+    }
+
+    public void CancelGroundPound()
+    {
+        if (groundPoundCoroutine != null)
+        {
+            StopCoroutine(groundPoundCoroutine);
+            groundPoundCoroutine = null;
+        }
+        groundPounding = false;
+        if (rb != null) rb.useGravity = true;
+        if (playerModel != null) playerModel.localRotation = groundPoundSavedLocalRot;
+    }
+
+    private IEnumerator GroundPoundRoutine()
+    {
+        groundPounding = true;
+        alreadyGroundPounded = true;
+
+        crouching = false;
+        transform.localScale = startScale;
+        rb.useGravity = false;
+        rb.linearVelocity = Vector3.zero;
+        groundPoundSavedLocalRot = playerModel != null ? playerModel.localRotation : Quaternion.identity;
+
+        // Mario Odyssey-style mid-air windup & front flip with momentum suspended.
+        float elapsed = 0f;
+        float windup = Mathf.Max(0.05f, groundPoundWindupDuration);
+        while (elapsed < windup && groundPounding)
+        {
+            if (InKnockback || wallRunning || ledgeGrabbing || !movementEnabled)
             {
-                yield return null;
+                CancelGroundPound();
+                yield break;
             }
+
+            rb.useGravity = false;
+            rb.linearVelocity = Vector3.zero;
+            if (playerModel != null)
+            {
+                float angle = Mathf.Lerp(0f, 360f, Mathf.Clamp01(elapsed / windup));
+                playerModel.localRotation = groundPoundSavedLocalRot * Quaternion.Euler(angle, 0f, 0f);
+            }
+            elapsed += Time.deltaTime;
+            yield return null;
         }
 
-        alreadyDived = false;
-        diveCoroutine = null;
+        if (playerModel != null) playerModel.localRotation = groundPoundSavedLocalRot;
+
+        // Rapid vertical plummet until hitting the ground.
+        while (groundPounding && !grounded)
+        {
+            if (InKnockback || wallRunning || ledgeGrabbing || !movementEnabled)
+            {
+                CancelGroundPound();
+                yield break;
+            }
+
+            rb.useGravity = false;
+            rb.linearVelocity = new Vector3(0f, -groundPoundFallSpeed, 0f);
+            yield return null;
+        }
+
+        groundPounding = false;
+        groundPoundCoroutine = null;
+        rb.useGravity = true;
+        if (playerModel != null) playerModel.localRotation = groundPoundSavedLocalRot;
+        if (grounded)
+        {
+            rb.linearVelocity = new Vector3(0f, -2f, 0f);
+        }
+    }
+
+    private void TryGrabLedge()
+    {
+        if (!movementEnabled || IsDead || grounded || groundPounding || diving || wallRunning || InKnockback) return;
+        if (Time.time < ledgeGrabCooldownEnd) return;
+        if (rb.linearVelocity.y > 3.5f) return;
+
+        // Ignore floor if player is essentially still grounded/about to land.
+        if (Physics.Raycast(transform.position, Vector3.down, playerHeight * 0.5f + 0.5f, ~0, QueryTriggerInteraction.Ignore))
+            return;
+
+        Vector3 probeDir = GetInputDir();
+        if (probeDir.sqrMagnitude < 0.05f)
+        {
+            probeDir = playerModel != null ? playerModel.forward : orientation.forward;
+        }
+        probeDir.y = 0f;
+        if (probeDir.sqrMagnitude < 0.001f) return;
+        probeDir.Normalize();
+
+        Vector3 chestOrigin = transform.position + Vector3.up * 0.1f;
+        if (!Physics.SphereCast(chestOrigin, ledgeDetectRadius, probeDir, out RaycastHit wallHit, ledgeDetectDistance, ~0, QueryTriggerInteraction.Ignore))
+            return;
+
+        if (wallHit.collider == null || wallHit.collider.transform.IsChildOf(transform)) return;
+        if (IsForbiddenLedgeTarget(wallHit.collider)) return;
+        if (Mathf.Abs(wallHit.normal.y) > 0.35f) return;
+
+        Vector3 wallNormalFlat = new Vector3(wallHit.normal.x, 0f, wallHit.normal.z).normalized;
+        if (wallNormalFlat.sqrMagnitude < 0.01f) return;
+
+        // Probe downward onto the ledge surface just past the wall face.
+        Vector3 topOrigin = new Vector3(wallHit.point.x, transform.position.y + ledgeMaxGrabHeight + 0.25f, wallHit.point.z)
+                            - wallNormalFlat * 0.28f;
+
+        // Block grabbing THROUGH solid room walls/doors: ensure open space overhead and straight to topOrigin!
+        Vector3 topCheckStart = new Vector3(transform.position.x, topOrigin.y, transform.position.z);
+        if (Physics.Linecast(chestOrigin, topCheckStart, out RaycastHit headHit, ~0, QueryTriggerInteraction.Ignore) &&
+            !headHit.collider.transform.IsChildOf(transform))
+        {
+            return;
+        }
+        if (Physics.Linecast(topCheckStart, topOrigin, out RaycastHit wallTopBlock, ~0, QueryTriggerInteraction.Ignore) &&
+            !wallTopBlock.collider.transform.IsChildOf(transform))
+        {
+            return;
+        }
+
+        float downDist = (ledgeMaxGrabHeight - ledgeMinGrabHeight) + 0.45f;
+        if (!Physics.Raycast(topOrigin, Vector3.down, out RaycastHit topHit, downDist, ~0, QueryTriggerInteraction.Ignore))
+            return;
+
+        if (topHit.collider == null || topHit.collider.transform.IsChildOf(transform)) return;
+        if (IsForbiddenLedgeTarget(topHit.collider)) return;
+        if (topHit.normal.y < 0.7f) return;
+
+        float lipOffset = topHit.point.y - transform.position.y;
+        if (lipOffset < ledgeMinGrabHeight || lipOffset > ledgeMaxGrabHeight) return;
+
+        // Verify standing clearance atop the ledge AND unobstructed mantle trajectory so Yo can't clip through walls/doors.
+        Vector3 standBottom = topHit.point + Vector3.up * 0.45f;
+        Vector3 standTop = topHit.point + Vector3.up * Mathf.Max(0.75f, playerHeight - 0.25f);
+        if (Physics.CheckCapsule(standBottom, standTop, 0.28f, ~0, QueryTriggerInteraction.Ignore))
+            return;
+
+        Vector3 mantleDest = topHit.point + Vector3.up * (playerHeight * 0.5f + 0.08f) - wallNormalFlat * 0.25f;
+        Vector3 mantleLiftApex = new Vector3(transform.position.x, mantleDest.y, transform.position.z);
+        if (Physics.Linecast(mantleLiftApex, mantleDest, out RaycastHit pathHit, ~0, QueryTriggerInteraction.Ignore) &&
+            !pathHit.collider.transform.IsChildOf(transform))
+        {
+            return;
+        }
+
+        BeginLedgeGrab(wallHit.point, wallNormalFlat, topHit.point);
+    }
+
+    private bool IsForbiddenLedgeTarget(Collider col)
+    {
+        if (col == null) return true;
+        if (col.GetComponentInParent<GoblinAI>() != null ||
+            col.GetComponentInParent<MiniGurtAI>() != null ||
+            col.GetComponentInParent<LockedDoor>() != null ||
+            col.GetComponentInParent<ButtonDoor>() != null)
+        {
+            return true;
+        }
+        return false;
+    }
+
+    private void BeginLedgeGrab(Vector3 wallPoint, Vector3 wallNormalFlat, Vector3 topPoint)
+    {
+        if (wallRunScript == null) wallRunScript = GetComponent<WallRunning>();
+        wallRunScript?.ForceStopWallRunForLedge();
+        CancelDive();
+        CancelGroundPound();
+        ResetJumpChain();
+        if (dashCoroutine != null)
+        {
+            StopCoroutine(dashCoroutine);
+            dashCoroutine = null;
+        }
+        dashing = false;
+        sliding = false;
+        crouching = false;
+
+        ledgeGrabbing = true;
+        ledgeWallNormal = wallNormalFlat;
+        ledgeTopPoint = topPoint;
+        ledgeHangPos = new Vector3(
+            wallPoint.x + wallNormalFlat.x * ledgeHangBackOffset,
+            topPoint.y - ledgeHangDownOffset,
+            wallPoint.z + wallNormalFlat.z * ledgeHangBackOffset);
+
+        ledgeControlReadyTime = Time.time + ledgeSettleLockDuration;
+
+        rb.useGravity = false;
+        rb.linearVelocity = Vector3.zero;
+        transform.position = ledgeHangPos;
+
+        if (playerModel != null)
+        {
+            playerModel.localRotation = Quaternion.identity;
+            playerModel.rotation = Quaternion.LookRotation(-wallNormalFlat);
+        }
+    }
+
+    private void UpdateLedgeGrab()
+    {
+        if (!movementEnabled || IsDead || InKnockback)
+        {
+            DropFromLedge();
+            return;
+        }
+
+        Vector2 moveInput = GameInput.ReadMove();
+        horizontal = moveInput.x;
+        vertical = moveInput.y;
+
+        rb.useGravity = false;
+        rb.linearVelocity = Vector3.zero;
+        transform.position = Vector3.Lerp(transform.position, ledgeHangPos, Time.deltaTime * 20f);
+
+        if (Time.time < ledgeControlReadyTime) return;
+
+        // Option 1: Ledge Wall Jump -> launches off the wall and resets move cooldowns (except Jump & Coyote Time).
+        if (GameInput.WasJumpPressedThisFrame(jumpKey) && unlockedJump)
+        {
+            PerformLedgeWallJump();
+            return;
+        }
+
+        // Option 2: Mantle up onto the ledge by pressing forward into the wall.
+        Vector3 inputDir = GetInputDir();
+        bool pressingTowardLedge = vertical > 0.35f ||
+                                   (inputDir.sqrMagnitude > 0.05f && Vector3.Dot(inputDir.normalized, -ledgeWallNormal) > 0.45f);
+        if (pressingTowardLedge)
+        {
+            StartMantle();
+            return;
+        }
+
+        // Option 3: Drop cleanly with Crouch or Back.
+        if (GameInput.WasCrouchPressedThisFrame(crouchKey) || vertical < -0.5f)
+        {
+            DropFromLedge();
+        }
+    }
+
+    private void PerformLedgeWallJump()
+    {
+        ledgeGrabbing = false;
+        ledgeGrabCooldownEnd = Time.time + ledgeRegrabCooldown;
+
+        // Reset all non-jump move cooldowns (Dash, Dive, WallRun, Ground Pound, Slide).
+        if (dashCoroutine != null)
+        {
+            StopCoroutine(dashCoroutine);
+            dashCoroutine = null;
+        }
+        dashing = false;
+        canDash = true;
+
+        CancelDive();
+        alreadyGroundPounded = false;
+        sliding = false;
+        crouching = false;
+
+        if (wallRunScript == null) wallRunScript = GetComponent<WallRunning>();
+        wallRunScript?.ResetWallRunCooldown();
+
+        // Keep Jump cooldown and Coyote Time un-reset.
+        canCoyoteJump = false;
+        timeRanOut = true;
+        coyoteTimeCurr = coyoteTimeMax;
+        lastJumpTime = Time.time;
+        landingMomentumGraceEndTime = float.NegativeInfinity;
+        landingPreservedSpeed = 0f;
+        hasJumped = true;
+        actuallyJumped = true;
+        readyToJump = false;
+        Invoke(nameof(ResetJump), jumpCooldown);
+
+        rb.useGravity = true;
+        rb.linearVelocity = ledgeWallNormal * ledgeWallJumpOutForce + Vector3.up * ledgeWallJumpUpForce;
+        ActivateVariableJump();
+
+        if (playerModel != null)
+        {
+            playerModel.rotation = Quaternion.LookRotation(ledgeWallNormal);
+        }
+        VoiceDirector.PlayYoJump(false);
+    }
+
+    private void StartMantle()
+    {
+        ledgeGrabbing = false;
+        if (mantleCoroutine != null) StopCoroutine(mantleCoroutine);
+        mantleCoroutine = StartCoroutine(MantleRoutine());
+    }
+
+    private IEnumerator MantleRoutine()
+    {
+        mantling = true;
+        ledgeGrabCooldownEnd = Time.time + ledgeRegrabCooldown;
+
+        Vector3 startPos = transform.position;
+        Vector3 targetPos = ledgeTopPoint + Vector3.up * (playerHeight * 0.5f + 0.08f) - ledgeWallNormal * 0.25f;
+
+        float elapsed = 0f;
+        float dur = Mathf.Max(0.05f, ledgeMantleDuration);
+        while (elapsed < dur)
+        {
+            if (InKnockback || IsDead || !movementEnabled)
+            {
+                mantling = false;
+                rb.useGravity = true;
+                mantleCoroutine = null;
+                yield break;
+            }
+
+            rb.useGravity = false;
+            rb.linearVelocity = Vector3.zero;
+            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / dur));
+            transform.position = Vector3.Lerp(startPos, targetPos, t);
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        transform.position = targetPos;
+        rb.useGravity = true;
+        rb.linearVelocity = (-ledgeWallNormal) * Mathf.Min(walkSpeed * 0.6f, 4f);
+        mantling = false;
+        mantleCoroutine = null;
+    }
+
+    private void DropFromLedge()
+    {
+        ledgeGrabbing = false;
+        ledgeGrabCooldownEnd = Time.time + ledgeRegrabCooldown;
+        rb.useGravity = true;
+    }
+
+    private void CancelLedgeGrabAndMantle()
+    {
+        if (mantleCoroutine != null)
+        {
+            StopCoroutine(mantleCoroutine);
+            mantleCoroutine = null;
+        }
+        ledgeGrabbing = false;
+        mantling = false;
+        if (rb != null) rb.useGravity = true;
     }
 
     /// <summary>True while coyote jump can still be performed (on ground or within active coyote window).</summary>
     public bool IsCoyoteJumpReady =>
-        movementEnabled && !IsDead && !diving && !wallRunning &&
-        (grounded || (canCoyoteJump && !actuallyJumped && !timeRanOut && Time.time - lastJumpTime > 0.2f));
+        movementEnabled && !IsDead && !diving && !wallRunning && !groundPounding && !ledgeGrabbing && !mantling &&
+        ((grounded && Time.time - lastJumpTime > 0.2f) || (canCoyoteJump && !actuallyJumped && !timeRanOut));
 
     /// <summary>Normalized remaining time (1 when grounded/full, 1..0 during coyote window, 0 when expired/unavailable).</summary>
     public float CoyoteTimeRemainingFraction
@@ -1094,7 +2290,7 @@ public class PlayerMovement : MonoBehaviour
                 if (wallRunScript == null) wallRunScript = GetComponent<WallRunning>();
                 return wallRunScript != null ? wallRunScript.CanWallRun : unlockedWallRun && !crouching;
             case Ability.Dive:
-                return unlockedDive && !alreadyDived && !diving && !sliding && state != MovementState.diving && !wallRunning;
+                return unlockedDive && !alreadyDived && !diving && !sliding && state != MovementState.diving && !wallRunning && !ledgeGrabbing && !mantling;
             default:
                 return false;
         }
@@ -1103,15 +2299,19 @@ public class PlayerMovement : MonoBehaviour
     private void TryDash()
     {
         if (!unlockedDash || !movementEnabled) return;
-        if (!canDash || dashing || sliding || diving || state == MovementState.crouching) return;
-        StartCoroutine(Dash());
+        if (!canDash || dashing || sliding || diving || groundPounding || ledgeGrabbing || mantling || state == MovementState.crouching) return;
+        ResetJumpChain();
+        if (longJumping) CancelLongJump();
+        if (backflipping) backflipping = false;
+        if (dashCoroutine != null) StopCoroutine(dashCoroutine);
+        dashCoroutine = StartCoroutine(Dash());
     }
 
     private IEnumerator Dash()
     {
-
         dashing = true;
         canDash = false;
+        gm?.RecordMoveUsed("Dash");
         Vector3 dashDir = orientation.forward * vertical + orientation.right * horizontal;
         if (dashDir == Vector3.zero) dashDir = orientation.forward;
         dashDir = dashDir.normalized;
@@ -1142,47 +2342,391 @@ public class PlayerMovement : MonoBehaviour
 
         yield return new WaitForSeconds(dashCooldown);
         canDash = true;
+        dashCoroutine = null;
         
     }
 
-    private void TrySlide()
+    private bool IsEligibleToStartSlideNow()
     {
-        if (!unlockedSlide || !movementEnabled) return;
-        if (!grounded || sliding || dashing) return;
-        StartCoroutine(Slide());
-    }
- 
-    private IEnumerator Slide()
-    {
-        sliding = true;
-        state = MovementState.sliding;
- 
-        Vector3 slideDir = orientation.forward * vertical + orientation.right * horizontal;
-        if (slideDir == Vector3.zero) slideDir = orientation.forward;
-        slideDir = slideDir.normalized;
+        if (!grounded || !unlockedSlide || diving || dashing || wallRunning || groundPounding || ledgeGrabbing || mantling || InKnockback)
+            return false;
 
-        float slideDecayOrig = slideDecaySpeed;
-        float currentSlideSpeed = sprintSpeed*1.5f;
-        slideDecaySpeed = 0.0001f;
-        float timer = Time.time;
-        
-        while (grounded && !InKnockback && GameInput.IsCrouchHeld(crouchKey) && currentSlideSpeed > crouchSpeed + 0.05f)
+        Vector3 horizVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+        float horizSpeed = horizVel.magnitude;
+        Vector3 inputDir = GetInputDir();
+        Vector3 desiredDir = horizSpeed > 0.8f
+            ? horizVel.normalized
+            : (inputDir.sqrMagnitude > 0.01f ? inputDir.normalized : (playerModel != null ? playerModel.forward : orientation.forward));
+        desiredDir.y = 0f;
+        if (desiredDir.sqrMagnitude < 0.001f) desiredDir = Vector3.forward;
+        desiredDir.Normalize();
+
+        bool movingDownSlope = false;
+        if (Physics.Raycast(transform.position, Vector3.down, out RaycastHit gHit,
+            playerHeight * 0.5f + 0.55f, whatIsGround, QueryTriggerInteraction.Ignore) &&
+            Vector3.Angle(gHit.normal, Vector3.up) <= maxSlopeAngle)
         {
-            currentSlideSpeed = Mathf.Lerp(currentSlideSpeed, crouchSpeed, slideDecaySpeed * Time.deltaTime);
-            rb.linearVelocity = new Vector3(slideDir.x * currentSlideSpeed, rb.linearVelocity.y, slideDir.z * currentSlideSpeed);
-            if (timer > 3)
+            Vector3 slopeTangent = Vector3.ProjectOnPlane(desiredDir, gHit.normal);
+            if (slopeTangent.sqrMagnitude > 0.0001f)
             {
-                slideDecaySpeed = slideDecayOrig;
-                timer = 0f;
+                slopeTangent.Normalize();
+                movingDownSlope = Vector3.Angle(slopeTangent, Vector3.down) < 86.5f && (horizSpeed > 0.4f || inputDir.sqrMagnitude > 0.01f);
             }
-            slideDecaySpeed *= 1.25f;
+        }
+
+        bool recentAir = (Time.time - lastAirTimestamp) < 0.22f &&
+                         (lastAirHorizSpeed > walkSpeed + 0.5f || lastAirDownwardSpeed > 6.0f);
+        bool fasterWalk = horizSpeed > walkSpeed + 0.5f || sprinting;
+        return fasterWalk || movingDownSlope || recentAir;
+    }
+
+    private void ExecuteBackflip()
+    {
+        ResetJumpChain();
+        StopSlide(keepVelocity: false);
+        CancelLongJump();
+        crouching = false;
+        crouchHeldOnGroundTime = 0f;
+        landingMomentumGraceEndTime = float.NegativeInfinity;
+        landingPreservedSpeed = 0f;
+        canCoyoteJump = false;
+        timeRanOut = true;
+        coyoteTimeCurr = coyoteTimeMax;
+
+        // Backflip cleanly refreshes aerial combo tools (Dive, Dash, GroundPound) and keeps Double Jump available.
+        alreadyDived = false;
+        alreadyGroundPounded = false;
+        canDash = true;
+        JumpsLeft = Mathf.Max(0, JumpCount - 1);
+
+        lastJumpTime = Time.time;
+        hasJumped = true;
+        actuallyJumped = true;
+        backflipping = true;
+        readyToJump = false;
+        Invoke(nameof(ResetJump), jumpCooldown);
+
+        Vector3 facing = playerModel != null ? playerModel.forward : orientation.forward;
+        facing.y = 0f;
+        if (facing.sqrMagnitude < 0.001f) facing = Vector3.forward;
+        facing.Normalize();
+
+        Vector3 backDir = -facing;
+        Vector3 inputSteer = GetInputDir();
+        Vector3 horizVel = inputSteer.sqrMagnitude > 0.05f
+            ? Vector3.Lerp(backDir * backflipBackwardSpeed, inputSteer.normalized * Mathf.Max(walkSpeed, backflipBackwardSpeed), 0.45f)
+            : backDir * backflipBackwardSpeed;
+
+        float upForce = jumpForce * backflipJumpForceMultiplier;
+        rb.useGravity = true;
+        rb.linearVelocity = new Vector3(horizVel.x, upForce, horizVel.z);
+        rb.AddForce(Vector3.up * upForce, ForceMode.Impulse);
+
+        VoiceDirector.PlayYoJump(false);
+        gm?.RecordMoveUsed("Crouch");
+
+        if (backflipFlipCoroutine != null) StopCoroutine(backflipFlipCoroutine);
+        backflipFlipCoroutine = StartCoroutine(BackflipSpinRoutine());
+    }
+
+    private IEnumerator BackflipSpinRoutine()
+    {
+        if (playerModel == null) yield break;
+        Quaternion baseRot = playerModel.localRotation;
+        float elapsed = 0f;
+        float dur = Mathf.Max(0.15f, backflipFlipSpinDuration);
+        while (elapsed < dur && backflipping && !grounded && !wallRunning && !diving && !ledgeGrabbing && !groundPounding)
+        {
+            float t = Mathf.Clamp01(elapsed / dur);
+            playerModel.localRotation = baseRot * Quaternion.Euler(-360f * t, 0f, 0f);
+            elapsed += Time.deltaTime;
             yield return null;
         }
-        slideDecaySpeed = slideDecayOrig;
-        state = MovementState.crouching;
-        moveSpeed = crouchSpeed;
-        sliding = false;
+        if (playerModel != null) playerModel.localRotation = baseRot;
+        backflipFlipCoroutine = null;
     }
-    
-    
+
+    private void ExecuteLongJump()
+    {
+        ResetJumpChain();
+        StopSlide(keepVelocity: false);
+        crouching = false;
+        backflipping = false;
+        crouchHeldOnGroundTime = 0f;
+        lastCrouchPressForComboTime = float.NegativeInfinity;
+        landingMomentumGraceEndTime = float.NegativeInfinity;
+        landingPreservedSpeed = 0f;
+        canCoyoteJump = false;
+        timeRanOut = true;
+        coyoteTimeCurr = coyoteTimeMax;
+
+        // Long Jump leaves aerial interrupts ready (Dive, Air Dash, Double Jump, Ground Pound).
+        alreadyDived = false;
+        alreadyGroundPounded = false;
+        JumpsLeft = Mathf.Max(0, JumpCount - 1);
+
+        lastJumpTime = Time.time;
+        hasJumped = true;
+        actuallyJumped = true;
+        longJumping = true;
+        readyToJump = false;
+        Invoke(nameof(ResetJump), jumpCooldown);
+
+        Vector3 inDir = GetInputDir();
+        longJumpDir = inDir.sqrMagnitude > 0.05f ? inDir.normalized : preCrouchMoveDir;
+        longJumpDir.y = 0f;
+        if (longJumpDir.sqrMagnitude < 0.001f) longJumpDir = orientation.forward;
+        longJumpDir.Normalize();
+
+        if (playerModel != null)
+        {
+            playerModel.rotation = Quaternion.LookRotation(longJumpDir);
+        }
+
+        float boostSpeed = Mathf.Max(longJumpForwardSpeed, sprintSpeed * 1.45f);
+        rb.useGravity = true;
+        rb.linearVelocity = new Vector3(longJumpDir.x * boostSpeed, longJumpUpVelocity, longJumpDir.z * boostSpeed);
+        rb.AddForce(Vector3.up * longJumpUpImpulse, ForceMode.Impulse);
+
+        VoiceDirector.PlayYoJump(false);
+        gm?.RecordMoveUsed("Crouch");
+    }
+
+    private void CancelLongJump()
+    {
+        longJumping = false;
+    }
+
+    private void UpdateLongJumpPhysics(float dt)
+    {
+        bool pastGrace = (Time.time - lastJumpTime) > 0.16f;
+        if ((pastGrace && grounded) || wallRunning || ledgeGrabbing || mantling || InKnockback || diving || dashing || groundPounding)
+        {
+            longJumping = false;
+            return;
+        }
+
+        // Lock facing and direction to longJumpDir like Dive (gentle lateral nudge only; prevents mid-air reversals).
+        if (playerModel != null && longJumpDir.sqrMagnitude > 0.001f)
+        {
+            playerModel.rotation = Quaternion.LookRotation(longJumpDir);
+        }
+
+        Vector3 steer = GetInputDir();
+        Vector3 lateralAxis = Vector3.Cross(Vector3.up, longJumpDir).normalized;
+        Vector3 lateralSteer = lateralAxis * Vector3.Dot(steer, lateralAxis);
+        Vector3 desiredDir = (longJumpDir + lateralSteer * longJumpAirSteerInfluence).normalized;
+
+        float targetSpeed = Mathf.Max(longJumpForwardSpeed, sprintSpeed * 1.45f);
+        Vector3 currentFlat = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+        Vector3 nextFlat = Vector3.MoveTowards(currentFlat, desiredDir * targetSpeed, 22f * dt);
+
+        rb.useGravity = true;
+        rb.linearVelocity = new Vector3(nextFlat.x, rb.linearVelocity.y, nextFlat.z);
+    }
+
+    private bool TryEvaluateSlideStart()
+    {
+        if (sliding || !unlockedSlide || !movementEnabled || !grounded) return false;
+        if (diving || dashing || wallRunning || groundPounding || ledgeGrabbing || mantling || InKnockback) return false;
+        if (!GameInput.IsCrouchHeld(crouchKey)) return false;
+
+        Vector3 horizVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+        float horizSpeed = horizVel.magnitude;
+
+        Vector3 inputDir = GetInputDir();
+        Vector3 desiredDir = horizSpeed > 0.8f
+            ? horizVel.normalized
+            : (inputDir.sqrMagnitude > 0.01f ? inputDir.normalized : (playerModel != null ? playerModel.forward : orientation.forward));
+        desiredDir.y = 0f;
+        if (desiredDir.sqrMagnitude < 0.001f) desiredDir = Vector3.forward;
+        desiredDir.Normalize();
+
+        bool onGroundSurface = Physics.Raycast(transform.position, Vector3.down, out RaycastHit gHit,
+            playerHeight * 0.5f + 0.55f, whatIsGround, QueryTriggerInteraction.Ignore);
+
+        bool movingDownwardSlope = false;
+        if (onGroundSurface)
+        {
+            Vector3 slopeTangent = Vector3.ProjectOnPlane(desiredDir, gHit.normal);
+            if (slopeTangent.sqrMagnitude > 0.0001f)
+            {
+                slopeTangent.Normalize();
+                // Angle < 90 degrees with Vector3.down means heading downward along the ground surface.
+                movingDownwardSlope = Vector3.Angle(slopeTangent, Vector3.down) < 88.5f && (horizSpeed > 0.4f || inputDir.sqrMagnitude > 0.01f);
+            }
+        }
+
+        bool recentAirCarry = (Time.time - lastAirTimestamp) < 0.22f &&
+                              (lastAirHorizSpeed > walkSpeed + 0.5f || lastAirDownwardSpeed > 6.0f);
+        bool fasterThanWalk = horizSpeed > walkSpeed + 0.5f || sprinting;
+
+        if (!fasterThanWalk && !movingDownwardSlope && !recentAirCarry)
+        {
+            return false;
+        }
+
+        float inheritedSpeed = horizSpeed;
+        if (recentAirCarry)
+        {
+            // Preserve true pre-landing horizontal speed (or convert steep vertical drops into forward slide) without summing into a spike.
+            float verticalFallback = Mathf.Clamp(lastAirDownwardSpeed * 0.52f, 0f, sprintSpeed * 1.35f);
+            inheritedSpeed = Mathf.Clamp(
+                Mathf.Max(inheritedSpeed, Mathf.Max(landingPreservedSpeed, verticalFallback)),
+                0f,
+                maxChainMomentumSpeed);
+        }
+        if (movingDownwardSlope)
+        {
+            inheritedSpeed = Mathf.Max(inheritedSpeed, slideMinSlopeEntrySpeed);
+        }
+        else if (fasterThanWalk)
+        {
+            float entryBase = sprinting ? Mathf.Max(horizSpeed, sprintSpeed) : horizSpeed;
+            inheritedSpeed = Mathf.Min(maxChainMomentumSpeed, entryBase + slideFlatEntryBoost);
+        }
+
+        lastAirHorizSpeed = 0f;
+        lastAirDownwardSpeed = 0f;
+        StartSlide(inheritedSpeed, desiredDir);
+        return true;
+    }
+
+    private void StartSlide(float initialSpeed, Vector3 initialDir)
+    {
+        if (!grounded || !unlockedSlide) return;
+
+        ResetJumpChain();
+        crouching = false;
+        sliding = true;
+        state = MovementState.sliding;
+
+        initialDir.y = 0f;
+        slideDir = initialDir.sqrMagnitude > 0.001f ? initialDir.normalized : orientation.forward;
+        currentSlideSpeed = Mathf.Clamp(initialSpeed, slideMinContinueSpeed, maxSlideSpeed);
+
+        gm?.RecordMoveUsed("Crouch");
+    }
+
+    private void StopSlide(bool keepVelocity)
+    {
+        if (!sliding) return;
+        sliding = false;
+        if (!keepVelocity && rb != null)
+        {
+            rb.linearVelocity = new Vector3(rb.linearVelocity.x * 0.5f, rb.linearVelocity.y, rb.linearVelocity.z * 0.5f);
+        }
+    }
+
+    private void UpdateSlidePhysics(float dt)
+    {
+        if (!grounded)
+        {
+            // Sliding off a ledge: retain smooth momentum but cap below excessive launch speeds.
+            StopSlide(keepVelocity: true);
+            if (rb != null)
+            {
+                Vector3 exitFlat = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+                float maxExit = Mathf.Max(walkSpeed, maxLedgeSlideExitSpeed);
+                if (exitFlat.magnitude > maxExit)
+                {
+                    Vector3 capped = exitFlat.normalized * maxExit;
+                    rb.linearVelocity = new Vector3(capped.x, rb.linearVelocity.y, capped.z);
+                }
+            }
+            return;
+        }
+
+        if (!movementEnabled || InKnockback || !GameInput.IsCrouchHeld(crouchKey) || diving || wallRunning || groundPounding)
+        {
+            StopSlide(keepVelocity: false);
+            if (CanEnterCrouchState())
+            {
+                crouching = true;
+                state = MovementState.crouching;
+                moveSpeed = crouchSpeed;
+            }
+            return;
+        }
+
+        crouching = false;
+
+        // Gentle manual steering so the player can carve lines while sliding.
+        Vector3 steer = GetInputDir();
+        if (steer.sqrMagnitude > 0.01f)
+        {
+            slideDir = Vector3.Slerp(slideDir, steer.normalized, slideSteerRate * dt);
+            slideDir.y = 0f;
+            if (slideDir.sqrMagnitude > 0.001f) slideDir.Normalize();
+        }
+
+        Vector3 groundNormal = Vector3.up;
+        bool hasValidWalkableGround = false;
+        if (Physics.Raycast(transform.position, Vector3.down, out RaycastHit hit,
+            playerHeight * 0.5f + 0.6f, whatIsGround, QueryTriggerInteraction.Ignore))
+        {
+            // Ignore steep beveled ledge lips so crossing a platform edge doesn't spike downhill acceleration.
+            if (Vector3.Angle(hit.normal, Vector3.up) <= maxSlopeAngle)
+            {
+                groundNormal = hit.normal;
+                hasValidWalkableGround = true;
+            }
+        }
+
+        Vector3 slopeDir = Vector3.ProjectOnPlane(slideDir, groundNormal);
+        if (slopeDir.sqrMagnitude < 0.0001f) slopeDir = slideDir;
+        slopeDir.Normalize();
+
+        float angleToDown = Vector3.Angle(slopeDir, Vector3.down);
+
+        if (hasValidWalkableGround && angleToDown < 86.5f)
+        {
+            // Genuine downward incline (< ~86.5 deg toward ground): builds momentum smoothly.
+            float steepFactor = Mathf.Clamp01(-slopeDir.y);
+            currentSlideSpeed = Mathf.Min(maxSlideSpeed, currentSlideSpeed + slideDownhillAccel * Mathf.Max(0.25f, steepFactor) * dt);
+        }
+        else if (hasValidWalkableGround && angleToDown > 93.5f)
+        {
+            // Upward incline: rapidly diminishes momentum.
+            float uphillFactor = Mathf.Clamp01(slopeDir.y);
+            float totalDecay = slideFlatDecay + slideUphillExtraDecay * Mathf.Max(0.25f, uphillFactor);
+            currentSlideSpeed *= Mathf.Clamp01(1f - slideFlatViscousFriction * dt);
+            currentSlideSpeed = Mathf.MoveTowards(currentSlideSpeed, 0f, totalDecay * dt);
+        }
+        else
+        {
+            // Flat / straight ground: realistic surface friction gradually slows Yo to a complete stop.
+            currentSlideSpeed *= Mathf.Clamp01(1f - slideFlatViscousFriction * dt);
+            currentSlideSpeed = Mathf.MoveTowards(currentSlideSpeed, 0f, slideFlatDecay * dt);
+        }
+
+        if (currentSlideSpeed <= slideMinContinueSpeed && angleToDown >= 86.5f)
+        {
+            StopSlide(keepVelocity: false);
+            if (rb != null)
+            {
+                rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
+            }
+            if (CanEnterCrouchState())
+            {
+                crouching = true;
+                state = MovementState.crouching;
+                moveSpeed = crouchSpeed;
+            }
+            return;
+        }
+
+        rb.useGravity = true;
+        Vector3 targetVel = slopeDir * currentSlideSpeed;
+        if (targetVel.y > 0f && hasValidWalkableGround && angleToDown > 89f)
+        {
+            targetVel.y = Mathf.Min(targetVel.y, rb.linearVelocity.y);
+        }
+        rb.linearVelocity = new Vector3(targetVel.x, hasValidWalkableGround && angleToDown <= 89.5f ? targetVel.y - 1.5f : rb.linearVelocity.y, targetVel.z);
+
+        if (playerModel != null && slideDir.sqrMagnitude > 0.01f)
+        {
+            playerModel.rotation = Quaternion.RotateTowards(playerModel.rotation, Quaternion.LookRotation(slideDir), turnspeed * dt);
+        }
+    }
 }

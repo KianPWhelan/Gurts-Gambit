@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -38,6 +39,12 @@ public class GameManager : MonoBehaviour
     public bool RunTimerRunning { get; private set; }
     public bool FloorTimerRunning { get; private set; }
     private bool awaitingFloorStartAfterLoad;
+
+    // Run Move & High-Score Tracking
+    private readonly Dictionary<string, int> sessionMoveSelected = new Dictionary<string, int>();
+    private readonly Dictionary<string, int> sessionMoveUsed = new Dictionary<string, int>();
+    private float bestFloorTimeThisRun;
+    private bool runStatsRecorded;
 
     private int score = 0;
     public int Score
@@ -104,6 +111,11 @@ public class GameManager : MonoBehaviour
     public int gurtBonusClones { get; private set; } = 0;
 
 
+    [Header("Discord Rich Presence")]
+    [Tooltip("Your Discord Developer Portal Application Client ID (or place inside Assets/Resources/DiscordConfig.txt).")]
+    [SerializeField] private string discordApplicationId = "";
+    private DiscordRichPresence discordPresence;
+
     public bool unlockAllAbilities = false;
     public bool unlockAllGurtAbilities = false;
     public bool unlockSpecificAbilities = false;
@@ -127,6 +139,11 @@ public class GameManager : MonoBehaviour
             {
                 gameObject.AddComponent<WednesdayAtmosphere>();
             }
+            if (!TryGetComponent<DiscordRichPresence>(out discordPresence))
+            {
+                discordPresence = gameObject.AddComponent<DiscordRichPresence>();
+            }
+            discordPresence.Configure(discordApplicationId);
             if (unlockAllAbilities)
             {
                 UnlockAll();
@@ -183,6 +200,7 @@ public class GameManager : MonoBehaviour
     private void HandleSceneLoadedForTimers(Scene scene, LoadSceneMode mode)
     {
         InitializeTimersForScene(scene.name);
+        if (discordPresence != null) discordPresence.ForceRefreshNow();
     }
 
     private void InitializeTimersForScene(string sceneName)
@@ -209,6 +227,10 @@ public class GameManager : MonoBehaviour
     {
         FloorTimerRunning = false;
         LastCompletedFloorTime = FloorElapsedTime;
+        if (FloorElapsedTime > 0.01f && (bestFloorTimeThisRun <= 0.01f || FloorElapsedTime < bestFloorTimeThisRun))
+        {
+            bestFloorTimeThisRun = FloorElapsedTime;
+        }
     }
 
     public void StopAllTimers()
@@ -217,6 +239,77 @@ public class GameManager : MonoBehaviour
         FloorTimerRunning = false;
         RunTimerRunning = false;
         LastCompletedFloorTime = FloorElapsedTime;
+        if (FloorElapsedTime > 0.01f && (bestFloorTimeThisRun <= 0.01f || FloorElapsedTime < bestFloorTimeThisRun))
+        {
+            bestFloorTimeThisRun = FloorElapsedTime;
+        }
+    }
+
+    public void RecordMoveSelected(Ability ability)
+    {
+        string moveId = AbilityToMoveId(ability);
+        if (string.IsNullOrEmpty(moveId)) return;
+
+        sessionMoveSelected.TryGetValue(moveId, out int cur);
+        sessionMoveSelected[moveId] = cur + 1;
+    }
+
+    public void RecordMoveUsed(string moveId)
+    {
+        if (string.IsNullOrEmpty(moveId)) return;
+
+        sessionMoveUsed.TryGetValue(moveId, out int cur);
+        sessionMoveUsed[moveId] = cur + 1;
+    }
+
+    public void BeginEndlessModeContinuation()
+    {
+        endlessMode = true;
+        pendingEndlessCardSelection = true;
+        runStatsRecorded = false;
+    }
+
+    public void FinalizeAndSaveRunStats(bool wonRun, bool quitEarly = false)
+    {
+        if (runStatsRecorded) return;
+
+        bool hasMeaningfulActivity = wonRun || LevelsFinished > 0 || Score > 0 || RunElapsedTime > 0.5f ||
+                                     sessionMoveSelected.Count > 0 || sessionMoveUsed.Count > 0;
+        if (!hasMeaningfulActivity) return;
+
+        runStatsRecorded = true;
+        StopAllTimers();
+
+        RunStatsSnapshot snapshot = new RunStatsSnapshot
+        {
+            hasData = true,
+            wonRun = wonRun,
+            quitEarly = quitEarly,
+            endlessMode = endlessMode,
+            score = Score,
+            floorsCompleted = LevelsFinished,
+            collectiblesFound = collectiblesFoundTotal,
+            collectiblesTotal = collectilbeOverall,
+            upgradesCollected = upgradesCollected,
+            runTimeSeconds = RunElapsedTime,
+            bestFloorTimeSeconds = bestFloorTimeThisRun > 0.01f ? bestFloorTimeThisRun : LastCompletedFloorTime
+        };
+
+        SaveSystem.RecordRunOutcome(snapshot, sessionMoveSelected, sessionMoveUsed);
+    }
+
+    private static string AbilityToMoveId(Ability a)
+    {
+        switch (a)
+        {
+            case Ability.DoubleJump: return "DoubleJump";
+            case Ability.Sprint: return "Sprint";
+            case Ability.Dash: return "Dash";
+            case Ability.Dive: return "Dive";
+            case Ability.Crouch: return "Crouch";
+            case Ability.WallRun: return "WallRun";
+            default: return null;
+        }
     }
 
     public static string FormatTime(float seconds)
@@ -370,6 +463,11 @@ public class GameManager : MonoBehaviour
         RunTimerRunning = false;
         FloorTimerRunning = false;
         awaitingFloorStartAfterLoad = false;
+        sessionMoveSelected.Clear();
+        sessionMoveUsed.Clear();
+        bestFloorTimeThisRun = 0f;
+        runStatsRecorded = false;
+        OdysseyCameraRig.ResetPersistedZoom();
         OnUpgradesChanged?.Invoke(upgradesCollected);
 
         //Gurt (Wednesday Mode keeps every ability unlocked)

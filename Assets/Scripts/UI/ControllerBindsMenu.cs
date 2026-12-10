@@ -31,6 +31,7 @@ public class ControllerBindsMenu : MonoBehaviour
         ControlActionId.Dive,
         ControlActionId.Crouch,
         ControlActionId.CenterCamera,
+        ControlActionId.CameraZoom,
         ControlActionId.Pause,
         ControlActionId.UISubmit,
         ControlActionId.UICancel
@@ -848,10 +849,10 @@ public class ControllerBindsMenu : MonoBehaviour
         // Actions list
         GameObject listObj = new GameObject("ActionsList", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
         listObj.transform.SetParent(editPageObj.transform, false);
-        float listHeight = EditableActions.Length * 48f + Mathf.Max(0, EditableActions.Length - 1) * 8f;
+        float listHeight = EditableActions.Length * 44f + Mathf.Max(0, EditableActions.Length - 1) * 6f;
         listObj.GetComponent<LayoutElement>().preferredHeight = listHeight;
         VerticalLayoutGroup listLayout = listObj.GetComponent<VerticalLayoutGroup>();
-        listLayout.spacing = 8f;
+        listLayout.spacing = 6f;
         listLayout.childControlWidth = true;
         listLayout.childControlHeight = true;
         listLayout.childForceExpandWidth = true;
@@ -892,7 +893,7 @@ public class ControllerBindsMenu : MonoBehaviour
     private ActionRowUI CreateActionRow(Transform parent, ControlActionId actionId)
     {
         GameObject rowObj = CreatePanel($"Row_{actionId}", parent, new Color(0.18f, 0.19f, 0.24f, 1f));
-        rowObj.AddComponent<LayoutElement>().preferredHeight = 48f;
+        rowObj.AddComponent<LayoutElement>().preferredHeight = 44f;
 
         UnityEngine.UI.Button btn = rowObj.AddComponent<UnityEngine.UI.Button>();
         ConfigureSelectableColors(btn, new Color(0.18f, 0.19f, 0.24f, 1f), new Color(0.28f, 0.31f, 0.40f, 1f), new Color(0.85f, 0.65f, 0.18f, 1f));

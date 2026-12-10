@@ -207,9 +207,9 @@ public class LevelUI : MonoBehaviour
         List<string> details = new List<string>();
         int unlockedCount = 0;
 
-        if (gm.HasAbility(Ability.Crouch)) { unlockedCount++; details.Add(gm.bonusCrouchSpeed > 0f ? $"Crouch (+{gm.bonusCrouchSpeed:0.#})" : "Crouch"); }
+        if (gm.HasAbility(Ability.Crouch)) { unlockedCount++; details.Add(gm.bonusCrouchSpeed > 0f ? $"Crouch Pack (+{gm.bonusCrouchSpeed:0.#})" : "Crouch/Slide/Backflip/Long Jump"); }
         if (gm.HasAbility(Ability.Sprint)) { unlockedCount++; details.Add(gm.bonusSprintSpeed > 0f ? $"Sprint (+{gm.bonusSprintSpeed:0.#})" : "Sprint"); }
-        if (gm.HasAbility(Ability.DoubleJump)) { unlockedCount++; details.Add(gm.bonusJumpForce > 0f ? $"Double Jump (+{gm.bonusJumpForce:0.#})" : "Double Jump"); }
+        if (gm.HasAbility(Ability.DoubleJump)) { unlockedCount++; details.Add(gm.bonusJumpForce > 0f ? $"Double/Triple Jump (+{gm.bonusJumpForce:0.#})" : "Double/Triple Jump"); }
         if (gm.HasAbility(Ability.Dash)) { unlockedCount++; details.Add(gm.bonusDashSpeed > 0f ? $"Dash (+{gm.bonusDashSpeed:0.#})" : "Dash"); }
         if (gm.HasAbility(Ability.WallRun)) { unlockedCount++; details.Add(gm.bonusWallRunSpeed > 0f ? $"Wall Run (+{gm.bonusWallRunSpeed:0.#})" : "Wall Run"); }
         if (gm.HasAbility(Ability.Dive)) { unlockedCount++; details.Add(gm.bonusDiveSpeed > 0f ? $"Dive (+{gm.bonusDiveSpeed:0.#})" : "Dive"); }

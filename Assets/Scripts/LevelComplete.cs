@@ -160,7 +160,10 @@ public class LevelComplete : MonoBehaviour
 
         yield return new WaitForSeconds(finalLevelOutroDelay);
 
-        if (gm != null) gm.StopAllTimers();
+        if (gm != null)
+        {
+            gm.FinalizeAndSaveRunStats(wonRun: true, quitEarly: false);
+        }
 
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;

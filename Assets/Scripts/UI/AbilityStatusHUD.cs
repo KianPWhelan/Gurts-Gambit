@@ -27,10 +27,16 @@ public class AbilityStatusHUD : MonoBehaviour
     private static readonly Color DialTrackColor = new Color(0.12f, 0.12f, 0.15f, 0.85f);
 
     private readonly Dictionary<Ability, TextMeshProUGUI> rows = new Dictionary<Ability, TextMeshProUGUI>();
+    private TextMeshProUGUI slideRowLabel;
+    private TextMeshProUGUI backflipRowLabel;
+    private TextMeshProUGUI longJumpRowLabel;
+    private TextMeshProUGUI tripleJumpRowLabel;
     private GameObject panelRoot;
     private TextMeshProUGUI coyoteLabel;
     private Image coyoteDialFill;
     private Image coyoteDialTrack;
+    private TextMeshProUGUI groundPoundLabel;
+    private TextMeshProUGUI ledgePromptLabel;
     private Texture2D circleTexture;
     private Sprite circleSprite;
 
@@ -118,6 +124,14 @@ public class AbilityStatusHUD : MonoBehaviour
 
         BuildCoyoteTimeRow();
 
+        groundPoundLabel = CreateRowText("Ability_GroundPound", panelRoot.transform, "Ground Pound", 22f, FontStyles.Normal, UnusableColor);
+        groundPoundLabel.gameObject.AddComponent<LayoutElement>().minHeight = 26f;
+
+        ledgePromptLabel = CreateRowText("LedgePrompt", panelRoot.transform, "", 18f, FontStyles.Bold, new Color(1f, 0.9f, 0.4f, 1f));
+        ledgePromptLabel.textWrappingMode = TextWrappingModes.Normal;
+        ledgePromptLabel.gameObject.AddComponent<LayoutElement>().minHeight = 44f;
+        ledgePromptLabel.gameObject.SetActive(false);
+
         rows.Clear();
         foreach (var entry in TrackedAbilities)
         {
@@ -125,6 +139,27 @@ public class AbilityStatusHUD : MonoBehaviour
             row.gameObject.AddComponent<LayoutElement>().minHeight = 26f;
             row.gameObject.SetActive(false);
             rows[entry.ability] = row;
+
+            if (entry.ability == Ability.Crouch)
+            {
+                slideRowLabel = CreateRowText("Ability_Slide", panelRoot.transform, "Slide", 22f, FontStyles.Normal, UsableColor);
+                slideRowLabel.gameObject.AddComponent<LayoutElement>().minHeight = 26f;
+                slideRowLabel.gameObject.SetActive(false);
+
+                backflipRowLabel = CreateRowText("Ability_Backflip", panelRoot.transform, "Backflip", 22f, FontStyles.Normal, UsableColor);
+                backflipRowLabel.gameObject.AddComponent<LayoutElement>().minHeight = 26f;
+                backflipRowLabel.gameObject.SetActive(false);
+
+                longJumpRowLabel = CreateRowText("Ability_LongJump", panelRoot.transform, "Long Jump", 22f, FontStyles.Normal, UsableColor);
+                longJumpRowLabel.gameObject.AddComponent<LayoutElement>().minHeight = 26f;
+                longJumpRowLabel.gameObject.SetActive(false);
+            }
+            else if (entry.ability == Ability.DoubleJump)
+            {
+                tripleJumpRowLabel = CreateRowText("Ability_TripleJump", panelRoot.transform, "Triple Jump", 22f, FontStyles.Normal, UsableColor);
+                tripleJumpRowLabel.gameObject.AddComponent<LayoutElement>().minHeight = 26f;
+                tripleJumpRowLabel.gameObject.SetActive(false);
+            }
         }
 
         panelRoot.SetActive(false);
@@ -259,6 +294,28 @@ public class AbilityStatusHUD : MonoBehaviour
             coyoteDialTrack.color = coyoteReady ? DialTrackColor : new Color(0.35f, 0.08f, 0.08f, 0.85f);
         }
 
+        if (groundPoundLabel != null)
+        {
+            bool gpUsable = player.CanGroundPound || player.IsGroundPounding;
+            Color gpColor = gpUsable ? UsableColor : UnusableColor;
+            string gpText = $"Ground Pound [{GameInput.GetCrouchLabel()}]";
+            if (groundPoundLabel.text != gpText) groundPoundLabel.text = gpText;
+            if (forceUpdate || groundPoundLabel.color != gpColor) groundPoundLabel.color = gpColor;
+        }
+
+        if (ledgePromptLabel != null)
+        {
+            bool onLedge = player.IsLedgeGrabbing;
+            if (ledgePromptLabel.gameObject.activeSelf != onLedge)
+            {
+                ledgePromptLabel.gameObject.SetActive(onLedge);
+            }
+            if (onLedge)
+            {
+                ledgePromptLabel.text = $"Ledge: Forward = Mantle\n{GameInput.GetJumpLabel()} = Wall Jump | {GameInput.GetCrouchLabel()} = Drop";
+            }
+        }
+
         foreach (var entry in TrackedAbilities)
         {
             if (!rows.TryGetValue(entry.ability, out TextMeshProUGUI label) || label == null) continue;
@@ -284,6 +341,49 @@ public class AbilityStatusHUD : MonoBehaviour
                 label.text = formatted;
             }
         }
+
+        RefreshCrouchLinkedAbilityRows(forceUpdate);
+        RefreshDoubleJumpLinkedAbilityRows(forceUpdate);
+    }
+
+    private void RefreshDoubleJumpLinkedAbilityRows(bool forceUpdate)
+    {
+        bool doubleJumpObtained = player.IsAbilityUnlocked(Ability.DoubleJump) || (gm != null && gm.HasAbility(Ability.DoubleJump));
+        string jumpBtn = GameInput.GetJumpLabel();
+        int step = player.TripleJumpChainStep;
+        string labelText = step > 0
+            ? $"Triple Jump ({step}/3) [{jumpBtn}]"
+            : $"Triple Jump [3x {jumpBtn}]";
+
+        UpdateLinkedRow(tripleJumpRowLabel, doubleJumpObtained, player.IsTripleJumpUsableForHUD, labelText, forceUpdate);
+    }
+
+    private void RefreshCrouchLinkedAbilityRows(bool forceUpdate)
+    {
+        bool crouchObtained = player.IsAbilityUnlocked(Ability.Crouch) || (gm != null && gm.HasAbility(Ability.Crouch));
+        string crouchBtn = GameInput.GetCrouchLabel();
+        string jumpBtn = GameInput.GetJumpLabel();
+
+        UpdateLinkedRow(slideRowLabel, crouchObtained, player.IsSlideUsableForHUD,
+            $"Slide [{crouchBtn} + Move/Slope]", forceUpdate);
+        UpdateLinkedRow(backflipRowLabel, crouchObtained, player.IsBackflipUsableForHUD,
+            $"Backflip [Hold {crouchBtn} -> {jumpBtn}]", forceUpdate);
+        UpdateLinkedRow(longJumpRowLabel, crouchObtained, player.IsLongJumpUsableForHUD,
+            $"Long Jump [Move + {crouchBtn} + {jumpBtn}]", forceUpdate);
+    }
+
+    private static void UpdateLinkedRow(TextMeshProUGUI label, bool obtained, bool usable, string text, bool forceUpdate)
+    {
+        if (label == null) return;
+        if (label.gameObject.activeSelf != obtained)
+        {
+            label.gameObject.SetActive(obtained);
+        }
+        if (!obtained) return;
+
+        Color targetColor = usable ? UsableColor : UnusableColor;
+        if (forceUpdate || label.color != targetColor) label.color = targetColor;
+        if (label.text != text) label.text = text;
     }
 
     private static string FormatAbilityRowText(Ability ability, string baseName)

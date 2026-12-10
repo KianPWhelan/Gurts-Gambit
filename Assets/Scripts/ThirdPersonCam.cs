@@ -12,8 +12,12 @@ public class ThirdPersonCam : MonoBehaviour
     public Rigidbody rb;
 
     [SerializeField] private CinemachineCamera thirdPersonCamera;
+    [Header("Odyssey Camera Rig")]
+    [SerializeField] private bool useOdysseyCamera = true;
+    private OdysseyCameraRig odysseyRig;
     private CinemachineOrbitalFollow orbitalFollow;
     private CinemachineDecollider decollider;
+    private CinemachineRotationComposer rotationComposer;
     private CinemachineInputAxisController axisController;
     private PlayerMovement playerMovement;
 
@@ -85,41 +89,120 @@ public class ThirdPersonCam : MonoBehaviour
 
     private void Start()
     {
-        
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
-        orbitalFollow = thirdPersonCamera.GetComponent<CinemachineOrbitalFollow>();
-        orbitalFollow.Radius = 5f;
-        decollider = thirdPersonCamera.GetComponent<CinemachineDecollider>();
-        axisController = thirdPersonCamera.GetComponent<CinemachineInputAxisController>();
+        CacheCameraPipelineComponents();
+
+        if (useOdysseyCamera)
+        {
+            EnsureOdysseyRig();
+            SetLegacyCinemachineComponentsEnabled(false);
+            if (odysseyRig != null)
+            {
+                odysseyRig.enabled = true;
+                odysseyRig.SetExternalControl(!enabled);
+            }
+            return;
+        }
+
+        if (orbitalFollow != null)
+        {
+            orbitalFollow.Radius = 5f;
+            mwheelSphereOrbitmax = orbitalFollow.Radius + 2f;
+            mwheelSphereOrbitmin = orbitalFollow.Radius - 2f;
+        }
+
         if (axisController != null)
         {
             axisController.ReadControlValueOverride = ReadCameraLookAxis;
         }
-        playerMovement = player != null ? player.GetComponent<PlayerMovement>() : null;
-        if (playerMovement == null)
-        {
-            playerMovement = transform.root.GetComponentInChildren<PlayerMovement>();
-        }
-        mwheelSphereOrbitmax = orbitalFollow.Radius + 2f;
-        mwheelSphereOrbitmin = orbitalFollow.Radius - 2f;
     }
 
     private void OnEnable()
     {
+        CacheCameraPipelineComponents();
+
+        if (useOdysseyCamera)
+        {
+            EnsureOdysseyRig();
+            SetLegacyCinemachineComponentsEnabled(false);
+            if (odysseyRig != null)
+            {
+                odysseyRig.enabled = true;
+                odysseyRig.SetExternalControl(false);
+            }
+            return;
+        }
+
         if (axisController != null)
         {
             axisController.ReadControlValueOverride = ReadCameraLookAxis;
+        }
+    }
+
+    private void CacheCameraPipelineComponents()
+    {
+        if (thirdPersonCamera == null)
+        {
+            thirdPersonCamera = GetComponent<CinemachineCamera>();
+        }
+
+        if (thirdPersonCamera != null)
+        {
+            if (orbitalFollow == null) orbitalFollow = thirdPersonCamera.GetComponent<CinemachineOrbitalFollow>();
+            if (decollider == null) decollider = thirdPersonCamera.GetComponent<CinemachineDecollider>();
+            if (rotationComposer == null) rotationComposer = thirdPersonCamera.GetComponent<CinemachineRotationComposer>();
+            if (axisController == null) axisController = thirdPersonCamera.GetComponent<CinemachineInputAxisController>();
+        }
+
+        if (playerMovement == null)
+        {
+            playerMovement = player != null ? player.GetComponent<PlayerMovement>() : null;
+            if (playerMovement == null)
+            {
+                playerMovement = transform.root.GetComponentInChildren<PlayerMovement>();
+            }
         }
     }
 
     private void OnDisable()
     {
+        if (odysseyRig != null)
+        {
+            odysseyRig.SetExternalControl(true);
+        }
+
         if (axisController != null && axisController.ReadControlValueOverride == ReadCameraLookAxis)
         {
             axisController.ReadControlValueOverride = null;
         }
+    }
+
+    private void EnsureOdysseyRig()
+    {
+        if (odysseyRig == null)
+        {
+            odysseyRig = GetComponent<OdysseyCameraRig>();
+            if (odysseyRig == null)
+            {
+                odysseyRig = gameObject.AddComponent<OdysseyCameraRig>();
+            }
+        }
+
+        Transform modelRef = (playerMovement != null && playerMovement.playerModel != null)
+            ? playerMovement.playerModel
+            : playerObj;
+
+        odysseyRig.ConfigureTargets(player, modelRef, orientation, thirdPersonCamera);
+    }
+
+    private void SetLegacyCinemachineComponentsEnabled(bool active)
+    {
+        if (axisController != null) axisController.enabled = active;
+        if (rotationComposer != null) rotationComposer.enabled = active;
+        if (decollider != null) decollider.enabled = active;
+        if (orbitalFollow != null) orbitalFollow.enabled = active;
     }
 
     private float ReadCameraLookAxis(
@@ -196,6 +279,15 @@ public class ThirdPersonCam : MonoBehaviour
 
     private void Update()
     {
+        if (useOdysseyCamera)
+        {
+            if (odysseyRig != null && odysseyRig.HasPlayerControl)
+            {
+                SetLegacyCinemachineComponentsEnabled(false);
+            }
+            return;
+        }
+
         UpdateCenterCamera();
 
         Vector3 viewDir = player.position - new Vector3(transform.position.x, player.position.y, transform.position.z);

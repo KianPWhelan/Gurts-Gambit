@@ -211,6 +211,7 @@ public class CardUpgrade : MonoBehaviour
             default:
                 break;
         }
+        gm.RecordMoveSelected(attachedAbility);
         gm.RecordUpgradeCollected();
 
         List<CardUpgrade> siblings = new List<CardUpgrade>();
@@ -260,7 +261,6 @@ public class CardUpgrade : MonoBehaviour
             default:
                 break;
         }
-        gm.RecordUpgradeCollected();
         
         if (this.TryGetComponent<Animator>(out animator))
         {
@@ -367,7 +367,7 @@ public class CardUpgrade : MonoBehaviour
         switch (attachedAbility) 
         {
             case Ability.Crouch:
-                text = gm.HasAbility(Ability.Crouch) ? "Increase crouch walk speed" : $"{crouchBtn} to crouch";
+                text = gm.HasAbility(Ability.Crouch) ? "Increase crouch speed" : $"{crouchBtn} to crouch/slide+";
                 yoTitleText = "Knee Surgery";
                 rend.materials[0].mainTexture = cardLibrary.crouchCard;
                 break;
@@ -382,7 +382,7 @@ public class CardUpgrade : MonoBehaviour
                 rend.materials[0].mainTexture = cardLibrary.diveCard;
                 break;
             case Ability.DoubleJump:
-                text = gm.HasAbility(Ability.DoubleJump) ? "Increase jump height" : $"Unlock double jump ({jumpBtn} x2)";
+                text = gm.HasAbility(Ability.DoubleJump) ? "Increase jump height" : $"Double/triple jump ({jumpBtn})";
                 yoTitleText = "Lightweight";
                 rend.materials[0].mainTexture = cardLibrary.doubleJumpCard;
                 break;

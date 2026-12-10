@@ -138,7 +138,67 @@ public class MainMenuSlide : MonoBehaviour
         SetMainButtonsInteractable(true);
     }
 
-    private void SetMainButtonsInteractable(bool interactable)
+    public void AddAndLayoutExtraButton(RectTransform extraButton, int insertIndex)
+    {
+        if (extraButton == null) return;
+
+        int existingCount = buttons != null ? buttons.Length : 0;
+        for (int i = 0; i < existingCount; i++)
+        {
+            if (buttons[i] == extraButton) return;
+        }
+
+        int clampedIndex = Mathf.Clamp(insertIndex, 0, existingCount);
+        RectTransform[] updated = new RectTransform[existingCount + 1];
+        for (int i = 0, src = 0; i < updated.Length; i++)
+        {
+            if (i == clampedIndex)
+            {
+                updated[i] = extraButton;
+            }
+            else
+            {
+                updated[i] = buttons[src++];
+            }
+        }
+        buttons = updated;
+
+        // Match sibling scale/size and re-center both the 4-button row and the Logo evenly together.
+        if (buttons.Length == 4)
+        {
+            if (buttons[0] != null)
+            {
+                extraButton.localScale = buttons[0].localScale;
+                extraButton.sizeDelta = buttons[0].sizeDelta;
+            }
+
+            float baseY = buttons[0] != null ? buttons[0].anchoredPosition.y : -118f;
+            float step = 136f;
+            float rowCenterLocalX = -159f;
+            float startX = rowCenterLocalX - step * 1.5f; // Symmetric around rowCenterLocalX (-159 -> Canvas ~ -330)
+            for (int i = 0; i < 4; i++)
+            {
+                if (buttons[i] != null)
+                {
+                    buttons[i].anchoredPosition = new Vector2(startX + step * i, baseY);
+                }
+            }
+
+            // Re-center Logo horizontally above the expanded 4-button row and refresh open-slide targets.
+            if (logo != null)
+            {
+                float targetLogoCanvasX = -330f;
+                logo.anchoredPosition = new Vector2(targetLogoCanvasX, logo.anchoredPosition.y);
+                logoClosed = logo.anchoredPosition;
+                logoOpen = logoClosed + logoOpenOffset;
+            }
+        }
+
+        BuildButtonLayout();
+        Apply(progress);
+    }
+
+    public void SetMainButtonsInteractable(bool interactable)
     {
         if (buttons == null) return;
         for (int i = 0; i < buttons.Length; i++)

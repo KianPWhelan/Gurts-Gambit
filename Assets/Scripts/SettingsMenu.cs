@@ -68,7 +68,32 @@ public class SettingsMenu : MonoBehaviour
         cameraSlider.onValueChanged.AddListener(ApplyCamera);
         if (wednesdayToggle != null) wednesdayToggle.onValueChanged.AddListener(ApplyWednesday);
 
+        EnsureCameraLabelFit();
         CreateControlsButton();
+    }
+
+    private void EnsureCameraLabelFit()
+    {
+        if (cameraSlider == null) return;
+        foreach (TMP_Text tmp in cameraSlider.GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (tmp == null) continue;
+            string t = tmp.text != null ? tmp.text.Trim() : string.Empty;
+            if (string.Equals(t, "Camera", System.StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(t, "Camera Sensitivity", System.StringComparison.OrdinalIgnoreCase))
+            {
+                tmp.text = "Camera Sensitivity";
+                tmp.textWrappingMode = TextWrappingModes.NoWrap;
+                tmp.enableAutoSizing = true;
+                tmp.fontSizeMin = 8f;
+                tmp.fontSizeMax = Mathf.Max(12f, tmp.fontSize);
+                RectTransform rt = tmp.rectTransform;
+                if (rt != null && rt.sizeDelta.x < 160f)
+                {
+                    rt.sizeDelta = new Vector2(160f, rt.sizeDelta.y);
+                }
+            }
+        }
     }
 
     private void CreateControlsButton()
