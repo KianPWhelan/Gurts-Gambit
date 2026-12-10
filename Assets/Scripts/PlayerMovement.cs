@@ -31,6 +31,7 @@ public class PlayerMovement : MonoBehaviour
     // only refreshes the remaining duration.
     public void ApplySlow()
     {
+        if (externalInvulnerable || IsDead) return;
         slowEndTime = Time.time + slowDuration;
     }
 
@@ -64,14 +65,25 @@ public class PlayerMovement : MonoBehaviour
     public event System.Action OnDeath;
 
     private float invincibleEndTime = float.NegativeInfinity;
+    private bool externalInvulnerable;
     private bool invincibleFlag;
     private float knockbackEndTime = float.NegativeInfinity;
     private float knockbackMaxEndTime = float.NegativeInfinity;
     private Vector3 pendingKnockback;
     private bool hasPendingKnockback;
 
-    public bool IsInvincible => Time.time < invincibleEndTime;
+    public bool IsInvincible => externalInvulnerable || Time.time < invincibleEndTime;
     public bool IsDead { get; private set; }
+
+    /// <summary>
+    /// Enables or disables external invulnerability (e.g. during final-floor exit transition)
+    /// so Gurt cannot damage or slow the player after completing the run.
+    /// </summary>
+    public void SetExternalInvulnerable(bool invulnerable)
+    {
+        externalInvulnerable = invulnerable;
+        SetInvincibleFlag(IsInvincible);
+    }
     
     // Locked for the minimum duration, then stays locked while still airborne (up to the max), so the launch
     // isn't clamped or dragged away mid-flight.
@@ -138,6 +150,7 @@ public class PlayerMovement : MonoBehaviour
         health = Mathf.Clamp(health - amount, 0, maxHealth);
         invincibleEndTime = Time.time + invincibilityDuration;
         SetInvincibleFlag(true);
+        if (diving || alreadyDived) CancelDive();
 
         OnDamaged?.Invoke(amount);
         OnHealthChanged?.Invoke(health, maxHealth);
@@ -159,6 +172,7 @@ public class PlayerMovement : MonoBehaviour
         IsDead = true;
         movementEnabled = false;
         hasPendingKnockback = false;
+        if (GameManager.instance != null) GameManager.instance.StopAllTimers();
         OnDeath?.Invoke();
         VoiceDirector.PlayYoDeath();
         if (reloadSceneOnDeath) StartCoroutine(ReloadAfterDeath());
@@ -172,7 +186,6 @@ public class PlayerMovement : MonoBehaviour
         reloadStarted = true;
         
         yield return new WaitForSecondsRealtime(deathReloadDelay);
-        GameManager.instance.ResetGameManager();
         FindAnyObjectByType<InputsUI>().loseScreen.enabled = true;
         FindAnyObjectByType<InputsUI>().canPause = false;
         Cursor.lockState = CursorLockMode.None;
@@ -278,6 +291,8 @@ public class PlayerMovement : MonoBehaviour
     private bool sliding;
     public bool crouching;
     private bool alreadyDived = false;
+    private Coroutine diveCoroutine;
+    private WallRunning wallRunScript;
     
     //Unlocked Abilities as Booleans
     //Temp true. All False on game start
@@ -322,6 +337,14 @@ public class PlayerMovement : MonoBehaviour
     public readonly int DJFallHash = Animator.StringToHash("DJFall");
     
     
+    private float baseSprintSpeed;
+    private float baseDiveSpeed;
+    private float baseJumpForce;
+    private float baseCrouchSpeed;
+    private float baseDashSpeed;
+    private float baseWallRunSpeed;
+    private bool baseSpeedsCaptured;
+    
     void Start()
     {
         hasJumped = false;
@@ -343,26 +366,15 @@ public class PlayerMovement : MonoBehaviour
         rb = GetComponent<Rigidbody>();
         rb.freezeRotation = true;
 
-        //check unlocks
-        gm = GameManager.instance;
-        if (gm != null)
+        CaptureBaseSpeeds();
+        RefreshUpgradesFromGameManager();
+
+        bool freezeForEndlessCardPick = gm != null && gm.IsEndlessIntroCardSelectActive;
+        movementEnabled = !freezeForEndlessCardPick;
+        if (freezeForEndlessCardPick)
         {
-            unlockedCrouch = gm.HasAbility(Ability.Crouch);
-            unlockedDash = gm.HasAbility(Ability.Dash);
-            unlockedDive = gm.HasAbility(Ability.Dive);
-            unlockedWallRun = gm.HasAbility(Ability.WallRun);
-            unlockedSprint = gm.HasAbility(Ability.Sprint);
-            JumpCount = 1 + (gm.HasAbility(Ability.DoubleJump) ? 1 : 0);
-
-            sprintSpeed += gm.bonusSprintSpeed;
-            diveSpeed += gm.bonusDiveSpeed;
-            jumpForce += gm.bonusJumpForce;
-            crouchSpeed += gm.bonusCrouchSpeed;
-            dashSpeed += gm.bonusDashSpeed;
-            wallRunSpeed += gm.bonusWallRunSpeed;
+            SetExternalInvulnerable(true);
         }
-
-        movementEnabled = true;
 
         // Yo's invincibility flash; added here so no prefab wiring is needed.
         if (GetComponentInChildren<PlayerDamageFlash>(true) == null) gameObject.AddComponent<PlayerDamageFlash>();
@@ -377,6 +389,44 @@ public class PlayerMovement : MonoBehaviour
              $"bodies={GetComponentsInChildren<Rigidbody>().Length}");
     }
 
+    private void CaptureBaseSpeeds()
+    {
+        if (baseSpeedsCaptured) return;
+        baseSpeedsCaptured = true;
+        baseSprintSpeed = sprintSpeed;
+        baseDiveSpeed = diveSpeed;
+        baseJumpForce = jumpForce;
+        baseCrouchSpeed = crouchSpeed;
+        baseDashSpeed = dashSpeed;
+        baseWallRunSpeed = wallRunSpeed;
+    }
+
+    /// <summary>
+    /// Re-syncs unlocked movement abilities and speed/jump bonuses from GameManager
+    /// (e.g. after selecting a card at the start of Endless Mode).
+    /// </summary>
+    public void RefreshUpgradesFromGameManager()
+    {
+        CaptureBaseSpeeds();
+        gm = GameManager.instance;
+        if (gm == null) return;
+
+        unlockedCrouch = gm.HasAbility(Ability.Crouch);
+        unlockedDash = gm.HasAbility(Ability.Dash);
+        unlockedDive = gm.HasAbility(Ability.Dive);
+        unlockedWallRun = gm.HasAbility(Ability.WallRun);
+        unlockedSprint = gm.HasAbility(Ability.Sprint);
+        JumpCount = 1 + (gm.HasAbility(Ability.DoubleJump) ? 1 : 0);
+        JumpsLeft = JumpCount;
+
+        sprintSpeed = baseSprintSpeed + gm.bonusSprintSpeed;
+        diveSpeed = baseDiveSpeed + gm.bonusDiveSpeed;
+        jumpForce = baseJumpForce + gm.bonusJumpForce;
+        crouchSpeed = baseCrouchSpeed + gm.bonusCrouchSpeed;
+        dashSpeed = baseDashSpeed + gm.bonusDashSpeed;
+        wallRunSpeed = baseWallRunSpeed + gm.bonusWallRunSpeed;
+    }
+
     public bool timeRanOut = false;
     private void Update()
     {
@@ -388,16 +438,17 @@ public class PlayerMovement : MonoBehaviour
         {
             // Don't refresh coyote time in the few frames right after a jump
             lastGroundTime = Time.time;
-            if (lastGroundTime - Time.time > 0.2f)
+            if (Time.time - lastJumpTime > 0.2f)
             {
                 coyoteTimeCurr = 0f;
                 timeRanOut = false;
-                
+                canCoyoteJump = true;
             }
             ResetJump();
             hasDoubleJumped = false;
             hasJumped = false;
             actuallyJumped = false;
+            if (!diving) alreadyDived = false;
         }
         
         if (!grounded && !actuallyJumped && !diving && !wallRunning && !timeRanOut)
@@ -441,7 +492,7 @@ public class PlayerMovement : MonoBehaviour
 
 
             //(Lerp crouch for smoothness)
-            if (Input.GetKey(crouchKey) && unlockedCrouch)
+            if (GameInput.IsCrouchHeld(crouchKey) && unlockedCrouch)
             {
                 transform.localScale = Vector3.Lerp(transform.localScale, crouchScale, 10f * Time.deltaTime);
                 if (transform.localScale.y < crouchYScale + 0.1f)
@@ -456,7 +507,7 @@ public class PlayerMovement : MonoBehaviour
 
             //Drag
         
-            if (Input.GetKeyDown(DiveKey))
+            if (GameInput.WasDivePressedThisFrame(DiveKey))
             {
                 if (!diving && !alreadyDived)
                 {
@@ -465,7 +516,7 @@ public class PlayerMovement : MonoBehaviour
             }
 
             //Detect if dash
-            if (Input.GetKeyDown(sprintKey))
+            if (GameInput.WasSprintPressedThisFrame(sprintKey))
             {
                 if (Time.time - lastShiftPress <= doubleTapWindow && unlockedDash)
                 {
@@ -473,8 +524,7 @@ public class PlayerMovement : MonoBehaviour
                     TryDash();
                 }
                 //Guarantee either order works.
-                else if (((Input.GetKey(crouchKey) && Input.GetKey(sprintKey)) ||
-                          (Input.GetKey(sprintKey) && Input.GetKey(crouchKey))) && unlockedSlide)
+                else if (GameInput.IsCrouchHeld(crouchKey) && GameInput.IsSprintHeld(sprintKey) && unlockedSlide)
                 {
                     TrySlide();
                 }
@@ -593,12 +643,13 @@ public class PlayerMovement : MonoBehaviour
     public bool coyoteJumped = false;
     private void Inputs()
     {
-        horizontal = Input.GetAxisRaw("Horizontal");
-        vertical = Input.GetAxisRaw("Vertical");
+        Vector2 moveInput = GameInput.ReadMove();
+        horizontal = moveInput.x;
+        vertical = moveInput.y;
 
         bool jumpedThisFrame = false;
 
-        if (canCoyoteJump && Input.GetKeyDown(jumpKey) && !diving)
+        if (canCoyoteJump && GameInput.WasJumpPressedThisFrame(jumpKey) && !diving)
         {
             canCoyoteJump = false;
             if (!movementEnabled) return;
@@ -609,7 +660,7 @@ public class PlayerMovement : MonoBehaviour
             Invoke(nameof(ResetJump), jumpCooldown);
         }
 
-        if (!jumpedThisFrame && Input.GetKeyDown(jumpKey) && (grounded || JumpsLeft > 0) && readyToJump && unlockedJump)
+        if (!jumpedThisFrame && GameInput.WasJumpPressedThisFrame(jumpKey) && (grounded || JumpsLeft > 0) && readyToJump && unlockedJump)
         {
             if (!movementEnabled) return;
 
@@ -624,14 +675,14 @@ public class PlayerMovement : MonoBehaviour
         }
 
             //Crouch
-            if (Input.GetKeyDown(crouchKey) && unlockedCrouch)
+            if (GameInput.WasCrouchPressedThisFrame(crouchKey) && unlockedCrouch)
             {
                 if (movementEnabled)
                 {
 
                     rb.AddForce(Vector3.down, ForceMode.Impulse);
                     //Make SURE that every frame its crouch speed
-                    if (Input.GetKey(crouchKey))
+                    if (GameInput.IsCrouchHeld(crouchKey))
                     {
                         crouching = true;
                         moveSpeed = crouchSpeed;
@@ -641,7 +692,7 @@ public class PlayerMovement : MonoBehaviour
             }
 
             //Stop Crouch
-            if (!crouching || !Input.GetKey(crouchKey))
+            if (!crouching || !GameInput.IsCrouchHeld(crouchKey))
             {
                 if (transform.localScale.y < startYscale)
                 {
@@ -679,8 +730,7 @@ public class PlayerMovement : MonoBehaviour
         {
             if (diving)
             {
-                StopCoroutine(Dive());
-                diving = false;
+                CancelDive();
             }
             state = MovementState.wallRunning;
             moveSpeed = sprintSpeed;
@@ -693,20 +743,19 @@ public class PlayerMovement : MonoBehaviour
         }
 
         //Mode - Crouching
-        else if (grounded && (Input.GetKey(sprintKey) && Input.GetKey(crouchKey)) ||
-                 (Input.GetKey(crouchKey) && Input.GetKey(sprintKey)) && unlockedSlide)
+        else if (grounded && GameInput.IsSprintHeld(sprintKey) && GameInput.IsCrouchHeld(crouchKey) && unlockedSlide)
         {
             state = MovementState.sliding;
         }
 
-        else if (grounded && Input.GetKey(crouchKey) && unlockedCrouch)
+        else if (grounded && GameInput.IsCrouchHeld(crouchKey) && unlockedCrouch)
         {
             state = MovementState.crouching;
             moveSpeed = crouchSpeed;
         }
 
         //Mode - Walking
-        else if (grounded && !Input.GetKey(sprintKey))
+        else if (grounded && !GameInput.IsSprintHeld(sprintKey))
         {
             state = MovementState.walking;
             moveSpeed = walkSpeed;
@@ -714,7 +763,7 @@ public class PlayerMovement : MonoBehaviour
         }
 
         //Mode - Sprinting
-        else if (grounded && Input.GetKey(sprintKey) && unlockedSprint)
+        else if (grounded && GameInput.IsSprintHeld(sprintKey) && unlockedSprint)
         {
             state = MovementState.sprinting;
             sprinting = true;
@@ -898,17 +947,34 @@ public class PlayerMovement : MonoBehaviour
         return !Physics.Raycast(transform.position, Vector3.up, playerHeight + 0.5f);
     }
 
+    /// <summary>
+    /// Stops any active dive coroutine and clears dive locks so taking damage or
+    /// entering a wall-run cannot leave dive permanently disabled.
+    /// </summary>
+    public void CancelDive()
+    {
+        if (diveCoroutine != null)
+        {
+            StopCoroutine(diveCoroutine);
+            diveCoroutine = null;
+        }
+        diving = false;
+        alreadyDived = false;
+    }
+
     private void TryDive()
     {
         if (!unlockedDive || !movementEnabled) return;
         if (alreadyDived || diving || sliding || state == MovementState.diving || wallRunning) return;
-        StartCoroutine(Dive());
+        if (diveCoroutine != null) StopCoroutine(diveCoroutine);
+        diveCoroutine = StartCoroutine(Dive());
     }
 
     public IEnumerator Dive()
     {
         if (wallRunning)
         {
+            diveCoroutine = null;
             yield break;
         }
         hasJumped = false;
@@ -926,13 +992,14 @@ public class PlayerMovement : MonoBehaviour
         
         
         //Initial boost
+        VoiceDirector.PlayYoJump(false);
         if(!grounded && rb.linearVelocity.y <= 0f) {rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);}
         rb.AddForce(0f, 15f, 0f, ForceMode.Impulse);
         while (diving)
         {
 
             if (wallRunning || InKnockback) {break;}
-            if (Input.GetKeyDown(jumpKey)  && (JumpsLeft < JumpCount && !(JumpsLeft <= 0)) && JumpCount != 1)
+            if (GameInput.WasJumpPressedThisFrame(jumpKey) && (JumpsLeft < JumpCount && !(JumpsLeft <= 0)) && JumpCount != 1)
             {
                 diving = false;
                 Jump();
@@ -957,16 +1024,80 @@ public class PlayerMovement : MonoBehaviour
         
         
         diving = false;
-        alreadyDived = false;
         
-        if (!grounded && readyToJump && hasJumped)
+        if (!grounded && readyToJump && hasJumped && !InKnockback)
         {
-            diving = false;
             alreadyDived = true;
-            yield return new WaitForSeconds(2f);
+            float waitEnd = Time.time + 2f;
+            while (Time.time < waitEnd && !grounded && !wallRunning && !InKnockback)
+            {
+                yield return null;
+            }
         }
-        
-        yield return new WaitForSeconds(2f);
+
+        alreadyDived = false;
+        diveCoroutine = null;
+    }
+
+    /// <summary>True while coyote jump can still be performed (on ground or within active coyote window).</summary>
+    public bool IsCoyoteJumpReady =>
+        movementEnabled && !IsDead && !diving && !wallRunning &&
+        (grounded || (canCoyoteJump && !actuallyJumped && !timeRanOut && Time.time - lastJumpTime > 0.2f));
+
+    /// <summary>Normalized remaining time (1 when grounded/full, 1..0 during coyote window, 0 when expired/unavailable).</summary>
+    public float CoyoteTimeRemainingFraction
+    {
+        get
+        {
+            if (!IsCoyoteJumpReady) return 0f;
+            if (grounded) return 1f;
+            float maxTime = Mathf.Max(0.001f, coyoteTimeMax);
+            return Mathf.Clamp01(1f - (coyoteTimeCurr / maxTime));
+        }
+    }
+
+    /// <summary>
+    /// Reports whether the specified movement ability is currently unlocked on the player.
+    /// </summary>
+    public bool IsAbilityUnlocked(Ability ability)
+    {
+        switch (ability)
+        {
+            case Ability.Crouch: return unlockedCrouch;
+            case Ability.Sprint: return unlockedSprint;
+            case Ability.DoubleJump: return JumpCount > 1;
+            case Ability.Dash: return unlockedDash;
+            case Ability.WallRun: return unlockedWallRun;
+            case Ability.Dive: return unlockedDive;
+            default: return false;
+        }
+    }
+
+    /// <summary>
+    /// Reports whether the specified unlocked ability can currently be triggered by the player.
+    /// </summary>
+    public bool IsAbilityUsable(Ability ability)
+    {
+        if (!movementEnabled || IsDead) return false;
+
+        switch (ability)
+        {
+            case Ability.Crouch:
+                return unlockedCrouch && !diving && !dashing;
+            case Ability.Sprint:
+                return unlockedSprint && grounded && !crouching && !diving && !dashing;
+            case Ability.DoubleJump:
+                return JumpCount > 1 && !diving && (grounded || JumpsLeft > 0 || canCoyoteJump);
+            case Ability.Dash:
+                return unlockedDash && canDash && !dashing && !sliding && !diving && state != MovementState.crouching;
+            case Ability.WallRun:
+                if (wallRunScript == null) wallRunScript = GetComponent<WallRunning>();
+                return wallRunScript != null ? wallRunScript.CanWallRun : unlockedWallRun && !crouching;
+            case Ability.Dive:
+                return unlockedDive && !alreadyDived && !diving && !sliding && state != MovementState.diving && !wallRunning;
+            default:
+                return false;
+        }
     }
 
     private void TryDash()
@@ -1035,7 +1166,7 @@ public class PlayerMovement : MonoBehaviour
         slideDecaySpeed = 0.0001f;
         float timer = Time.time;
         
-        while (grounded && !InKnockback && Input.GetKey(crouchKey) && currentSlideSpeed > crouchSpeed + 0.05f)
+        while (grounded && !InKnockback && GameInput.IsCrouchHeld(crouchKey) && currentSlideSpeed > crouchSpeed + 0.05f)
         {
             currentSlideSpeed = Mathf.Lerp(currentSlideSpeed, crouchSpeed, slideDecaySpeed * Time.deltaTime);
             rb.linearVelocity = new Vector3(slideDir.x * currentSlideSpeed, rb.linearVelocity.y, slideDir.z * currentSlideSpeed);

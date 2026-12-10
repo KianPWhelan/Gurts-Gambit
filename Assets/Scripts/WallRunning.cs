@@ -46,6 +46,9 @@ public class WallRunning : MonoBehaviour
     
     private bool canWallRun = true;
 
+    /// <summary>True when wall-running is unlocked and currently able to engage or active.</summary>
+    public bool CanWallRun => move != null && move.unlockedWallRun && move.movementEnabled && !move.IsDead && !move.crouching && (canWallRun || move.wallRunning);
+
     // NEW: tracks how long we've been wall running this run
     private float wallRunTimer;
 
@@ -153,8 +156,9 @@ public class WallRunning : MonoBehaviour
         lastWallTime = Time.time;
         bool wallRecent = Time.time - lastWallTime < 0.05f;
        
-        horizontalInput = Input.GetAxis("Horizontal");
-        verticalInput = Input.GetAxis("Vertical");
+        UnityEngine.Vector2 moveInput = GameInput.ReadMove();
+        horizontalInput = moveInput.x;
+        verticalInput = moveInput.y;
 
         // --- Start wall run ---
        
@@ -177,7 +181,7 @@ public class WallRunning : MonoBehaviour
             //wallRunTimer += Time.deltaTime;
             rb.useGravity = false;
 
-            if (Input.GetKeyDown(KeyCode.Space))
+            if (GameInput.WasJumpPressedThisFrame(move != null ? move.jumpKey : KeyCode.Space))
             {
                 WallJump();
                 wallRunTimer = maxWallRunTime;
@@ -198,8 +202,7 @@ public class WallRunning : MonoBehaviour
 
         if (move.diving)
         {
-            move.StopCoroutine(move.Dive());
-            move.diving = false;
+            move.CancelDive();
         }
         move.wallRunning = true;
         wallRunTimer = 0f;

@@ -28,6 +28,7 @@ public class LoadingScreenManager : MonoBehaviour
     public AudioMixerRoute.Channel crumpleChannel = AudioMixerRoute.Channel.SFX;
 
     private bool isLoading;
+    public static bool IsLoadingActive => Instance != null && Instance.isLoading;
     private AudioSource crumpleSource;
     private Coroutine crumpleFadeRoutine;
 

@@ -37,11 +37,18 @@ public class CutsceneOutro : MonoBehaviour
     private float typeProgress;
     private bool finished;
 
+    private void Awake()
+    {
+        CutsceneResponsiveScaler.Configure(this, slideImage);
+    }
+
     private void Start()
     {
         Time.timeScale = 1f;
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
+        DevicePromptBar.Attach(gameObject, DevicePromptContext.Cutscene, DevicePromptCorner.TopRight);
+        CutsceneResponsiveScaler.AttachSkipOptionIfUnlocked(this, captionText != null ? captionText.font : null, Skip);
 
         if (slides == null || slides.Length == 0)
         {
@@ -72,8 +79,11 @@ public class CutsceneOutro : MonoBehaviour
             captionText.maxVisibleCharacters = Mathf.FloorToInt(typeProgress);
         }
 
-        // Advance on click, Space or Enter.
-        if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
+        // Advance on click, Space, Enter, or controller UI Submit (Pause/Start skips when unlocked).
+        if (GetComponent<CutsceneSkipOption>() != null && GameInput.WasPausePressedThisFrame())
+            return;
+
+        if (GameInput.WasUISubmitOrClickPressedThisFrame())
         {
             Advance();
         }
@@ -83,6 +93,7 @@ public class CutsceneOutro : MonoBehaviour
     {
         Slide s = slides[index];
         slideImage.sprite = (showingAlt && s.alt != null) ? s.alt : s.main;
+        CutsceneResponsiveScaler.UpdateAspectRatio(slideImage);
 
         if (bubbleImage != null && bubbleMain != null)
         {
@@ -141,6 +152,7 @@ public class CutsceneOutro : MonoBehaviour
 
         PlayerPrefs.SetInt(SeenKey, 1);
         PlayerPrefs.Save();
+        SaveSystem.MarkGameCompleted();
 
         if (LoadingScreenManager.Instance != null)
             LoadingScreenManager.Instance.LoadScene(nextSceneName);

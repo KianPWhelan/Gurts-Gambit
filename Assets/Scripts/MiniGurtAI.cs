@@ -297,6 +297,23 @@ public class MiniGurtAI : MonoBehaviour
 
     private void Update()
     {
+        GameManager gm = GameManager.instance;
+        if (gm != null && gm.IsEndlessIntroCardSelectActive)
+        {
+            if (agent != null && agent.enabled && agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+                agent.ResetPath();
+                agent.velocity = Vector3.zero;
+            }
+            if (animator != null)
+            {
+                animator.SetBool(idleHash, true);
+                animator.SetBool(ChaseHash, false);
+            }
+            return;
+        }
+
         RefreshOwnerStats();
         SyncLeapRequirement();
         SyncLinkVersion();

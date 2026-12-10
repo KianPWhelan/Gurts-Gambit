@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
@@ -36,7 +37,14 @@ public class SettingsMenu : MonoBehaviour
     private const string CameraKey = "settings.camera";
 
     /// <summary>Read this from your camera controller: SettingsMenu.CameraSensitivity</summary>
-    public static float CameraSensitivity { get; private set; } = 1f;
+    public static float CameraSensitivity { get; private set; } = 1.6f;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void LoadSavedCameraSensitivity()
+    {
+        float saved = Mathf.Clamp01(PlayerPrefs.GetFloat(CameraKey, 0.5f));
+        CameraSensitivity = Mathf.Lerp(0.2f, 3f, saved);
+    }
 
     private void Start()
     {
@@ -59,6 +67,72 @@ public class SettingsMenu : MonoBehaviour
         sfxSlider.onValueChanged.AddListener(ApplySfx);
         cameraSlider.onValueChanged.AddListener(ApplyCamera);
         if (wednesdayToggle != null) wednesdayToggle.onValueChanged.AddListener(ApplyWednesday);
+
+        CreateControlsButton();
+    }
+
+    private void CreateControlsButton()
+    {
+        if (transform.Find("ControlsButton") != null) return;
+
+        TMP_Text refText = GetComponentInChildren<TMP_Text>(true);
+        TMP_FontAsset font = refText != null ? refText.font : null;
+
+        GameObject btnObj = new GameObject("ControlsButton", typeof(RectTransform), typeof(Image), typeof(UnityEngine.UI.Button));
+        btnObj.transform.SetParent(transform, false);
+
+        RectTransform rt = btnObj.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0.5f, 0.5f);
+        rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        // Sits cleanly between the Options title (y ~ 397) and VolumeSlider (y ~ 161), avoiding Tutorial/Toggle at y ~ -390.
+        rt.anchoredPosition = new Vector2(-10f, 285f);
+        rt.sizeDelta = new Vector2(220f, 48f);
+
+        Image img = btnObj.GetComponent<Image>();
+        img.color = Color.white;
+
+        UnityEngine.UI.Button btn = btnObj.GetComponent<UnityEngine.UI.Button>();
+        ColorBlock cb = btn.colors;
+        cb.normalColor = new Color(0.18f, 0.20f, 0.26f, 0.96f);
+        cb.highlightedColor = new Color(0.28f, 0.32f, 0.42f, 1f);
+        cb.selectedColor = new Color(0.95f, 0.72f, 0.20f, 1f);
+        cb.pressedColor = new Color(0.14f, 0.15f, 0.20f, 1f);
+        cb.colorMultiplier = 1f;
+        btn.colors = cb;
+
+        if (volumeSlider != null)
+        {
+            Navigation controlsNav = btn.navigation;
+            controlsNav.mode = Navigation.Mode.Explicit;
+            controlsNav.selectOnDown = volumeSlider;
+            btn.navigation = controlsNav;
+
+            Navigation volNav = volumeSlider.navigation;
+            volNav.mode = Navigation.Mode.Explicit;
+            volNav.selectOnUp = btn;
+            if (volNav.selectOnDown == null && cameraSlider != null) volNav.selectOnDown = cameraSlider;
+            volumeSlider.navigation = volNav;
+        }
+
+        GameObject labelObj = new GameObject("Text (TMP)", typeof(RectTransform));
+        labelObj.transform.SetParent(btnObj.transform, false);
+        RectTransform labelRt = labelObj.GetComponent<RectTransform>();
+        labelRt.anchorMin = Vector2.zero;
+        labelRt.anchorMax = Vector2.one;
+        labelRt.anchoredPosition = Vector2.zero;
+        labelRt.sizeDelta = Vector2.zero;
+
+        TextMeshProUGUI tmp = labelObj.AddComponent<TextMeshProUGUI>();
+        if (font != null) tmp.font = font;
+        tmp.text = "Controls";
+        tmp.fontSize = 22f;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.color = Color.white;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.raycastTarget = false;
+
+        btn.onClick.AddListener(() => ControllerBindsMenu.Open(gameObject, btn, font));
     }
 
     private void OnEnable()
