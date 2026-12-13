@@ -15,6 +15,7 @@ public enum ControlActionId
     Crouch,
     Sprint,
     CenterCamera,
+    CameraZoom,
     Pause,
     UISubmit,
     UICancel
@@ -26,12 +27,13 @@ public enum GamepadBrand
     Xbox,
     PlayStation,
     Switch,
+    Steam,
     Generic
 }
 
 /// <summary>
 /// Centralized UnityEngine.InputSystem bindings for gameplay, camera, and pause/UI actions.
-/// Supports Xbox One/Series, PlayStation DualSense, and Nintendo Switch Pro controllers
+/// Supports Xbox One/Series, PlayStation DualSense, Nintendo Switch Pro, and Steam controllers
 /// alongside existing keyboard and mouse controls.
 /// </summary>
 public static class GameInput
@@ -48,6 +50,7 @@ public static class GameInput
     private static InputAction crouchAction;
     private static InputAction sprintAction;
     private static InputAction centerCameraAction;
+    private static InputAction cameraZoomAction;
     private static InputAction pauseAction;
     private static InputAction uiSubmitAction;
     private static InputAction uiCancelAction;
@@ -163,6 +166,7 @@ public static class GameInput
         {
             case GamepadBrand.PlayStation: return "L2 / R2";
             case GamepadBrand.Switch: return "ZL / ZR";
+            case GamepadBrand.Steam: return "LT / RT";
             case GamepadBrand.Xbox:
             default: return "LT / RT";
         }
@@ -184,6 +188,7 @@ public static class GameInput
         {
             case GamepadBrand.PlayStation: return "L1 / R1 / R3";
             case GamepadBrand.Switch: return "L / R / R-Stick";
+            case GamepadBrand.Steam: return "LB / RB / R-Pad Click";
             case GamepadBrand.Xbox:
             default: return "LB / RB / R-Stick";
         }
@@ -198,6 +203,7 @@ public static class GameInput
             case ControlActionId.Dive: return "Dive";
             case ControlActionId.Crouch: return "Crouch";
             case ControlActionId.CenterCamera: return "Center Camera";
+            case ControlActionId.CameraZoom: return "Camera Zoom";
             case ControlActionId.Pause: return "Pause";
             case ControlActionId.UISubmit: return "UI Select / Confirm";
             case ControlActionId.UICancel: return "UI Back / Cancel";
@@ -216,6 +222,7 @@ public static class GameInput
                 case ControlActionId.Crouch: return "<Gamepad>/leftTrigger";
                 case ControlActionId.Sprint: return "<Gamepad>/buttonEast";
                 case ControlActionId.CenterCamera: return "<Gamepad>/leftShoulder";
+                case ControlActionId.CameraZoom: return "<Gamepad>/buttonNorth";
                 case ControlActionId.Pause: return "<Gamepad>/start";
                 case ControlActionId.UISubmit: return "*/{Submit}";
                 case ControlActionId.UICancel: return "*/{Cancel}";
@@ -230,6 +237,7 @@ public static class GameInput
             case ControlActionId.Crouch: return "<Keyboard>/leftCtrl";
             case ControlActionId.Sprint: return "<Keyboard>/leftShift";
             case ControlActionId.CenterCamera: return "<Keyboard>/r";
+            case ControlActionId.CameraZoom: return "<Keyboard>/z";
             case ControlActionId.Pause: return "<Keyboard>/escape";
             case ControlActionId.UISubmit: return "<Keyboard>/enter";
             case ControlActionId.UICancel: return "<Keyboard>/escape";
@@ -304,19 +312,23 @@ public static class GameInput
                 case "leftStickPress":
                     return brand == GamepadBrand.PlayStation ? "L3" : "L-Stick";
                 case "rightStickPress":
-                    return brand == GamepadBrand.PlayStation ? "R3" : "R-Stick";
+                    if (brand == GamepadBrand.PlayStation) return "R3";
+                    if (brand == GamepadBrand.Steam) return "R-Pad Click";
+                    return "R-Stick";
                 case "start":
                     if (brand == GamepadBrand.PlayStation) return "Options";
                     if (brand == GamepadBrand.Switch) return "+";
+                    if (brand == GamepadBrand.Steam) return "Start";
                     return "Menu";
                 case "select":
                     if (brand == GamepadBrand.PlayStation) return "Create";
                     if (brand == GamepadBrand.Switch) return "-";
+                    if (brand == GamepadBrand.Steam) return "Back";
                     return "View";
-                case "dpad/up": return "D-Pad Up";
-                case "dpad/down": return "D-Pad Down";
-                case "dpad/left": return "D-Pad Left";
-                case "dpad/right": return "D-Pad Right";
+                case "dpad/up": return brand == GamepadBrand.Steam ? "L-Pad Up" : "D-Pad Up";
+                case "dpad/down": return brand == GamepadBrand.Steam ? "L-Pad Down" : "D-Pad Down";
+                case "dpad/left": return brand == GamepadBrand.Steam ? "L-Pad Left" : "D-Pad Left";
+                case "dpad/right": return brand == GamepadBrand.Steam ? "L-Pad Right" : "D-Pad Right";
                 default: return control;
             }
         }
@@ -433,6 +445,7 @@ public static class GameInput
         defaultEventSubmitRef = null;
         defaultEventCancelRef = null;
         BindingsVersion = 0;
+        gamepadZoomStickMovedWhileHeld = false;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -456,6 +469,7 @@ public static class GameInput
         crouchAction?.Disable(); crouchAction?.Dispose(); crouchAction = null;
         sprintAction?.Disable(); sprintAction?.Dispose(); sprintAction = null;
         centerCameraAction?.Disable(); centerCameraAction?.Dispose(); centerCameraAction = null;
+        cameraZoomAction?.Disable(); cameraZoomAction?.Dispose(); cameraZoomAction = null;
         pauseAction?.Disable(); pauseAction?.Dispose(); pauseAction = null;
         uiSubmitAction?.Disable(); uiSubmitAction?.Dispose(); uiSubmitAction = null;
         uiCancelAction?.Disable(); uiCancelAction?.Dispose(); uiCancelAction = null;
@@ -524,6 +538,10 @@ public static class GameInput
         centerCameraAction = BuildButtonAction("CenterCamera", ControlActionId.CenterCamera,
             new[] { "<Gamepad>/leftShoulder", "<Gamepad>/rightShoulder", "<Gamepad>/rightStickPress" },
             new[] { "<Keyboard>/r", "<Mouse>/middleButton" });
+
+        cameraZoomAction = BuildButtonAction("CameraZoom", ControlActionId.CameraZoom,
+            new[] { "<Gamepad>/buttonNorth" },
+            new[] { "<Keyboard>/z" });
 
         pauseAction = BuildButtonAction("Pause", ControlActionId.Pause,
             new[] { "<Gamepad>/start" },
@@ -687,9 +705,25 @@ public static class GameInput
         if (pad is DualShockGamepad) return GamepadBrand.PlayStation;
 
         string layout = pad.layout ?? string.Empty;
+        string name = pad.name ?? string.Empty;
+        string displayName = pad.displayName ?? string.Empty;
         string typeName = pad.GetType().Name;
         string manufacturer = pad.description.manufacturer ?? string.Empty;
         string product = pad.description.product ?? string.Empty;
+        string interfaceName = pad.description.interfaceName ?? string.Empty;
+        string capabilities = pad.description.capabilities ?? string.Empty;
+
+        // Detect Steam Controller / Valve Steam Virtual Gamepad (VID 0x28DE / 10462)
+        if (ContainsAnyIgnoreCase(product, "Steam", "Valve", "Neptune") ||
+            ContainsAnyIgnoreCase(manufacturer, "Valve", "Steam") ||
+            ContainsAnyIgnoreCase(layout, "Steam") ||
+            ContainsAnyIgnoreCase(displayName, "Steam") ||
+            ContainsAnyIgnoreCase(name, "Steam") ||
+            ContainsAnyIgnoreCase(interfaceName, "Steam") ||
+            ContainsAnyIgnoreCase(capabilities, "\"vendorId\":10462", "28de"))
+        {
+            return GamepadBrand.Steam;
+        }
 
         if (typeName.IndexOf("SwitchPro", StringComparison.OrdinalIgnoreCase) >= 0 ||
             layout.IndexOf("Switch", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -707,6 +741,20 @@ public static class GameInput
         }
 
         return GamepadBrand.Xbox;
+    }
+
+    private static bool ContainsAnyIgnoreCase(string source, params string[] needles)
+    {
+        if (string.IsNullOrEmpty(source) || needles == null) return false;
+        for (int i = 0; i < needles.Length; i++)
+        {
+            if (!string.IsNullOrEmpty(needles[i]) &&
+                source.IndexOf(needles[i], StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static bool HasKeyboardOrMouseActivity()
@@ -782,11 +830,103 @@ public static class GameInput
         return lookStickAction.ReadValue<Vector2>();
     }
 
+    /// <summary>
+    /// Reads raw gamepad right-stick input with configurable radial deadzone and smooth [0, 1] rescaling.
+    /// Scans active gamepads so Xbox, DualSense, and Nintendo Switch Pro controllers all report cleanly.
+    /// </summary>
+    public static Vector2 ReadRawLookStickWithDeadzone(float radialDeadzone, out InputDevice sourceDevice)
+    {
+        sourceDevice = null;
+        if (IsGameplayInputSuppressed()) return Vector2.zero;
+
+        Vector2 best = Vector2.zero;
+        float bestSqr = 0f;
+        var pads = Gamepad.all;
+        for (int i = 0; i < pads.Count; i++)
+        {
+            Gamepad pad = pads[i];
+            if (pad == null) continue;
+            Vector2 v = pad.rightStick.ReadValue();
+            float sqr = v.sqrMagnitude;
+            if (sqr > bestSqr)
+            {
+                bestSqr = sqr;
+                best = v;
+                sourceDevice = pad.rightStick.device;
+            }
+        }
+
+        if (bestSqr <= 0f) return Vector2.zero;
+
+        float dz = Mathf.Clamp(radialDeadzone, 0f, 0.9f);
+        float mag = Mathf.Sqrt(bestSqr);
+        if (mag <= dz)
+        {
+            sourceDevice = null;
+            return Vector2.zero;
+        }
+
+        float normalizedMag = Mathf.Clamp01((mag - dz) / Mathf.Max(0.0001f, 1f - dz));
+        return (best / mag) * normalizedMag;
+    }
+
+    /// <summary>
+    /// Separates pointer delta (frame displacement) from gamepad stick velocity ([-1, 1]) via InputControl.device.
+    /// Optionally leverages an explicit InputAction ("Player/Look") without altering its bindings.
+    /// </summary>
+    public static void ReadSeparatedLook(
+        InputAction externalLookAction,
+        float gamepadRadialDeadzone,
+        out Vector2 mouseDelta,
+        out Vector2 gamepadStick,
+        out InputDevice activeDevice)
+    {
+        mouseDelta = Vector2.zero;
+        gamepadStick = Vector2.zero;
+        activeDevice = null;
+
+        if (IsGameplayInputSuppressed()) return;
+
+        // Read direct Mouse delta cleanly so mouse look never gets velocity-damped or dt^2 scaled.
+        if (Mouse.current != null)
+        {
+            Vector2 delta = Mouse.current.delta.ReadValue();
+            if (delta.sqrMagnitude > 0.0001f)
+            {
+                mouseDelta = delta;
+                activeDevice = Mouse.current;
+            }
+        }
+
+        // Fallback/supplement via existing PlayerInput Look action if a non-Mouse Pointer (trackpad/pen) is active.
+        if (mouseDelta.sqrMagnitude <= 0.0001f && externalLookAction != null && externalLookAction.enabled)
+        {
+            InputControl ctrl = externalLookAction.activeControl;
+            if (ctrl != null && (ctrl.device is Pointer || ctrl.device is Mouse))
+            {
+                Vector2 val = externalLookAction.ReadValue<Vector2>();
+                if (val.sqrMagnitude > 0.0001f)
+                {
+                    mouseDelta = val;
+                    activeDevice = ctrl.device;
+                }
+            }
+        }
+
+        gamepadStick = ReadRawLookStickWithDeadzone(gamepadRadialDeadzone, out InputDevice padDevice);
+        if (gamepadStick.sqrMagnitude > 0f && activeDevice == null)
+        {
+            activeDevice = padDevice;
+        }
+    }
+
     public static Vector2 ReadMouseDelta()
     {
         if (IsGameplayInputSuppressed()) return Vector2.zero;
         return Mouse.current != null ? Mouse.current.delta.ReadValue() : Vector2.zero;
     }
+
+    private static bool gamepadZoomStickMovedWhileHeld;
 
     public static float ReadScrollWheel()
     {
@@ -794,11 +934,101 @@ public static class GameInput
         return Mouse.current != null ? Mouse.current.scroll.ReadValue().y : 0f;
     }
 
+    /// <summary>
+    /// Reads camera zoom delta across Mouse Scroll Wheel, Gamepad hold+RightStickY (via rebindable CameraZoom),
+    /// and KBM hold+MouseDeltaY (via rebindable CameraZoom). Negative zooms IN; positive zooms OUT.
+    /// </summary>
+    public static float ReadCameraZoomDelta(
+        float scrollStepPerNotch,
+        float gamepadZoomSpeed,
+        float mouseHoldZoomSensitivity,
+        float dt,
+        out bool zoomHoldActive,
+        out bool gamepadZoomCycleTriggered)
+    {
+        zoomHoldActive = false;
+        gamepadZoomCycleTriggered = false;
+        if (IsGameplayInputSuppressed())
+        {
+            gamepadZoomStickMovedWhileHeld = false;
+            return 0f;
+        }
+
+        EnsureInitialized();
+        float delta = 0f;
+
+        // Retain middle-mouse scroll wheel zoom adjustment at all times.
+        if (Mouse.current != null)
+        {
+            float rawScroll = Mouse.current.scroll.ReadValue().y;
+            if (Mathf.Abs(rawScroll) > 0.01f)
+            {
+                float notches = Mathf.Clamp(rawScroll / 120f, -3f, 3f);
+                if (Mathf.Abs(notches) < 0.15f) notches = Mathf.Sign(rawScroll) * 0.5f;
+                delta -= notches * scrollStepPerNotch;
+            }
+        }
+
+        if (cameraZoomAction != null)
+        {
+            if (cameraZoomAction.WasPressedThisFrame())
+            {
+                gamepadZoomStickMovedWhileHeld = false;
+            }
+
+            if (cameraZoomAction.IsPressed())
+            {
+                zoomHoldActive = true;
+                bool usedStick = false;
+
+                var pads = Gamepad.all;
+                for (int i = 0; i < pads.Count; i++)
+                {
+                    Gamepad pad = pads[i];
+                    if (pad == null) continue;
+                    float stickY = pad.rightStick.ReadValue().y;
+                    if (Mathf.Abs(stickY) > 0.16f)
+                    {
+                        usedStick = true;
+                        gamepadZoomStickMovedWhileHeld = true;
+                        float curved = Mathf.Sign(stickY) * Mathf.Pow(Mathf.Abs(stickY), 1.35f);
+                        delta -= curved * gamepadZoomSpeed * dt;
+                    }
+                }
+
+                // KBM hold-to-zoom: mouse Y movement acts like right stick Y while CameraZoom key/button is held.
+                if (!usedStick && Mouse.current != null)
+                {
+                    float mouseY = Mouse.current.delta.ReadValue().y;
+                    if (Mathf.Abs(mouseY) > 0.01f)
+                    {
+                        gamepadZoomStickMovedWhileHeld = true;
+                        delta -= mouseY * mouseHoldZoomSensitivity;
+                    }
+                }
+            }
+
+            if (cameraZoomAction.WasReleasedThisFrame() && !gamepadZoomStickMovedWhileHeld && LastUsedGamepad)
+            {
+                gamepadZoomCycleTriggered = true;
+            }
+        }
+
+        return delta;
+    }
+
     public static bool WasJumpPressedThisFrame(KeyCode customKey = KeyCode.Space)
     {
         if (IsGameplayInputSuppressed()) return false;
         EnsureInitialized();
         return jumpAction.WasPressedThisFrame() || (!HasCustomBinding(ControlActionId.Jump, false) && WasCustomKeyPressedThisFrame(customKey));
+    }
+
+    public static bool IsJumpHeld(KeyCode customKey = KeyCode.Space)
+    {
+        if (IsGameplayInputSuppressed()) return false;
+        EnsureInitialized();
+        return jumpAction.IsPressed() || (!HasCustomBinding(ControlActionId.Jump, false) && IsCustomKeyHeld(customKey));
     }
 
     public static bool WasDivePressedThisFrame(KeyCode customKey = KeyCode.E)

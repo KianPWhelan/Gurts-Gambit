@@ -27,10 +27,17 @@ public class AbilityStatusHUD : MonoBehaviour
     private static readonly Color DialTrackColor = new Color(0.12f, 0.12f, 0.15f, 0.85f);
 
     private readonly Dictionary<Ability, TextMeshProUGUI> rows = new Dictionary<Ability, TextMeshProUGUI>();
+    private TextMeshProUGUI slideRowLabel;
+    private TextMeshProUGUI backflipRowLabel;
+    private TextMeshProUGUI longJumpRowLabel;
+    private TextMeshProUGUI tripleJumpRowLabel;
+    private TextMeshProUGUI wallJumpRowLabel;
     private GameObject panelRoot;
     private TextMeshProUGUI coyoteLabel;
     private Image coyoteDialFill;
     private Image coyoteDialTrack;
+    private TextMeshProUGUI groundPoundLabel;
+    private TextMeshProUGUI ledgePromptLabel;
     private Texture2D circleTexture;
     private Sprite circleSprite;
 
@@ -51,6 +58,7 @@ public class AbilityStatusHUD : MonoBehaviour
     private void Awake()
     {
         gm = GameManager.instance;
+        SettingsMenu.OnShowAbilitiesHudChanged += HandleHudVisibilityChanged;
     }
 
     private void Start()
@@ -69,6 +77,7 @@ public class AbilityStatusHUD : MonoBehaviour
 
     private void OnDestroy()
     {
+        SettingsMenu.OnShowAbilitiesHudChanged -= HandleHudVisibilityChanged;
         if (circleSprite != null)
         {
             Destroy(circleSprite);
@@ -79,6 +88,11 @@ public class AbilityStatusHUD : MonoBehaviour
             Destroy(circleTexture);
             circleTexture = null;
         }
+    }
+
+    private void HandleHudVisibilityChanged(bool show)
+    {
+        Refresh(forceUpdate: true);
     }
 
     private void BuildUI()
@@ -94,7 +108,7 @@ public class AbilityStatusHUD : MonoBehaviour
         panelRt.anchorMax = new Vector2(1f, 0.5f);
         panelRt.pivot = new Vector2(1f, 0.5f);
         panelRt.anchoredPosition = new Vector2(-28f, 0f);
-        panelRt.sizeDelta = new Vector2(280f, 0f);
+        panelRt.sizeDelta = Vector2.zero;
 
         Image bg = panelRoot.GetComponent<Image>();
         bg.color = PanelBgColor;
@@ -110,13 +124,21 @@ public class AbilityStatusHUD : MonoBehaviour
         layout.childForceExpandHeight = false;
 
         ContentSizeFitter fitter = panelRoot.GetComponent<ContentSizeFitter>();
-        fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
         TextMeshProUGUI header = CreateRowText("Header", panelRoot.transform, "Abilities", 20f, FontStyles.Bold, HeaderColor);
         header.gameObject.AddComponent<LayoutElement>().minHeight = 26f;
 
         BuildCoyoteTimeRow();
+
+        groundPoundLabel = CreateRowText("Ability_GroundPound", panelRoot.transform, "Ground Pound", 22f, FontStyles.Normal, UnusableColor);
+        groundPoundLabel.gameObject.AddComponent<LayoutElement>().minHeight = 26f;
+
+        ledgePromptLabel = CreateRowText("LedgePrompt", panelRoot.transform, "", 18f, FontStyles.Bold, new Color(1f, 0.9f, 0.4f, 1f));
+        ledgePromptLabel.textWrappingMode = TextWrappingModes.Normal;
+        ledgePromptLabel.gameObject.AddComponent<LayoutElement>().minHeight = 44f;
+        ledgePromptLabel.gameObject.SetActive(false);
 
         rows.Clear();
         foreach (var entry in TrackedAbilities)
@@ -125,6 +147,31 @@ public class AbilityStatusHUD : MonoBehaviour
             row.gameObject.AddComponent<LayoutElement>().minHeight = 26f;
             row.gameObject.SetActive(false);
             rows[entry.ability] = row;
+
+            if (entry.ability == Ability.Crouch)
+            {
+                slideRowLabel = CreateRowText("Ability_Slide", panelRoot.transform, "Slide", 22f, FontStyles.Normal, UsableColor);
+                slideRowLabel.gameObject.AddComponent<LayoutElement>().minHeight = 26f;
+                slideRowLabel.gameObject.SetActive(false);
+
+                backflipRowLabel = CreateRowText("Ability_Backflip", panelRoot.transform, "Backflip", 22f, FontStyles.Normal, UsableColor);
+                backflipRowLabel.gameObject.AddComponent<LayoutElement>().minHeight = 26f;
+                backflipRowLabel.gameObject.SetActive(false);
+
+                longJumpRowLabel = CreateRowText("Ability_LongJump", panelRoot.transform, "Long Jump", 22f, FontStyles.Normal, UsableColor);
+                longJumpRowLabel.gameObject.AddComponent<LayoutElement>().minHeight = 26f;
+                longJumpRowLabel.gameObject.SetActive(false);
+            }
+            else if (entry.ability == Ability.DoubleJump)
+            {
+                tripleJumpRowLabel = CreateRowText("Ability_TripleJump", panelRoot.transform, "Triple Jump", 22f, FontStyles.Normal, UsableColor);
+                tripleJumpRowLabel.gameObject.AddComponent<LayoutElement>().minHeight = 26f;
+                tripleJumpRowLabel.gameObject.SetActive(false);
+
+                wallJumpRowLabel = CreateRowText("Ability_WallJump", panelRoot.transform, "Wall Jump", 22f, FontStyles.Normal, UsableColor);
+                wallJumpRowLabel.gameObject.AddComponent<LayoutElement>().minHeight = 26f;
+                wallJumpRowLabel.gameObject.SetActive(false);
+            }
         }
 
         panelRoot.SetActive(false);
@@ -152,6 +199,8 @@ public class AbilityStatusHUD : MonoBehaviour
         GameObject dialHolder = new GameObject("CoyoteDial", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
         dialHolder.transform.SetParent(coyoteRow.transform, false);
         LayoutElement dialLayout = dialHolder.GetComponent<LayoutElement>();
+        dialLayout.minWidth = 22f;
+        dialLayout.minHeight = 22f;
         dialLayout.preferredWidth = 22f;
         dialLayout.preferredHeight = 22f;
 
@@ -227,6 +276,11 @@ public class AbilityStatusHUD : MonoBehaviour
     private void Refresh(bool forceUpdate)
     {
         if (panelRoot == null) return;
+        if (!SettingsMenu.ShowAbilitiesHud)
+        {
+            if (panelRoot.activeSelf) panelRoot.SetActive(false);
+            return;
+        }
         if (gm == null) gm = GameManager.instance;
         if (player == null) player = FindAnyObjectByType<PlayerMovement>();
 
@@ -241,12 +295,18 @@ public class AbilityStatusHUD : MonoBehaviour
             panelRoot.SetActive(true);
         }
 
+        bool layoutDirty = forceUpdate;
+
         bool coyoteReady = player.IsCoyoteJumpReady;
         Color coyoteColor = coyoteReady ? UsableColor : UnusableColor;
         if (coyoteLabel != null)
         {
             string coyoteText = $"Coyote Time [{GameInput.GetJumpLabel()}]";
-            if (coyoteLabel.text != coyoteText) coyoteLabel.text = coyoteText;
+            if (coyoteLabel.text != coyoteText)
+            {
+                coyoteLabel.text = coyoteText;
+                layoutDirty = true;
+            }
             if (forceUpdate || coyoteLabel.color != coyoteColor) coyoteLabel.color = coyoteColor;
         }
         if (coyoteDialFill != null)
@@ -259,6 +319,38 @@ public class AbilityStatusHUD : MonoBehaviour
             coyoteDialTrack.color = coyoteReady ? DialTrackColor : new Color(0.35f, 0.08f, 0.08f, 0.85f);
         }
 
+        if (groundPoundLabel != null)
+        {
+            bool gpUsable = player.CanGroundPound || player.IsGroundPounding;
+            Color gpColor = gpUsable ? UsableColor : UnusableColor;
+            string gpText = $"Ground Pound [{GameInput.GetCrouchLabel()}]";
+            if (groundPoundLabel.text != gpText)
+            {
+                groundPoundLabel.text = gpText;
+                layoutDirty = true;
+            }
+            if (forceUpdate || groundPoundLabel.color != gpColor) groundPoundLabel.color = gpColor;
+        }
+
+        if (ledgePromptLabel != null)
+        {
+            bool onLedge = player.IsLedgeGrabbing;
+            if (ledgePromptLabel.gameObject.activeSelf != onLedge)
+            {
+                ledgePromptLabel.gameObject.SetActive(onLedge);
+                layoutDirty = true;
+            }
+            if (onLedge)
+            {
+                string prompt = $"Ledge: Forward = Mantle\n{GameInput.GetJumpLabel()} = Wall Jump | {GameInput.GetCrouchLabel()} = Drop";
+                if (ledgePromptLabel.text != prompt)
+                {
+                    ledgePromptLabel.text = prompt;
+                    layoutDirty = true;
+                }
+            }
+        }
+
         foreach (var entry in TrackedAbilities)
         {
             if (!rows.TryGetValue(entry.ability, out TextMeshProUGUI label) || label == null) continue;
@@ -267,6 +359,7 @@ public class AbilityStatusHUD : MonoBehaviour
             if (label.gameObject.activeSelf != obtained)
             {
                 label.gameObject.SetActive(obtained);
+                layoutDirty = true;
             }
 
             if (!obtained) continue;
@@ -282,8 +375,74 @@ public class AbilityStatusHUD : MonoBehaviour
             if (label.text != formatted)
             {
                 label.text = formatted;
+                layoutDirty = true;
             }
         }
+
+        if (RefreshCrouchLinkedAbilityRows(forceUpdate)) layoutDirty = true;
+        if (RefreshDoubleJumpLinkedAbilityRows(forceUpdate)) layoutDirty = true;
+
+        if (layoutDirty && panelRoot != null)
+        {
+            RectTransform panelRt = panelRoot.GetComponent<RectTransform>();
+            if (panelRt != null)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(panelRt);
+            }
+        }
+    }
+
+    private bool RefreshDoubleJumpLinkedAbilityRows(bool forceUpdate)
+    {
+        bool doubleJumpObtained = player.IsAbilityUnlocked(Ability.DoubleJump) || (gm != null && gm.HasAbility(Ability.DoubleJump));
+        string jumpBtn = GameInput.GetJumpLabel();
+        int step = player.TripleJumpChainStep;
+        string labelText = step > 0
+            ? $"Triple Jump ({step}/3) [{jumpBtn}]"
+            : $"Triple Jump [3x {jumpBtn}]";
+
+        bool changed = false;
+        changed |= UpdateLinkedRow(tripleJumpRowLabel, doubleJumpObtained, player.IsTripleJumpUsableForHUD, labelText, forceUpdate);
+        changed |= UpdateLinkedRow(wallJumpRowLabel, doubleJumpObtained, player.IsWallJumpUsableForHUD, $"Wall Jump [{jumpBtn} near Wall]", forceUpdate);
+        return changed;
+    }
+
+    private bool RefreshCrouchLinkedAbilityRows(bool forceUpdate)
+    {
+        bool crouchObtained = player.IsAbilityUnlocked(Ability.Crouch) || (gm != null && gm.HasAbility(Ability.Crouch));
+        string crouchBtn = GameInput.GetCrouchLabel();
+        string jumpBtn = GameInput.GetJumpLabel();
+
+        bool changed = false;
+        bool slideObtained = crouchObtained && player.IsSlideMoveEnabled;
+        changed |= UpdateLinkedRow(slideRowLabel, slideObtained, player.IsSlideUsableForHUD,
+            $"Slide [{crouchBtn} + Move/Slope]", forceUpdate);
+        changed |= UpdateLinkedRow(backflipRowLabel, crouchObtained, player.IsBackflipUsableForHUD,
+            $"Backflip [Hold {crouchBtn} -> {jumpBtn}]", forceUpdate);
+        changed |= UpdateLinkedRow(longJumpRowLabel, crouchObtained, player.IsLongJumpUsableForHUD,
+            $"Long Jump [Move + {crouchBtn} + {jumpBtn}]", forceUpdate);
+        return changed;
+    }
+
+    private static bool UpdateLinkedRow(TextMeshProUGUI label, bool obtained, bool usable, string text, bool forceUpdate)
+    {
+        if (label == null) return false;
+        bool changed = false;
+        if (label.gameObject.activeSelf != obtained)
+        {
+            label.gameObject.SetActive(obtained);
+            changed = true;
+        }
+        if (!obtained) return changed;
+
+        Color targetColor = usable ? UsableColor : UnusableColor;
+        if (forceUpdate || label.color != targetColor) label.color = targetColor;
+        if (label.text != text)
+        {
+            label.text = text;
+            changed = true;
+        }
+        return changed;
     }
 
     private static string FormatAbilityRowText(Ability ability, string baseName)
@@ -294,6 +453,7 @@ public class AbilityStatusHUD : MonoBehaviour
             case Ability.Sprint: return $"{baseName} [{GameInput.GetSprintLabel()}]";
             case Ability.DoubleJump: return $"{baseName} [{GameInput.GetJumpLabel()}]";
             case Ability.Dash: return $"{baseName} [2x {GameInput.GetSprintLabel()}]";
+            case Ability.WallRun: return $"{baseName} [Hold {GameInput.GetSprintLabel()} + Wall]";
             case Ability.Dive: return $"{baseName} [{GameInput.GetDiveLabel()}]";
             default: return baseName;
         }

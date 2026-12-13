@@ -6,6 +6,7 @@ public enum DevicePromptContext
 {
     PauseMenu,
     SettingsMenu,
+    GuideMenu,
     MenuButtons,
     Cutscene,
     CreditsRolling
@@ -176,10 +177,10 @@ public class DevicePromptBar : MonoBehaviour
         lastContext = context;
         lastBindingsVersion = GameInput.BindingsVersion;
 
-        label.text = BuildHintText(context, usingGamepad);
+        label.text = BuildHintText(context, usingGamepad, brand);
     }
 
-    private static string BuildHintText(DevicePromptContext ctx, bool usingGamepad)
+    private static string BuildHintText(DevicePromptContext ctx, bool usingGamepad, GamepadBrand brand)
     {
         if (!usingGamepad)
         {
@@ -189,6 +190,8 @@ public class DevicePromptBar : MonoBehaviour
                     return "Click: Select   |   Esc: Resume";
                 case DevicePromptContext.SettingsMenu:
                     return "Click / Drag: Adjust   |   Esc: Back";
+                case DevicePromptContext.GuideMenu:
+                    return "Click: View Move   |   Esc: Back";
                 case DevicePromptContext.Cutscene:
                     return "Space / Click: Continue";
                 case DevicePromptContext.CreditsRolling:
@@ -201,19 +204,22 @@ public class DevicePromptBar : MonoBehaviour
         string submit = GameInput.GetUISubmitLabel();
         string cancel = GameInput.GetUICancelLabel();
         string pause = GameInput.GetPauseLabel();
+        string navControl = brand == GamepadBrand.Steam ? "Stick / L-Pad" : "Stick / D-Pad";
 
         switch (ctx)
         {
             case DevicePromptContext.PauseMenu:
                 return $"{submit}: Select   |   {cancel} / {pause}: Resume";
             case DevicePromptContext.SettingsMenu:
-                return $"Stick / D-Pad: Adjust   |   {submit}: Toggle   |   {cancel}: Back";
+                return $"{navControl}: Adjust   |   {submit}: Toggle   |   {cancel}: Back";
+            case DevicePromptContext.GuideMenu:
+                return $"{navControl}: Navigate   |   {submit}: View Move   |   {cancel}: Back";
             case DevicePromptContext.Cutscene:
                 return $"{submit}: Continue";
             case DevicePromptContext.CreditsRolling:
                 return $"Hold {submit}: Fast Forward   |   {cancel} / {pause}: Skip";
             default:
-                return $"Stick / D-Pad: Navigate   |   {submit}: Select";
+                return $"{navControl}: Navigate   |   {submit}: Select";
         }
     }
 }

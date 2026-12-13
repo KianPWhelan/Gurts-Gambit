@@ -184,7 +184,15 @@ public class InputsUI : MonoBehaviour
     }
     public void RestartGame()
     {
-        GameManager.instance.ResetGameManager();
+        bool wasSandbox = GameManager.instance != null && GameManager.instance.sandboxMode;
+        if (GameManager.instance != null)
+        {
+            GameManager.instance.ResetGameManager();
+            if (wasSandbox)
+            {
+                GameManager.instance.BeginSandboxMode();
+            }
+        }
         if (LoadingScreenManager.Instance)
         {
             LoadingScreenManager.Instance.LoadScene("Main");
@@ -197,7 +205,11 @@ public class InputsUI : MonoBehaviour
 
     public void ReturnToMainMenu()
     {
-        GameManager.instance.ResetGameManager();
+        if (GameManager.instance != null)
+        {
+            GameManager.instance.FinalizeAndSaveRunStats(wonRun: false, quitEarly: true);
+            GameManager.instance.ResetGameManager();
+        }
         if (LoadingScreenManager.Instance)
         {
             LoadingScreenManager.Instance.LoadScene("MainMenu");
@@ -215,8 +227,7 @@ public class InputsUI : MonoBehaviour
 
     public void EndlessMode()
     {
-        GameManager.instance.endlessMode = true;
-        GameManager.instance.pendingEndlessCardSelection = true;
+        GameManager.instance.BeginEndlessModeContinuation();
         if (LoadingScreenManager.Instance)
         {
             LoadingScreenManager.Instance.LoadScene("Main");

@@ -31,8 +31,12 @@ public class LoadingScreenManager : MonoBehaviour
     public static bool IsLoadingActive => Instance != null && Instance.isLoading;
     private AudioSource crumpleSource;
     private Coroutine crumpleFadeRoutine;
+    private AspectRatioFitter displayAspectFitter;
+    private int lastScreenWidth = -1;
+    private int lastScreenHeight = -1;
 
     private const float CrumpleFadeOutSeconds = 0.05f;
+    private const float DefaultSpriteAspect = 2360f / 1640f;
 
     private void Awake()
     {
@@ -44,13 +48,103 @@ public class LoadingScreenManager : MonoBehaviour
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
-        CanvasLoading.SetActive(false);
+        ConfigureResponsiveDisplay();
+        if (CanvasLoading != null)
+        {
+            CanvasLoading.SetActive(false);
+        }
 
         crumpleSource = gameObject.AddComponent<AudioSource>();
         crumpleSource.playOnAwake = false;
         crumpleSource.loop = false;
         crumpleSource.spatialBlend = 0f;
         crumpleSource.ignoreListenerPause = true;
+    }
+
+    private void Update()
+    {
+        if (CanvasLoading == null || !CanvasLoading.activeInHierarchy) return;
+        if (Screen.width != lastScreenWidth || Screen.height != lastScreenHeight)
+        {
+            SyncDisplayImageLayout();
+        }
+    }
+
+    /// <summary>
+    /// Configures the loading CanvasScaler and displayImage AspectRatioFitter so the transition
+    /// fills the entire display (including ultrawide and non-16:9 windows) without stretching.
+    /// </summary>
+    private void ConfigureResponsiveDisplay()
+    {
+        if (CanvasLoading != null)
+        {
+            CanvasScaler scaler = CanvasLoading.GetComponent<CanvasScaler>();
+            if (scaler == null) scaler = CanvasLoading.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        }
+
+        if (displayImage == null) return;
+
+        RectTransform parentRt = displayImage.transform.parent as RectTransform;
+        if (parentRt != null && parentRt.GetComponent<Canvas>() == null)
+        {
+            parentRt.anchorMin = Vector2.zero;
+            parentRt.anchorMax = Vector2.one;
+            parentRt.anchoredPosition = Vector2.zero;
+            parentRt.sizeDelta = Vector2.zero;
+            parentRt.localScale = Vector3.one;
+        }
+
+        RectTransform imgRt = displayImage.rectTransform;
+        imgRt.localScale = Vector3.one;
+        imgRt.anchoredPosition = Vector2.zero;
+        displayImage.preserveAspect = false;
+
+        displayAspectFitter = displayImage.GetComponent<AspectRatioFitter>();
+        if (displayAspectFitter == null)
+        {
+            displayAspectFitter = displayImage.gameObject.AddComponent<AspectRatioFitter>();
+        }
+        displayAspectFitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+        UpdateDisplayImageAspectRatio();
+    }
+
+    private void SetDisplaySprite(Sprite sprite)
+    {
+        if (displayImage == null) return;
+        displayImage.sprite = sprite;
+        UpdateDisplayImageAspectRatio();
+        SyncDisplayImageLayout();
+    }
+
+    private void UpdateDisplayImageAspectRatio()
+    {
+        if (displayImage == null || displayAspectFitter == null) return;
+        Sprite sprite = displayImage.sprite;
+        if (sprite != null && sprite.rect.height > 0f)
+        {
+            displayAspectFitter.aspectRatio = sprite.rect.width / sprite.rect.height;
+        }
+        else
+        {
+            displayAspectFitter.aspectRatio = DefaultSpriteAspect;
+        }
+    }
+
+    private void SyncDisplayImageLayout()
+    {
+        lastScreenWidth = Screen.width;
+        lastScreenHeight = Screen.height;
+
+        if (CanvasLoading == null || !CanvasLoading.activeInHierarchy) return;
+        Canvas.ForceUpdateCanvases();
+        if (displayAspectFitter != null)
+        {
+            displayAspectFitter.SetLayoutHorizontal();
+            displayAspectFitter.SetLayoutVertical();
+        }
     }
 
     private void PlayCrumple(AudioClip clip)
@@ -117,8 +211,10 @@ public class LoadingScreenManager : MonoBehaviour
     {
         var frameDelay = new WaitForSecondsRealtime(frameRate);
         int variantIndex = Random.Range(0, loadingVariants.Length);
-        
+
+        ConfigureResponsiveDisplay();
         CanvasLoading.SetActive(true);
+        SyncDisplayImageLayout();
 
         // Load in the background.
         AsyncOperation operation = SceneManager.LoadSceneAsync(sceneName);
@@ -128,14 +224,14 @@ public class LoadingScreenManager : MonoBehaviour
         PlayCrumple(crumpleInClip);
         for (int i = 0; i < loadingSprites.Length; i++)
         {
-            displayImage.sprite = loadingSprites[i];
+            SetDisplaySprite(loadingSprites[i]);
 
             yield return frameDelay;
         }
         StopCrumple();
 
         // Show the chosen 4th image.
-        displayImage.sprite = loadingVariants[variantIndex];
+        SetDisplaySprite(loadingVariants[variantIndex]);
         yield return frameDelay;
 
         // Keep it visible.
@@ -146,7 +242,7 @@ public class LoadingScreenManager : MonoBehaviour
         PlayCrumple(crumpleOutClip != null ? crumpleOutClip : crumpleInClip);
         for (int i = loadingSprites.Length - 1; i >= 0; i--)
         {
-            displayImage.sprite = loadingSprites[i];
+            SetDisplaySprite(loadingSprites[i]);
             yield return frameDelay;
         }
 

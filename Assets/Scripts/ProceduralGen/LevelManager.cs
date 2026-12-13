@@ -51,6 +51,7 @@ public class LevelManager : MonoBehaviour
     void Start()
     {
         navLinkGenerator = FindAnyObjectByType<AutoNavLinkGenerator>();
+        bool isSandbox = GameManager.instance != null && GameManager.instance.sandboxMode;
 
         CreateSpawnableList();
 
@@ -59,36 +60,47 @@ public class LevelManager : MonoBehaviour
         {
             SpawnSpecificChunk(startingChunk);
         }
-        
 
-        // Spawn Chunk 2 and Chunk 3
-        for (int i = 0; i < levelSize; i++)
+        int initialChunks = isSandbox ? Mathf.Max(4, totalActiveChunks + 1) : levelSize;
+        for (int i = 0; i < initialChunks; i++)
         {
-            if (setEndChunk && i == levelSize - 1)
+            if (!isSandbox && setEndChunk && i == levelSize - 1)
             {
                 SpawnSpecificChunk(endingChunk, true);
             }
-            else 
+            else
             {
-                SpawnRandomChunk();
+                SpawnRandomChunk(allowEndTrigger: !isSandbox);
             }
-                
         }
 
-        
-
         Physics.SyncTransforms();
-        navLinkGenerator.ClearGeneratedLinks();
-        navLinkGenerator.BakeAndGenerateLinks();
+        if (!isSandbox && navLinkGenerator != null)
+        {
+            navLinkGenerator.ClearGeneratedLinks();
+            navLinkGenerator.BakeAndGenerateLinks();
+        }
 
         activeChunks[0].spawnPlayer();
-        activeChunks[0].spawnGurt();
-
+        if (!isSandbox)
+        {
+            activeChunks[0].spawnGurt();
+        }
+        else
+        {
+            foreach (GoblinAI existingGurt in FindObjectsByType<GoblinAI>())
+            {
+                if (existingGurt != null) Destroy(existingGurt.gameObject);
+            }
+            foreach (MiniGurtAI existingMini in FindObjectsByType<MiniGurtAI>())
+            {
+                if (existingMini != null) Destroy(existingMini.gameObject);
+            }
+        }
 
         player = FindAnyObjectByType<PlayerMovement>().GetComponent<Transform>();
-        FindAnyObjectByType<GoblinAI>().UpdateAvailableJumps();
-
-        
+        GoblinAI gurt = FindAnyObjectByType<GoblinAI>();
+        if (gurt != null) gurt.UpdateAvailableJumps();
     }
     private void LateUpdate()
     {
@@ -107,39 +119,65 @@ public class LevelManager : MonoBehaviour
 
     void Update()
     {
+        if (player == null || activeChunks.Count == 0) return;
+
+        bool isSandbox = GameManager.instance != null && GameManager.instance.sandboxMode;
+
         mostRecentPlayerChunk = playerChunk;
-        for (int i = 0; i < activeChunks.Count; i++) 
+        for (int i = 0; i < activeChunks.Count; i++)
         {
+            if (activeChunks[i] == null) continue;
             Vector3 startOfChunk = activeChunks[i].startConnection.position;
             Vector3 endOfchunk = activeChunks[i].endConnection.position;
-            if (player.position.z > startOfChunk.z && player.position.z < endOfchunk.z)
+            if (player.position.z >= startOfChunk.z && player.position.z <= endOfchunk.z)
             {
                 playerChunk = activeChunks[i];
                 playerChunkIndex = i;
             }
         }
 
-        //If player moves to new chunk move gurt with him
-        shouldMoveGurt = mostRecentPlayerChunk != playerChunk;
-        if (shouldMoveGurt) MoveGurt();
-
-        // if player falls off map return to most recent chunk
-        if (player.position.y < playerChunk.startConnection.position.y - 10 && !levelFinished)
+        if (isSandbox)
         {
-            PlayerMovement p = FindAnyObjectByType<PlayerMovement>();
-            if (p) p.TakeDamage(1);
-            if(p.health > 0) 
+            // Continuously deload chunks from 2+ chunks behind and generate new chunks ahead.
+            while (playerChunkIndex >= 2 && activeChunks.Count > 2)
             {
-                player.position = activeChunks[(playerChunkIndex - 1) < 0 ? 0 : playerChunkIndex - 1].spawnPoint.position;
+                LevelChunk oldChunk = activeChunks[0];
+                activeChunks.RemoveAt(0);
+                playerChunkIndex--;
+                if (oldChunk != null) Destroy(oldChunk.gameObject);
             }
-            
-            
+
+            while ((activeChunks.Count - 1 - playerChunkIndex) < 4)
+            {
+                SpawnRandomChunk(allowEndTrigger: false);
+            }
+        }
+        else
+        {
+            //If player moves to new chunk move gurt with him
+            shouldMoveGurt = mostRecentPlayerChunk != playerChunk;
+            if (shouldMoveGurt) MoveGurt();
         }
 
-
+        // if player falls off map return to most recent chunk
+        if (playerChunk != null && player.position.y < playerChunk.startConnection.position.y - 10 && !levelFinished)
+        {
+            PlayerMovement p = FindAnyObjectByType<PlayerMovement>();
+            if (!isSandbox && p != null) p.TakeDamage(1);
+            if (p != null && (isSandbox || p.health > 0))
+            {
+                int safeIdx = Mathf.Clamp(playerChunkIndex - 1, 0, activeChunks.Count - 1);
+                if (activeChunks[safeIdx] != null && activeChunks[safeIdx].spawnPoint != null)
+                {
+                    player.position = activeChunks[safeIdx].spawnPoint.position;
+                    Rigidbody pRb = p.GetComponent<Rigidbody>();
+                    if (pRb != null) pRb.linearVelocity = Vector3.zero;
+                }
+            }
+        }
     }
 
-    private void SpawnRandomChunk()
+    private void SpawnRandomChunk(bool allowEndTrigger = true)
     {
         int randomIndex = Random.Range(0, chunksCanSpawn.Count);
         int rng = Random.Range(1, 4);
@@ -167,12 +205,12 @@ public class LevelManager : MonoBehaviour
             }
             abilityChunkSpawned = true;
             abilityChunks.Clear();
-            SpawnSpecificChunk(chunksCanSpawn[indexInSpawnPool], chunkCount >= levelSize);
+            SpawnSpecificChunk(chunksCanSpawn[indexInSpawnPool], allowEndTrigger && chunkCount >= levelSize);
             RemoveChunkFromPool(indexInSpawnPool);  
         }
         else
         {
-            SpawnSpecificChunk(chunksCanSpawn[randomIndex], chunkCount >= levelSize);
+            SpawnSpecificChunk(chunksCanSpawn[randomIndex], allowEndTrigger && chunkCount >= levelSize);
             RemoveChunkFromPool(randomIndex);
         }
     }
@@ -238,7 +276,7 @@ public class LevelManager : MonoBehaviour
             Destroy(mini.gameObject);
         }
 
-        if (!levelFinished)
+        if (!levelFinished && !(GameManager.instance != null && GameManager.instance.sandboxMode))
         {
             playerChunk.spawnGurt();
 

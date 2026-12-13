@@ -117,7 +117,9 @@ public class TutorialMenu : MonoBehaviour
 
         if (startingMovesText != null)
         {
-            string moveLabel = usingGamepad ? "Left Stick / D-Pad" : "WASD";
+            string moveLabel = usingGamepad
+                ? (brand == GamepadBrand.Steam ? "Left Stick / L-Pad" : "Left Stick / D-Pad")
+                : "WASD";
             string jumpLabel = GameInput.GetJumpLabel();
             string centerLabel = GameInput.GetCenterCameraLabel();
             startingMovesText.text =

@@ -12,6 +12,9 @@ public class BouncePad : MonoBehaviour
     {
         if (other.tag != "Player") return;
 
+        PlayerMovement pm = other.GetComponentInParent<PlayerMovement>();
+        if (pm != null) pm.RefreshAerialMovesFromBouncePad();
+
         Rigidbody rb = other.GetComponentInParent<Rigidbody>();
 
         float bounceForce = Mathf.Sqrt(2f * -Physics.gravity.y * bounceHeight);

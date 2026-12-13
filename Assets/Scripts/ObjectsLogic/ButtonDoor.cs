@@ -1,7 +1,4 @@
-using System.Collections;
-using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.ProBuilder.Shapes;
 
 public class ButtonDoor : MonoBehaviour
 {
@@ -11,64 +8,128 @@ public class ButtonDoor : MonoBehaviour
     MeshCollider doorCollider;
     public AudioSource audioSource;
     private int buttonCount = 0;
-    private bool timerRunning = false;
     public bool isOpen = false;
     [SerializeField] private AudioClip clip;
     [SerializeField]
     [Range(0, 1f)] public float volume = 1f;
+
+    private Button[] childButtons;
+
+    public int ButtonCount => buttonCount;
+    public int PressedButtonCount
+    {
+        get
+        {
+            int c = 0;
+            if (childButtons == null) childButtons = GetComponentsInChildren<Button>();
+            for (int i = 0; i < childButtons.Length; i++)
+            {
+                if (childButtons[i] != null && childButtons[i].isPressed) c++;
+            }
+            return c;
+        }
+    }
+
     private void Start()
     {
-        doorMesh = door.GetComponent<MeshRenderer>();
-        doorCollider = door.GetComponent<MeshCollider>();
-        buttonCount = GetComponentsInChildren<Button>().Length;
+        if (door != null)
+        {
+            doorMesh = door.GetComponent<MeshRenderer>();
+            doorCollider = door.GetComponent<MeshCollider>();
+        }
+        childButtons = GetComponentsInChildren<Button>();
+        buttonCount = childButtons != null ? childButtons.Length : 0;
         audioSource = GetComponent<AudioSource>();
+        RefreshDoorAudioAndVisuals();
     }
 
     public void CheckButtons()
     {
+        if (childButtons == null) childButtons = GetComponentsInChildren<Button>();
         int counter = 0;
-        foreach (Button button in GetComponentsInChildren<Button>())
+        for (int i = 0; i < childButtons.Length; i++)
         {
-            if (button.isPressed)
+            if (childButtons[i] != null && childButtons[i].isPressed)
             {
                 counter++;
             }
         }
 
-        if (counter >= buttonCount)
+        if (counter >= buttonCount && !isOpen)
         {
-            doorMesh.enabled = false;
-            doorCollider.enabled = false;
             isOpen = true;
+            if (doorMesh != null) doorMesh.enabled = false;
+            if (doorCollider != null) doorCollider.enabled = false;
+            if (audioSource != null) audioSource.Stop();
+
+            // Lock all buttons permanently green & stop individual timers once opened.
+            for (int i = 0; i < childButtons.Length; i++)
+            {
+                if (childButtons[i] != null) childButtons[i].OnDoorOpenedPermanent();
+            }
+
             AudioSettingsManager.PlayClipAtPoint(clip, transform.position, volume, AudioMixerRoute.Channel.SFX);
         }
+
+        RefreshDoorAudioAndVisuals();
     }
 
-    public void StartTimer()
+    /// <summary>
+    /// Returns the remaining time of any currently active sibling button so newly pressed buttons
+    /// synchronize cleanly to the other pressed buttons' timer. Returns false if no sibling timer is running.
+    /// </summary>
+    public bool TryGetSiblingActiveTime(Button excludeButton, out float syncedRemaining)
     {
-        if (!timerRunning)
+        if (childButtons == null) childButtons = GetComponentsInChildren<Button>();
+        float earliest = float.MaxValue;
+        bool found = false;
+
+        for (int i = 0; i < childButtons.Length; i++)
         {
-            StartCoroutine(Timer());
+            Button b = childButtons[i];
+            if (b == null || b == excludeButton) continue;
+            if (b.isPressed && b.IsTimerActive && b.RemainingTime > 0f)
+            {
+                if (b.RemainingTime < earliest)
+                {
+                    earliest = b.RemainingTime;
+                    found = true;
+                }
+            }
         }
+
+        syncedRemaining = found ? earliest : timer;
+        return found;
     }
-    IEnumerator Timer()
+
+    public void RefreshDoorAudioAndVisuals()
     {
-        audioSource.Play();
-        timerRunning = true;
-        yield return new WaitForSeconds(timer);
-        audioSource.Stop();
-        foreach (Button button in GetComponentsInChildren<Button>())
-        {
-            button.Reset();
-        }
-        doorMesh.enabled = true;
-        doorCollider.enabled = true;
+        if (audioSource == null) return;
         if (isOpen)
         {
-            AudioSettingsManager.PlayClipAtPoint(clip, transform.position, volume, AudioMixerRoute.Channel.SFX);
+            if (audioSource.isPlaying) audioSource.Stop();
+            return;
         }
-        isOpen = false;
-        timerRunning = false;
+
+        bool anyRunning = false;
+        if (childButtons == null) childButtons = GetComponentsInChildren<Button>();
+        for (int i = 0; i < childButtons.Length; i++)
+        {
+            Button b = childButtons[i];
+            if (b != null && b.isPressed && b.IsTimerActive)
+            {
+                anyRunning = true;
+                break;
+            }
+        }
+
+        if (anyRunning && !audioSource.isPlaying) audioSource.Play();
+        else if (!anyRunning && audioSource.isPlaying) audioSource.Stop();
     }
-  
+
+    // Legacy compatibility if anything externally calls StartTimer()
+    public void StartTimer()
+    {
+        RefreshDoorAudioAndVisuals();
+    }
 }

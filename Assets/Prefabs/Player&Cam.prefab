@@ -220,6 +220,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player
       objectReference: {fileID: 0}
+    - target: {fileID: 1843763057633329525, guid: d6065d1ec172e954797207d746562ca3, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3082889353960280296, guid: d6065d1ec172e954797207d746562ca3, type: 3}
       propertyPath: m_Name
       value: Player
@@ -235,8 +239,114 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3082889353960280296, guid: d6065d1ec172e954797207d746562ca3, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2198429737233969090}
   m_SourcePrefab: {fileID: 100100000, guid: d6065d1ec172e954797207d746562ca3, type: 3}
+--- !u!1 &976155587108363629 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3082889353960280296, guid: d6065d1ec172e954797207d746562ca3, type: 3}
+  m_PrefabInstance: {fileID: 2829562238501227909}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2198429737233969090
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 976155587108363629}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65531e4a07ee44f4e9f1c8ce6497fdfd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerShadowProjector
+  playerTransform: {fileID: 3173819662344510991}
+  groundLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967259
+  disablePlayerShadowCasting: 1
+  maxProjectionDistance: 30
+  baseGroundedDiameter: 1.25
+  minAirborneDiameter: 0.65
+  baseOpacity: 0.98
+  minOpacityAtMaxDistance: 0.45
+  surfaceNormalOffset: 0.04
+  decalProjectionDepth: 1.6
+  castOriginHeightOffset: 0.5
+  ledgeSphereCastRadius: 0.15
+  voidFadeOutSpeed: 12
+  scaleOverHeightCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.5
+      value: 0.48
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  alphaOverHeightCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.8
+      value: 0.25
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  maxSlopeAngle: 65
+  renderMode: 2
+  decalMaterial: {fileID: 2100000, guid: 43d472df95d6c114ebd4e83739c01927, type: 2}
+  fallbackQuadMaterial: {fileID: 2100000, guid: 4d7619b24302bd748a6c39e8db8ea2be, type: 2}
+  shadowColor: {r: 0, g: 0, b: 0, a: 1}
 --- !u!4 &1718745870373476513 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3503424058249073956, guid: d6065d1ec172e954797207d746562ca3, type: 3}

@@ -35,15 +35,33 @@ public class SettingsMenu : MonoBehaviour
     private const string VolumeKey = "settings.volume";
     private const string SfxKey = "settings.sfx";
     private const string CameraKey = "settings.camera";
+    private const string AbilitiesHudKey = "settings.showAbilitiesHud";
+
+    private Toggle abilitiesHudToggle;
 
     /// <summary>Read this from your camera controller: SettingsMenu.CameraSensitivity</summary>
     public static float CameraSensitivity { get; private set; } = 1.6f;
 
+    /// <summary>Controls whether the in-game 'Abilities' HUD panel is visible.</summary>
+    public static bool ShowAbilitiesHud { get; private set; } = true;
+
+    public static event System.Action<bool> OnShowAbilitiesHudChanged;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    private static void LoadSavedCameraSensitivity()
+    private static void LoadSavedSettings()
     {
         float saved = Mathf.Clamp01(PlayerPrefs.GetFloat(CameraKey, 0.5f));
         CameraSensitivity = Mathf.Lerp(0.2f, 3f, saved);
+        ShowAbilitiesHud = PlayerPrefs.GetInt(AbilitiesHudKey, 1) != 0;
+    }
+
+    public static void SetShowAbilitiesHud(bool show)
+    {
+        if (ShowAbilitiesHud == show) return;
+        ShowAbilitiesHud = show;
+        PlayerPrefs.SetInt(AbilitiesHudKey, show ? 1 : 0);
+        PlayerPrefs.Save();
+        OnShowAbilitiesHudChanged?.Invoke(show);
     }
 
     private void Start()
@@ -60,15 +78,40 @@ public class SettingsMenu : MonoBehaviour
 
         SyncAudioSliders();
         if (wednesdayToggle == null) wednesdayToggle = GetComponentInChildren<Toggle>(true);
-        SyncWednesdayToggle();
         started = true;
 
         volumeSlider.onValueChanged.AddListener(ApplyVolume);
         sfxSlider.onValueChanged.AddListener(ApplySfx);
         cameraSlider.onValueChanged.AddListener(ApplyCamera);
-        if (wednesdayToggle != null) wednesdayToggle.onValueChanged.AddListener(ApplyWednesday);
 
+        EnsureCameraLabelFit();
         CreateControlsButton();
+        CreateAbilitiesHudToggle();
+        HideMovedWednesdayToggle();
+    }
+
+    private void EnsureCameraLabelFit()
+    {
+        if (cameraSlider == null) return;
+        foreach (TMP_Text tmp in cameraSlider.GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (tmp == null) continue;
+            string t = tmp.text != null ? tmp.text.Trim() : string.Empty;
+            if (string.Equals(t, "Camera", System.StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(t, "Camera Sensitivity", System.StringComparison.OrdinalIgnoreCase))
+            {
+                tmp.text = "Camera Sensitivity";
+                tmp.textWrappingMode = TextWrappingModes.NoWrap;
+                tmp.enableAutoSizing = true;
+                tmp.fontSizeMin = 8f;
+                tmp.fontSizeMax = Mathf.Max(12f, tmp.fontSize);
+                RectTransform rt = tmp.rectTransform;
+                if (rt != null && rt.sizeDelta.x < 160f)
+                {
+                    rt.sizeDelta = new Vector2(160f, rt.sizeDelta.y);
+                }
+            }
+        }
     }
 
     private void CreateControlsButton()
@@ -135,14 +178,66 @@ public class SettingsMenu : MonoBehaviour
         btn.onClick.AddListener(() => ControllerBindsMenu.Open(gameObject, btn, font));
     }
 
+    private void CreateAbilitiesHudToggle()
+    {
+        if (transform.Find("AbilitiesHudToggle") != null) return;
+        if (wednesdayToggle == null) return;
+
+        GameObject cloneObj = Instantiate(wednesdayToggle.gameObject, wednesdayToggle.transform.parent);
+        cloneObj.name = "AbilitiesHudToggle";
+
+        RectTransform rt = cloneObj.GetComponent<RectTransform>();
+        RectTransform wedRt = wednesdayToggle.GetComponent<RectTransform>();
+        if (rt != null && wedRt != null)
+        {
+            rt.anchoredPosition = wedRt.anchoredPosition + new Vector2(0f, 36f);
+        }
+
+        abilitiesHudToggle = cloneObj.GetComponent<Toggle>();
+        if (abilitiesHudToggle != null)
+        {
+            abilitiesHudToggle.onValueChanged = new Toggle.ToggleEvent();
+            abilitiesHudToggle.interactable = true;
+            abilitiesHudToggle.SetIsOnWithoutNotify(ShowAbilitiesHud);
+            abilitiesHudToggle.onValueChanged.AddListener(ApplyAbilitiesHud);
+
+            Navigation hudNav = abilitiesHudToggle.navigation;
+            hudNav.mode = Navigation.Mode.Automatic;
+            abilitiesHudToggle.navigation = hudNav;
+        }
+
+        foreach (TMP_Text tmp in cloneObj.GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (tmp == null) continue;
+            tmp.text = "Abilities HUD";
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.enableAutoSizing = true;
+            tmp.fontSizeMin = 8f;
+            tmp.fontSizeMax = Mathf.Max(10f, tmp.fontSize);
+        }
+        foreach (Text legacyText in cloneObj.GetComponentsInChildren<Text>(true))
+        {
+            if (legacyText != null) legacyText.text = "Abilities HUD";
+        }
+    }
+
     private void OnEnable()
     {
         // The panel is shown and hidden, so re-read the manager's values (e.g. after a Reset elsewhere).
         if (started)
         {
             SyncAudioSliders();
-            SyncWednesdayToggle();
+            SyncAbilitiesHudToggle();
         }
+    }
+
+    private void HideMovedWednesdayToggle()
+    {
+        if (wednesdayToggle == null) return;
+        Navigation disabledNav = wednesdayToggle.navigation;
+        disabledNav.mode = Navigation.Mode.None;
+        wednesdayToggle.navigation = disabledNav;
+        wednesdayToggle.gameObject.SetActive(false);
     }
 
     private void OnDestroy()
@@ -151,28 +246,21 @@ public class SettingsMenu : MonoBehaviour
         volumeSlider.onValueChanged.RemoveListener(ApplyVolume);
         sfxSlider.onValueChanged.RemoveListener(ApplySfx);
         cameraSlider.onValueChanged.RemoveListener(ApplyCamera);
-        if (wednesdayToggle != null) wednesdayToggle.onValueChanged.RemoveListener(ApplyWednesday);
+        if (abilitiesHudToggle != null) abilitiesHudToggle.onValueChanged.RemoveListener(ApplyAbilitiesHud);
     }
 
     private bool started;
 
-    // Shows the run's current Wednesday Mode state; only editable from the main menu.
-    private void SyncWednesdayToggle()
+    private void SyncAbilitiesHudToggle()
     {
-        if (wednesdayToggle == null) return;
-        wednesdayToggle.SetIsOnWithoutNotify(GameManager.WednesdayMode);
-        wednesdayToggle.interactable = SceneManager.GetActiveScene().name == mainMenuSceneName;
+        if (abilitiesHudToggle == null) return;
+        abilitiesHudToggle.SetIsOnWithoutNotify(ShowAbilitiesHud);
+        abilitiesHudToggle.interactable = true;
     }
 
-    private void ApplyWednesday(bool on)
+    private void ApplyAbilitiesHud(bool show)
     {
-        if (SceneManager.GetActiveScene().name != mainMenuSceneName)
-        {
-            wednesdayToggle.SetIsOnWithoutNotify(GameManager.WednesdayMode);
-            return;
-        }
-
-        GameManager.instance.SetWednesdayMode(on);
+        SetShowAbilitiesHud(show);
     }
 
     // Loads saved values into the sliders without firing events, from the manager when it exists.

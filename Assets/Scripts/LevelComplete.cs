@@ -139,6 +139,12 @@ public class LevelComplete : MonoBehaviour
             player.crouching = false;
         }
 
+        if (gm != null && gm.sandboxMode)
+        {
+            StartCoroutine(TransitionSandboxStageComplete(player));
+            return;
+        }
+
         // On completing the final non-endless floor, skip card selection for now (it happens
         // when Endless Mode is chosen after Credits) and transition after a safe delay.
         if (gm != null && gm.LevelsFinished >= gm.levelsNeededToWin && !gm.endlessMode)
@@ -151,6 +157,29 @@ public class LevelComplete : MonoBehaviour
         StartCoroutine(MoveCamera(player != null ? player.transform : other.transform, isEndlessIntro: false));
     }
 
+    private IEnumerator TransitionSandboxStageComplete(PlayerMovement player)
+    {
+        if (player != null)
+        {
+            player.SetExternalInvulnerable(true);
+        }
+
+        yield return new WaitForSeconds(Mathf.Min(1.2f, finalLevelOutroDelay));
+
+        if (gm != null)
+        {
+            gm.ResetGameManager();
+        }
+
+        Cursor.visible = true;
+        Cursor.lockState = CursorLockMode.None;
+
+        if (LoadingScreenManager.Instance != null)
+            LoadingScreenManager.Instance.LoadScene("MainMenu");
+        else
+            SceneManager.LoadScene("MainMenu");
+    }
+
     private IEnumerator TransitionFinalFloorToOutro(PlayerMovement player)
     {
         if (player != null)
@@ -160,7 +189,10 @@ public class LevelComplete : MonoBehaviour
 
         yield return new WaitForSeconds(finalLevelOutroDelay);
 
-        if (gm != null) gm.StopAllTimers();
+        if (gm != null)
+        {
+            gm.FinalizeAndSaveRunStats(wonRun: true, quitEarly: false);
+        }
 
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;

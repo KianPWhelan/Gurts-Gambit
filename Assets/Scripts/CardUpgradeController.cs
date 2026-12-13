@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 /// <summary>
@@ -15,6 +16,7 @@ public class CardUpgradeController : MonoBehaviour
     private const float StickDeadzone = 0.5f;
     private const float RepeatInitialDelay = 0.35f;
     private const float RepeatInterval = 0.18f;
+    public const int OverlayLayer = 15;
     private static readonly Color HighlightTitleColor = new Color(1f, 0.88f, 0.25f, 1f);
     private static readonly Color PromptColor = new Color(1f, 0.92f, 0.45f, 1f);
 
@@ -30,6 +32,9 @@ public class CardUpgradeController : MonoBehaviour
 
     private readonly List<CardEntry> entries = new List<CardEntry>();
     private Camera mainCam;
+    private Camera cardOverlayCam;
+    private int savedMainCullingMask;
+    private bool hasSavedMainCullingMask;
     private bool initializedCards;
     private bool selectionFinished;
     private int selectedIndex = -1;
@@ -75,9 +80,20 @@ public class CardUpgradeController : MonoBehaviour
         UpdatePromptOverlay();
     }
 
+    private void LateUpdate()
+    {
+        if (cardOverlayCam != null && mainCam != null)
+        {
+            cardOverlayCam.fieldOfView = mainCam.fieldOfView;
+            cardOverlayCam.nearClipPlane = mainCam.nearClipPlane;
+            cardOverlayCam.farClipPlane = mainCam.farClipPlane;
+        }
+    }
+
     private void OnDestroy()
     {
         DestroyOverlay();
+        CleanupCardOverlayCamera();
     }
 
     private void TryInitializeReadyCards()
@@ -133,7 +149,82 @@ public class CardUpgradeController : MonoBehaviour
             selectedIndex = entries.Count / 2;
         }
 
+        ApplyOverlayLayerRecursively(gameObject);
+        SetupCardOverlayCamera();
         BuildOverlay();
+    }
+
+    public static void ApplyOverlayLayerRecursively(GameObject root)
+    {
+        if (root == null) return;
+        root.layer = OverlayLayer;
+        foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+        {
+            if (child != null) child.gameObject.layer = OverlayLayer;
+        }
+    }
+
+    private void SetupCardOverlayCamera()
+    {
+        if (mainCam == null || cardOverlayCam != null) return;
+
+        UniversalAdditionalCameraData baseData = mainCam.GetUniversalAdditionalCameraData();
+        if (baseData == null) return;
+
+        if (!hasSavedMainCullingMask)
+        {
+            savedMainCullingMask = mainCam.cullingMask;
+            hasSavedMainCullingMask = true;
+        }
+        mainCam.cullingMask = savedMainCullingMask & ~(1 << OverlayLayer);
+
+        GameObject camObj = new GameObject("CardOverlayCamera");
+        camObj.transform.SetParent(mainCam.transform, false);
+        camObj.transform.localPosition = Vector3.zero;
+        camObj.transform.localRotation = Quaternion.identity;
+
+        cardOverlayCam = camObj.AddComponent<Camera>();
+        cardOverlayCam.fieldOfView = mainCam.fieldOfView;
+        cardOverlayCam.nearClipPlane = mainCam.nearClipPlane;
+        cardOverlayCam.farClipPlane = mainCam.farClipPlane;
+        cardOverlayCam.cullingMask = 1 << OverlayLayer;
+        cardOverlayCam.depth = mainCam.depth + 1f;
+
+        UniversalAdditionalCameraData overlayData = cardOverlayCam.GetUniversalAdditionalCameraData();
+        if (overlayData != null)
+        {
+            overlayData.renderType = CameraRenderType.Overlay;
+            overlayData.renderShadows = false;
+            overlayData.renderPostProcessing = false;
+        }
+
+        if (!baseData.cameraStack.Contains(cardOverlayCam))
+        {
+            baseData.cameraStack.Add(cardOverlayCam);
+        }
+    }
+
+    private void CleanupCardOverlayCamera()
+    {
+        if (mainCam != null)
+        {
+            UniversalAdditionalCameraData baseData = mainCam.GetUniversalAdditionalCameraData();
+            if (baseData != null && cardOverlayCam != null)
+            {
+                baseData.cameraStack.Remove(cardOverlayCam);
+            }
+            if (hasSavedMainCullingMask)
+            {
+                mainCam.cullingMask = savedMainCullingMask;
+                hasSavedMainCullingMask = false;
+            }
+        }
+
+        if (cardOverlayCam != null)
+        {
+            Destroy(cardOverlayCam.gameObject);
+            cardOverlayCam = null;
+        }
     }
 
     private bool AnyCardChosen()
@@ -184,7 +275,7 @@ public class CardUpgradeController : MonoBehaviour
         if (GameInput.LastUsedGamepad && Mouse.current.delta.ReadValue().sqrMagnitude < 2f) return;
 
         Ray ray = mainCam.ScreenPointToRay(Mouse.current.position.ReadValue());
-        if (Physics.Raycast(ray, out RaycastHit hit))
+        if (Physics.Raycast(ray, out RaycastHit hit, 200f, 1 << OverlayLayer))
         {
             for (int i = 0; i < entries.Count; i++)
             {
@@ -294,7 +385,6 @@ public class CardUpgradeController : MonoBehaviour
         selectionFinished = true;
         ResetCardTransformsAndTitles();
         DestroyOverlay();
-        enabled = false;
     }
 
     private void BuildOverlay()
