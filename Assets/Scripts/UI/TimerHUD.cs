@@ -130,14 +130,15 @@ public class TimerHUD : MonoBehaviour
         if (gm == null) gm = GameManager.instance;
         if (inputsUI == null) inputsUI = FindAnyObjectByType<InputsUI>();
 
-        bool hideForEndScreen = inputsUI != null &&
-                                ((inputsUI.winScreen != null && inputsUI.winScreen.enabled) ||
-                                 (inputsUI.loseScreen != null && inputsUI.loseScreen.enabled));
-        if (timerCanvasObj.activeSelf == hideForEndScreen)
+        bool hideHud = (gm != null && gm.sandboxMode) ||
+                       (inputsUI != null &&
+                        ((inputsUI.winScreen != null && inputsUI.winScreen.enabled) ||
+                         (inputsUI.loseScreen != null && inputsUI.loseScreen.enabled)));
+        if (timerCanvasObj.activeSelf == hideHud)
         {
-            timerCanvasObj.SetActive(!hideForEndScreen);
+            timerCanvasObj.SetActive(!hideHud);
         }
-        if (hideForEndScreen) return;
+        if (hideHud) return;
 
         if (gm != null)
         {

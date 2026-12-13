@@ -74,12 +74,20 @@ public class LevelUI : MonoBehaviour
             TimerHUD timerHud = gameObject.AddComponent<TimerHUD>();
             timerHud.Initialize(hudFont);
         }
+        if (GetComponent<GurtOffscreenIndicator>() == null)
+        {
+            GurtOffscreenIndicator gurtIndicator = gameObject.AddComponent<GurtOffscreenIndicator>();
+            gurtIndicator.Initialize(hudFont);
+        }
     }
 
     public void RefreshAll()
     {
         if (gm == null) gm = GameManager.instance;
         if (gm == null) return;
+        bool isSandbox = gm.sandboxMode;
+        if (scoreText != null) scoreText.gameObject.SetActive(!isSandbox);
+        if (collectibleText != null) collectibleText.gameObject.SetActive(!isSandbox);
         UpdateScoreText(gm.Score);
         UpdateCollectibleText(gm.CollectiblesFound);
         UpdateEndScreens(gm.LevelsFinished);
@@ -207,7 +215,7 @@ public class LevelUI : MonoBehaviour
         List<string> details = new List<string>();
         int unlockedCount = 0;
 
-        if (gm.HasAbility(Ability.Crouch)) { unlockedCount++; details.Add(gm.bonusCrouchSpeed > 0f ? $"Crouch Pack (+{gm.bonusCrouchSpeed:0.#})" : "Crouch/Slide/Backflip/Long Jump"); }
+        if (gm.HasAbility(Ability.Crouch)) { unlockedCount++; details.Add(gm.bonusCrouchSpeed > 0f ? $"Crouch Pack (+{gm.bonusCrouchSpeed:0.#})" : "Crouch/Backflip/Long Jump"); }
         if (gm.HasAbility(Ability.Sprint)) { unlockedCount++; details.Add(gm.bonusSprintSpeed > 0f ? $"Sprint (+{gm.bonusSprintSpeed:0.#})" : "Sprint"); }
         if (gm.HasAbility(Ability.DoubleJump)) { unlockedCount++; details.Add(gm.bonusJumpForce > 0f ? $"Double/Triple Jump (+{gm.bonusJumpForce:0.#})" : "Double/Triple Jump"); }
         if (gm.HasAbility(Ability.Dash)) { unlockedCount++; details.Add(gm.bonusDashSpeed > 0f ? $"Dash (+{gm.bonusDashSpeed:0.#})" : "Dash"); }

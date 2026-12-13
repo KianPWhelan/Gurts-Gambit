@@ -27,12 +27,13 @@ public enum GamepadBrand
     Xbox,
     PlayStation,
     Switch,
+    Steam,
     Generic
 }
 
 /// <summary>
 /// Centralized UnityEngine.InputSystem bindings for gameplay, camera, and pause/UI actions.
-/// Supports Xbox One/Series, PlayStation DualSense, and Nintendo Switch Pro controllers
+/// Supports Xbox One/Series, PlayStation DualSense, Nintendo Switch Pro, and Steam controllers
 /// alongside existing keyboard and mouse controls.
 /// </summary>
 public static class GameInput
@@ -165,6 +166,7 @@ public static class GameInput
         {
             case GamepadBrand.PlayStation: return "L2 / R2";
             case GamepadBrand.Switch: return "ZL / ZR";
+            case GamepadBrand.Steam: return "LT / RT";
             case GamepadBrand.Xbox:
             default: return "LT / RT";
         }
@@ -186,6 +188,7 @@ public static class GameInput
         {
             case GamepadBrand.PlayStation: return "L1 / R1 / R3";
             case GamepadBrand.Switch: return "L / R / R-Stick";
+            case GamepadBrand.Steam: return "LB / RB / R-Pad Click";
             case GamepadBrand.Xbox:
             default: return "LB / RB / R-Stick";
         }
@@ -198,7 +201,7 @@ public static class GameInput
             case ControlActionId.Jump: return "Jump / Double Jump";
             case ControlActionId.Sprint: return "Sprint / Dash";
             case ControlActionId.Dive: return "Dive";
-            case ControlActionId.Crouch: return "Crouch/Slide";
+            case ControlActionId.Crouch: return "Crouch";
             case ControlActionId.CenterCamera: return "Center Camera";
             case ControlActionId.CameraZoom: return "Camera Zoom";
             case ControlActionId.Pause: return "Pause";
@@ -309,19 +312,23 @@ public static class GameInput
                 case "leftStickPress":
                     return brand == GamepadBrand.PlayStation ? "L3" : "L-Stick";
                 case "rightStickPress":
-                    return brand == GamepadBrand.PlayStation ? "R3" : "R-Stick";
+                    if (brand == GamepadBrand.PlayStation) return "R3";
+                    if (brand == GamepadBrand.Steam) return "R-Pad Click";
+                    return "R-Stick";
                 case "start":
                     if (brand == GamepadBrand.PlayStation) return "Options";
                     if (brand == GamepadBrand.Switch) return "+";
+                    if (brand == GamepadBrand.Steam) return "Start";
                     return "Menu";
                 case "select":
                     if (brand == GamepadBrand.PlayStation) return "Create";
                     if (brand == GamepadBrand.Switch) return "-";
+                    if (brand == GamepadBrand.Steam) return "Back";
                     return "View";
-                case "dpad/up": return "D-Pad Up";
-                case "dpad/down": return "D-Pad Down";
-                case "dpad/left": return "D-Pad Left";
-                case "dpad/right": return "D-Pad Right";
+                case "dpad/up": return brand == GamepadBrand.Steam ? "L-Pad Up" : "D-Pad Up";
+                case "dpad/down": return brand == GamepadBrand.Steam ? "L-Pad Down" : "D-Pad Down";
+                case "dpad/left": return brand == GamepadBrand.Steam ? "L-Pad Left" : "D-Pad Left";
+                case "dpad/right": return brand == GamepadBrand.Steam ? "L-Pad Right" : "D-Pad Right";
                 default: return control;
             }
         }
@@ -698,9 +705,25 @@ public static class GameInput
         if (pad is DualShockGamepad) return GamepadBrand.PlayStation;
 
         string layout = pad.layout ?? string.Empty;
+        string name = pad.name ?? string.Empty;
+        string displayName = pad.displayName ?? string.Empty;
         string typeName = pad.GetType().Name;
         string manufacturer = pad.description.manufacturer ?? string.Empty;
         string product = pad.description.product ?? string.Empty;
+        string interfaceName = pad.description.interfaceName ?? string.Empty;
+        string capabilities = pad.description.capabilities ?? string.Empty;
+
+        // Detect Steam Controller / Valve Steam Virtual Gamepad (VID 0x28DE / 10462)
+        if (ContainsAnyIgnoreCase(product, "Steam", "Valve", "Neptune") ||
+            ContainsAnyIgnoreCase(manufacturer, "Valve", "Steam") ||
+            ContainsAnyIgnoreCase(layout, "Steam") ||
+            ContainsAnyIgnoreCase(displayName, "Steam") ||
+            ContainsAnyIgnoreCase(name, "Steam") ||
+            ContainsAnyIgnoreCase(interfaceName, "Steam") ||
+            ContainsAnyIgnoreCase(capabilities, "\"vendorId\":10462", "28de"))
+        {
+            return GamepadBrand.Steam;
+        }
 
         if (typeName.IndexOf("SwitchPro", StringComparison.OrdinalIgnoreCase) >= 0 ||
             layout.IndexOf("Switch", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -718,6 +741,20 @@ public static class GameInput
         }
 
         return GamepadBrand.Xbox;
+    }
+
+    private static bool ContainsAnyIgnoreCase(string source, params string[] needles)
+    {
+        if (string.IsNullOrEmpty(source) || needles == null) return false;
+        for (int i = 0; i < needles.Length; i++)
+        {
+            if (!string.IsNullOrEmpty(needles[i]) &&
+                source.IndexOf(needles[i], StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static bool HasKeyboardOrMouseActivity()

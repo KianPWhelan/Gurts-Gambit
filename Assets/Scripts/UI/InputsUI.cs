@@ -184,7 +184,15 @@ public class InputsUI : MonoBehaviour
     }
     public void RestartGame()
     {
-        GameManager.instance.ResetGameManager();
+        bool wasSandbox = GameManager.instance != null && GameManager.instance.sandboxMode;
+        if (GameManager.instance != null)
+        {
+            GameManager.instance.ResetGameManager();
+            if (wasSandbox)
+            {
+                GameManager.instance.BeginSandboxMode();
+            }
+        }
         if (LoadingScreenManager.Instance)
         {
             LoadingScreenManager.Instance.LoadScene("Main");

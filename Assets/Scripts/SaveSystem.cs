@@ -76,13 +76,8 @@ public class RunStatsSnapshot
 }
 
 [Serializable]
-public class GameSaveData
+public class ModeCareerStats
 {
-    public int version = 2;
-    public bool hasCompletedGame = false;
-    public List<ActionBindingEntry> controlBindings = new List<ActionBindingEntry>();
-
-    // Career & High-Score Statistics
     public int totalRunsPlayed = 0;
     public int totalWins = 0;
     public int totalDeaths = 0;
@@ -94,12 +89,10 @@ public class GameSaveData
     public RunStatsSnapshot bestRun = new RunStatsSnapshot();
     public List<MoveStatEntry> moveStats = new List<MoveStatEntry>();
 
-    public GameSaveData Clone()
+    public ModeCareerStats Clone()
     {
-        GameSaveData copy = new GameSaveData
+        ModeCareerStats copy = new ModeCareerStats
         {
-            version = version,
-            hasCompletedGame = hasCompletedGame,
             totalRunsPlayed = totalRunsPlayed,
             totalWins = totalWins,
             totalDeaths = totalDeaths,
@@ -109,6 +102,107 @@ public class GameSaveData
             mostCollectiblesInRun = mostCollectiblesInRun,
             lastRun = lastRun != null ? lastRun.Clone() : new RunStatsSnapshot(),
             bestRun = bestRun != null ? bestRun.Clone() : new RunStatsSnapshot()
+        };
+
+        if (moveStats != null)
+        {
+            for (int i = 0; i < moveStats.Count; i++)
+            {
+                if (moveStats[i] != null) copy.moveStats.Add(moveStats[i].Clone());
+            }
+        }
+
+        return copy;
+    }
+
+    public MoveStatEntry FindOrCreateMoveStat(string moveId)
+    {
+        if (string.IsNullOrEmpty(moveId)) return null;
+        if (moveStats == null) moveStats = new List<MoveStatEntry>();
+
+        for (int i = 0; i < moveStats.Count; i++)
+        {
+            if (moveStats[i] != null && moveStats[i].moveId == moveId)
+            {
+                return moveStats[i];
+            }
+        }
+
+        MoveStatEntry entry = new MoveStatEntry { moveId = moveId };
+        moveStats.Add(entry);
+        return entry;
+    }
+
+    public void EnsureInitialized(string[] trackedMoveOrder)
+    {
+        if (moveStats == null) moveStats = new List<MoveStatEntry>();
+        if (lastRun == null) lastRun = new RunStatsSnapshot();
+        if (bestRun == null) bestRun = new RunStatsSnapshot();
+
+        if (trackedMoveOrder == null) return;
+        for (int i = 0; i < trackedMoveOrder.Length; i++)
+        {
+            FindOrCreateMoveStat(trackedMoveOrder[i]);
+        }
+    }
+
+    public void Reset(string[] trackedMoveOrder)
+    {
+        totalRunsPlayed = 0;
+        totalWins = 0;
+        totalDeaths = 0;
+        highestScore = 0;
+        mostFloorsCompleted = 0;
+        fastestWinTimeSeconds = 0f;
+        mostCollectiblesInRun = 0;
+        lastRun = new RunStatsSnapshot();
+        bestRun = new RunStatsSnapshot();
+        if (moveStats == null) moveStats = new List<MoveStatEntry>();
+        else moveStats.Clear();
+        EnsureInitialized(trackedMoveOrder);
+    }
+}
+
+[Serializable]
+public class GameSaveData
+{
+    public int version = 2;
+    public bool hasCompletedGame = false;
+    public bool pendingFirstCompletionPopup = false;
+    public List<ActionBindingEntry> controlBindings = new List<ActionBindingEntry>();
+
+    // Normal Mode Career & High-Score Statistics (kept at top level for existing save compatibility)
+    public int totalRunsPlayed = 0;
+    public int totalWins = 0;
+    public int totalDeaths = 0;
+    public int highestScore = 0;
+    public int mostFloorsCompleted = 0;
+    public float fastestWinTimeSeconds = 0f;
+    public int mostCollectiblesInRun = 0;
+    public RunStatsSnapshot lastRun = new RunStatsSnapshot();
+    public RunStatsSnapshot bestRun = new RunStatsSnapshot();
+    public List<MoveStatEntry> moveStats = new List<MoveStatEntry>();
+
+    // Wednesday Mode Career & High-Score Statistics
+    public ModeCareerStats wednesdayStats = new ModeCareerStats();
+
+    public GameSaveData Clone()
+    {
+        GameSaveData copy = new GameSaveData
+        {
+            version = version,
+            hasCompletedGame = hasCompletedGame,
+            pendingFirstCompletionPopup = pendingFirstCompletionPopup,
+            totalRunsPlayed = totalRunsPlayed,
+            totalWins = totalWins,
+            totalDeaths = totalDeaths,
+            highestScore = highestScore,
+            mostFloorsCompleted = mostFloorsCompleted,
+            fastestWinTimeSeconds = fastestWinTimeSeconds,
+            mostCollectiblesInRun = mostCollectiblesInRun,
+            lastRun = lastRun != null ? lastRun.Clone() : new RunStatsSnapshot(),
+            bestRun = bestRun != null ? bestRun.Clone() : new RunStatsSnapshot(),
+            wednesdayStats = wednesdayStats != null ? wednesdayStats.Clone() : new ModeCareerStats()
         };
 
         if (controlBindings != null)
@@ -135,6 +229,38 @@ public class GameSaveData
 
         return copy;
     }
+
+    public ModeCareerStats ExtractNormalCareerStats()
+    {
+        return new ModeCareerStats
+        {
+            totalRunsPlayed = totalRunsPlayed,
+            totalWins = totalWins,
+            totalDeaths = totalDeaths,
+            highestScore = highestScore,
+            mostFloorsCompleted = mostFloorsCompleted,
+            fastestWinTimeSeconds = fastestWinTimeSeconds,
+            mostCollectiblesInRun = mostCollectiblesInRun,
+            lastRun = lastRun ?? new RunStatsSnapshot(),
+            bestRun = bestRun ?? new RunStatsSnapshot(),
+            moveStats = moveStats ?? new List<MoveStatEntry>()
+        };
+    }
+
+    public void ApplyNormalCareerStats(ModeCareerStats stats)
+    {
+        if (stats == null) return;
+        totalRunsPlayed = stats.totalRunsPlayed;
+        totalWins = stats.totalWins;
+        totalDeaths = stats.totalDeaths;
+        highestScore = stats.highestScore;
+        mostFloorsCompleted = stats.mostFloorsCompleted;
+        fastestWinTimeSeconds = stats.fastestWinTimeSeconds;
+        mostCollectiblesInRun = stats.mostCollectiblesInRun;
+        lastRun = stats.lastRun ?? new RunStatsSnapshot();
+        bestRun = stats.bestRun ?? new RunStatsSnapshot();
+        moveStats = stats.moveStats ?? new List<MoveStatEntry>();
+    }
 }
 
 /// <summary>
@@ -150,10 +276,31 @@ public static class SaveSystem
     {
         "Jump",
         "DoubleJump",
+        "JumpChain",
+        "WallJump",
         "Sprint",
         "Dash",
         "Dive",
         "Crouch",
+        "Slide",
+        "Backflip",
+        "LongJump",
+        "WallRun"
+    };
+
+    // Visible stats rows (Slide hidden for now while keeping its persisted MoveStatEntry data intact).
+    public static readonly string[] VisibleStatsMoveOrder =
+    {
+        "Jump",
+        "DoubleJump",
+        "JumpChain",
+        "WallJump",
+        "Sprint",
+        "Dash",
+        "Dive",
+        "Crouch",
+        "Backflip",
+        "LongJump",
         "WallRun"
     };
 
@@ -227,13 +374,36 @@ public static class SaveSystem
     }
 
     public static bool HasCompletedGame => Load().hasCompletedGame;
+    public static bool HasPendingFirstCompletionPopup => Load().pendingFirstCompletionPopup;
 
     public static void MarkGameCompleted()
     {
         GameSaveData data = Load();
-        if (data.hasCompletedGame) return;
-        data.hasCompletedGame = true;
+        if (!MarkCompletionFlag(data)) return;
         Save(data);
+    }
+
+    public static void ClearFirstCompletionPopup()
+    {
+        GameSaveData data = Load();
+        if (!data.pendingFirstCompletionPopup) return;
+        data.pendingFirstCompletionPopup = false;
+        Save(data);
+    }
+
+    private static bool MarkCompletionFlag(GameSaveData data)
+    {
+        if (data == null || data.hasCompletedGame) return false;
+        data.hasCompletedGame = true;
+        data.pendingFirstCompletionPopup = true;
+        return true;
+    }
+
+    public static ModeCareerStats GetCareerStats(GameSaveData data, bool wednesdayMode)
+    {
+        if (data == null) return new ModeCareerStats();
+        EnsureCollectionsInitialized(data);
+        return wednesdayMode ? data.wednesdayStats : data.ExtractNormalCareerStats();
     }
 
     public static ActionBindingEntry FindOrCreateBinding(GameSaveData data, string actionId)
@@ -277,20 +447,31 @@ public static class SaveSystem
         Dictionary<string, int> sessionSelected,
         Dictionary<string, int> sessionUsed)
     {
+        RecordRunOutcome(runSummary, sessionSelected, sessionUsed, GameManager.WednesdayMode);
+    }
+
+    public static void RecordRunOutcome(
+        RunStatsSnapshot runSummary,
+        Dictionary<string, int> sessionSelected,
+        Dictionary<string, int> sessionUsed,
+        bool isWednesdayMode)
+    {
         if (runSummary == null) return;
+        if (GameManager.instance != null && GameManager.instance.sandboxMode) return;
 
         GameSaveData data = Load();
         EnsureCollectionsInitialized(data);
+        ModeCareerStats target = isWednesdayMode ? data.wednesdayStats : data.ExtractNormalCareerStats();
 
-        data.totalRunsPlayed++;
+        target.totalRunsPlayed++;
         if (runSummary.wonRun)
         {
-            data.totalWins++;
-            data.hasCompletedGame = true;
+            target.totalWins++;
+            MarkCompletionFlag(data);
         }
         else if (!runSummary.quitEarly)
         {
-            data.totalDeaths++;
+            target.totalDeaths++;
         }
 
         // Accumulate session move counts into career moveStats
@@ -299,7 +480,7 @@ public static class SaveSystem
             foreach (KeyValuePair<string, int> kv in sessionSelected)
             {
                 if (kv.Value <= 0) continue;
-                MoveStatEntry entry = FindOrCreateMoveStat(data, kv.Key);
+                MoveStatEntry entry = target.FindOrCreateMoveStat(kv.Key);
                 entry.timesSelected += kv.Value;
             }
         }
@@ -309,7 +490,7 @@ public static class SaveSystem
             foreach (KeyValuePair<string, int> kv in sessionUsed)
             {
                 if (kv.Value <= 0) continue;
-                MoveStatEntry entry = FindOrCreateMoveStat(data, kv.Key);
+                MoveStatEntry entry = target.FindOrCreateMoveStat(kv.Key);
                 entry.timesUsed += kv.Value;
             }
         }
@@ -317,21 +498,26 @@ public static class SaveSystem
         // Compute session favorite move for the snapshot
         runSummary.favoriteMove = ComputeFavoriteMoveFromSession(sessionSelected, sessionUsed);
         runSummary.hasData = true;
-        data.lastRun = runSummary.Clone();
+        target.lastRun = runSummary.Clone();
 
         // Update Career High Records
-        if (runSummary.score > data.highestScore) data.highestScore = runSummary.score;
-        if (runSummary.floorsCompleted > data.mostFloorsCompleted) data.mostFloorsCompleted = runSummary.floorsCompleted;
-        if (runSummary.collectiblesFound > data.mostCollectiblesInRun) data.mostCollectiblesInRun = runSummary.collectiblesFound;
+        if (runSummary.score > target.highestScore) target.highestScore = runSummary.score;
+        if (runSummary.floorsCompleted > target.mostFloorsCompleted) target.mostFloorsCompleted = runSummary.floorsCompleted;
+        if (runSummary.collectiblesFound > target.mostCollectiblesInRun) target.mostCollectiblesInRun = runSummary.collectiblesFound;
         if (runSummary.wonRun && runSummary.runTimeSeconds > 0.01f &&
-            (data.fastestWinTimeSeconds <= 0.01f || runSummary.runTimeSeconds < data.fastestWinTimeSeconds))
+            (target.fastestWinTimeSeconds <= 0.01f || runSummary.runTimeSeconds < target.fastestWinTimeSeconds))
         {
-            data.fastestWinTimeSeconds = runSummary.runTimeSeconds;
+            target.fastestWinTimeSeconds = runSummary.runTimeSeconds;
         }
 
-        if (IsBetterRun(runSummary, data.bestRun))
+        if (IsBetterRun(runSummary, target.bestRun))
         {
-            data.bestRun = runSummary.Clone();
+            target.bestRun = runSummary.Clone();
+        }
+
+        if (!isWednesdayMode)
+        {
+            data.ApplyNormalCareerStats(target);
         }
 
         Save(data);
@@ -349,7 +535,7 @@ public static class SaveSystem
         for (int i = 0; i < entries.Count; i++)
         {
             MoveStatEntry e = entries[i];
-            if (e == null) continue;
+            if (e == null || e.moveId == "Slide") continue;
             int weight = CalculateMoveMasteryScore(e.moveId, e.timesSelected, e.timesUsed);
             if (weight <= 0) continue;
 
@@ -369,7 +555,7 @@ public static class SaveSystem
 
     /// <summary>
     /// Computes weighted preference score so base Jump (spammed constantly) doesn't
-    /// automatically beat specialty and card-selected abilities.
+    /// automatically beat specialty, card-selected, or situational combo moves.
     /// </summary>
     public static int CalculateMoveMasteryScore(string moveId, int timesSelected, int timesUsed)
     {
@@ -383,6 +569,8 @@ public static class SaveSystem
                 return timesSelected * 12 + timesUsed * 2;
             case "Crouch":
                 return timesSelected * 14 + timesUsed * 3;
+            case "Slide":
+                return timesUsed * 4;
             case "DoubleJump":
                 return timesSelected * 15 + timesUsed * 3;
             case "Dive":
@@ -391,6 +579,14 @@ public static class SaveSystem
                 return timesSelected * 16 + timesUsed * 5;
             case "WallRun":
                 return timesSelected * 16 + timesUsed * 5;
+            case "LongJump":
+                return timesUsed * 7;
+            case "Backflip":
+                return timesUsed * 9;
+            case "JumpChain":
+                return timesUsed * 11;
+            case "WallJump":
+                return timesUsed * 7;
             default:
                 return timesSelected * 12 + timesUsed * 3;
         }
@@ -402,29 +598,53 @@ public static class SaveSystem
         {
             case "Jump": return "Jump";
             case "DoubleJump": return "Double Jump";
+            case "JumpChain": return "Jump Chain";
+            case "WallJump": return "Wall Jump";
             case "Sprint": return "Sprint";
             case "Dash": return "Dash";
             case "Dive": return "Dive";
-            case "Crouch": return "Crouch/Slide";
+            case "Crouch": return "Crouch";
+            case "Slide": return "Slide";
+            case "Backflip": return "Backflip";
+            case "LongJump": return "Long Jump";
             case "WallRun": return "Wall Run";
             default: return string.IsNullOrEmpty(moveId) ? "None Yet" : moveId;
         }
     }
 
-    public static void ResetStatsOnly()
+    public static string GetSelectedColumnLabelForMove(string moveId, int timesSelected)
+    {
+        switch (moveId)
+        {
+            case "Jump": return "Base";
+            case "Slide":
+            case "Backflip":
+            case "LongJump":
+                return "Crouch Card";
+            case "JumpChain":
+            case "WallJump":
+                return "2x Jump Card";
+            default:
+                return $"{timesSelected}";
+        }
+    }
+
+    public static void ResetStatsOnly() => ResetStatsOnly(wednesdayMode: false);
+
+    public static void ResetStatsOnly(bool wednesdayMode)
     {
         GameSaveData data = Load();
-        data.totalRunsPlayed = 0;
-        data.totalWins = 0;
-        data.totalDeaths = 0;
-        data.highestScore = 0;
-        data.mostFloorsCompleted = 0;
-        data.fastestWinTimeSeconds = 0f;
-        data.mostCollectiblesInRun = 0;
-        data.lastRun = new RunStatsSnapshot();
-        data.bestRun = new RunStatsSnapshot();
-        data.moveStats.Clear();
         EnsureCollectionsInitialized(data);
+        if (wednesdayMode)
+        {
+            data.wednesdayStats.Reset(TrackedMoveOrder);
+        }
+        else
+        {
+            ModeCareerStats normal = data.ExtractNormalCareerStats();
+            normal.Reset(TrackedMoveOrder);
+            data.ApplyNormalCareerStats(normal);
+        }
         Save(data);
     }
 
@@ -476,10 +696,12 @@ public static class SaveSystem
         if (data.moveStats == null) data.moveStats = new List<MoveStatEntry>();
         if (data.lastRun == null) data.lastRun = new RunStatsSnapshot();
         if (data.bestRun == null) data.bestRun = new RunStatsSnapshot();
+        if (data.wednesdayStats == null) data.wednesdayStats = new ModeCareerStats();
 
         for (int i = 0; i < TrackedMoveOrder.Length; i++)
         {
             FindOrCreateMoveStat(data, TrackedMoveOrder[i]);
         }
+        data.wednesdayStats.EnsureInitialized(TrackedMoveOrder);
     }
 }

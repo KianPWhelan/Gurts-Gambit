@@ -147,15 +147,22 @@ public class CardUpgrade : MonoBehaviour
             SetCardVisuals();
         }
 
-        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && mainCam != null)
         {
             Ray ray = mainCam.ScreenPointToRay(Mouse.current.position.ReadValue());
-            if (Physics.Raycast(ray, out RaycastHit hit))
+            if (gameObject.layer == CardUpgradeController.OverlayLayer)
             {
-                if (hit.collider.gameObject == this.gameObject || hit.transform.IsChildOf(transform))
+                if (Physics.Raycast(ray, out RaycastHit hit, 200f, 1 << CardUpgradeController.OverlayLayer))
                 {
-                    SelectCard();
+                    if (hit.collider.gameObject == this.gameObject || hit.transform.IsChildOf(transform))
+                    {
+                        SelectCard();
+                    }
                 }
+            }
+            else if (boxCollider != null && boxCollider.enabled && boxCollider.Raycast(ray, out _, 200f))
+            {
+                SelectCard();
             }
         }
     }
@@ -273,6 +280,7 @@ public class CardUpgrade : MonoBehaviour
         {
             Vector3 gurtSpawn = gurtCard.TransformPoint(new Vector3(0f, 0f, -0.333f));
             GameObject gurt = Instantiate(GurtGrabCard, gurtSpawn, gurtCard.rotation);
+            CardUpgradeController.ApplyOverlayLayerRecursively(gurt);
             VoiceDirector.PlayGurtSelect(gurt.transform);
             
             GameObject sibling = gurtCard.gameObject;
@@ -367,7 +375,7 @@ public class CardUpgrade : MonoBehaviour
         switch (attachedAbility) 
         {
             case Ability.Crouch:
-                text = gm.HasAbility(Ability.Crouch) ? "Increase crouch speed" : $"{crouchBtn} to crouch/slide+";
+                text = gm.HasAbility(Ability.Crouch) ? "Increase crouch speed" : $"{crouchBtn} to crouch+";
                 yoTitleText = "Knee Surgery";
                 rend.materials[0].mainTexture = cardLibrary.crouchCard;
                 break;

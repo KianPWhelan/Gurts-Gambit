@@ -149,18 +149,20 @@ public class OdysseyCameraRig : MonoBehaviour
 
     [Header("Multi-Device Camera Zoom")]
     [SerializeField] private bool enableCameraZoom = true;
+    [Tooltip("Initial zoom offset (m) at the start of a fresh run so the camera begins slightly zoomed out.")]
+    [SerializeField] private float defaultInitialZoomOffset = 1.25f;
     [Tooltip("Meters zoomed per mouse scroll wheel notch (scroll up = closer, down = farther).")]
-    [SerializeField] private float mouseWheelZoomStep = 1.15f;
+    [SerializeField] private float mouseWheelZoomStep = 1.65f;
     [Tooltip("Zoom sensitivity per pixel of mouse Y movement while holding the Camera Zoom key/button.")]
-    [SerializeField] private float mouseHoldZoomSensitivity = 0.014f;
+    [SerializeField] private float mouseHoldZoomSensitivity = 0.022f;
     [Tooltip("Analog zoom speed (m/sec) while holding Camera Zoom + pushing Right Stick Up/Down on controllers.")]
-    [SerializeField] private float gamepadAnalogZoomSpeed = 8.5f;
-    [SerializeField] private float minZoomOffset = -2.5f;
-    [SerializeField] private float maxZoomOffset = 5.0f;
+    [SerializeField] private float gamepadAnalogZoomSpeed = 13.0f;
+    [SerializeField] private float minZoomOffset = -3.0f;
+    [SerializeField] private float maxZoomOffset = 5.5f;
     [SerializeField] private float minZoomedBoomDistance = 2.2f;
-    [SerializeField] private float maxZoomedBoomDistance = 15.5f;
-    [SerializeField] private float zoomSmoothTime = 0.065f;
-    [SerializeField] private float[] gamepadZoomCyclePresets = { 0f, -1.8f, 3.2f };
+    [SerializeField] private float maxZoomedBoomDistance = 16.5f;
+    [SerializeField] private float zoomSmoothTime = 0.025f;
+    [SerializeField] private float[] gamepadZoomCyclePresets = { 1.25f, -1.5f, 4.2f };
 
     [Header("Near-Camera Player Translucency")]
     [SerializeField] private bool enableNearCameraTranslucency = true;
@@ -599,7 +601,7 @@ public class OdysseyCameraRig : MonoBehaviour
             persistedRunZoomPresetIndex = gamepadZoomPresetIndex;
         }
 
-        currentZoomOffset = Mathf.SmoothDamp(currentZoomOffset, targetZoomOffset, ref zoomOffsetVelocity, Mathf.Max(0.02f, zoomSmoothTime), Mathf.Infinity, dt);
+        currentZoomOffset = Mathf.SmoothDamp(currentZoomOffset, targetZoomOffset, ref zoomOffsetVelocity, Mathf.Max(0.01f, zoomSmoothTime), Mathf.Infinity, dt);
     }
 
     private void ApplyAutoAssistAndVolumeBias(float dt, in CameraHintVolume.HintSample hint)
@@ -1029,15 +1031,14 @@ public class OdysseyCameraRig : MonoBehaviour
         targetYaw = initialYaw;
         currentPitch = neutralPitchAngle;
         targetPitch = neutralPitchAngle;
-        currentBoomLength = defaultBoomDistance;
-
-        if (persistedRunZoomOffset.HasValue)
-        {
-            float clamped = Mathf.Clamp(persistedRunZoomOffset.Value, minZoomOffset, maxZoomOffset);
-            targetZoomOffset = clamped;
-            currentZoomOffset = clamped;
-            gamepadZoomPresetIndex = persistedRunZoomPresetIndex;
-        }
+        float initialZoom = persistedRunZoomOffset.HasValue
+            ? persistedRunZoomOffset.Value
+            : (enableCameraZoom ? defaultInitialZoomOffset : 0f);
+        float clampedZoom = Mathf.Clamp(initialZoom, minZoomOffset, maxZoomOffset);
+        targetZoomOffset = clampedZoom;
+        currentZoomOffset = clampedZoom;
+        gamepadZoomPresetIndex = persistedRunZoomOffset.HasValue ? persistedRunZoomPresetIndex : 0;
+        currentBoomLength = Mathf.Clamp(defaultBoomDistance + clampedZoom, minZoomedBoomDistance, maxZoomedBoomDistance);
     }
 
     private void InitializeDefaultLayerMasksIfNeeded()

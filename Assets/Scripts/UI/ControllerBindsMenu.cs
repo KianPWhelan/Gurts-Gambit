@@ -480,6 +480,7 @@ public class ControllerBindsMenu : MonoBehaviour
         {
             case GamepadBrand.PlayStation: return "PlayStation DualSense";
             case GamepadBrand.Switch: return "Nintendo Switch Pro";
+            case GamepadBrand.Steam: return "Steam Controller";
             case GamepadBrand.Xbox:
             default: return "Xbox Controller";
         }
@@ -808,7 +809,7 @@ public class ControllerBindsMenu : MonoBehaviour
         prompt.gameObject.AddComponent<LayoutElement>().preferredHeight = 74f;
 
         TMP_Text supported = CreateText("Supported", detectPageObj.transform,
-            "Supports Xbox, PlayStation DualSense, Nintendo Switch Pro, and Keyboard / Mouse", 19f, FontStyles.Normal, new Color(0.78f, 0.78f, 0.82f, 1f));
+            "Supports Xbox, PlayStation DualSense, Nintendo Switch Pro, Steam Controller, and Keyboard / Mouse", 19f, FontStyles.Normal, new Color(0.78f, 0.78f, 0.82f, 1f));
         supported.gameObject.AddComponent<LayoutElement>().preferredHeight = 34f;
 
         detectCancelButton = CreateButton("CancelButton", detectPageObj.transform, "Cancel (Esc)", 240f, 52f,

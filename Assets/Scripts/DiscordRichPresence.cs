@@ -10,7 +10,7 @@ using Debug = UnityEngine.Debug;
 
 /// <summary>
 /// Dependency-free native Discord IPC Rich Presence integration for Windows builds & Unity Editor.
-/// Reports live Main Menu, In-Run (Floor #, Floor Timer, Run Timer), and Endless Mode states.
+/// Reports live Main Menu, In-Run, Endless Mode, Wednesday Mode, and Sandbox Mode states.
 /// Set your Discord Application Client ID on GameManager or in Assets/Resources/DiscordConfig.txt.
 /// </summary>
 public class DiscordRichPresence : MonoBehaviour
@@ -126,21 +126,26 @@ public class DiscordRichPresence : MonoBehaviour
             int currentFloor = gm.LevelsFinished + 1;
             string floorTimer = FormatClockShort(gm.FloorElapsedTime);
             string runTimer = FormatClockShort(gm.RunElapsedTime);
+            bool wednesday = GameManager.WednesdayMode && !gm.sandboxMode;
+            string pausedSuffix = paused ? " (Paused)" : string.Empty;
 
-            if (gm.endlessMode)
+            if (gm.sandboxMode)
             {
-                details = paused
-                    ? $"Endless Mode - Floor {currentFloor} (Paused)"
-                    : $"Endless Mode - Floor {currentFloor}";
+                details = $"Sandbox Mode{pausedSuffix}";
+                state = "Practicing with All Abilities";
+            }
+            else if (gm.endlessMode)
+            {
+                string modeLabel = wednesday ? "Wednesday Endless" : "Endless Mode";
+                details = $"{modeLabel} - Floor {currentFloor}{pausedSuffix}";
                 state = gm.IsEndlessIntroCardSelectActive
                     ? $"Selecting Upgrade | Run: {runTimer} | Score: {gm.Score}"
                     : $"Floor: {floorTimer} | Run: {runTimer} | Score: {gm.Score}";
             }
             else
             {
-                details = paused
-                    ? $"In a Run - Floor {currentFloor}/{gm.levelsNeededToWin} (Paused)"
-                    : $"In a Run - Floor {currentFloor}/{gm.levelsNeededToWin}";
+                string modeLabel = wednesday ? "Wednesday Mode" : "In a Run";
+                details = $"{modeLabel} - Floor {currentFloor}/{gm.levelsNeededToWin}{pausedSuffix}";
                 state = $"Floor Time: {floorTimer} | Run Time: {runTimer}";
             }
 
@@ -164,14 +169,16 @@ public class DiscordRichPresence : MonoBehaviour
         }
         else if (sceneName == "Credits")
         {
-            details = "Credits";
+            bool wednesday = GameManager.WednesdayMode && (gm == null || !gm.sandboxMode);
+            details = wednesday ? "Credits (Wednesday Mode)" : "Credits";
             state = gm != null
                 ? $"Run Complete! Final Score: {gm.Score} ({FormatClockShort(gm.RunElapsedTime)})"
                 : "Game Completed";
         }
         else if (sceneName.IndexOf("Cutscene", StringComparison.OrdinalIgnoreCase) >= 0)
         {
-            details = "Watching Cutscene";
+            bool wednesday = GameManager.WednesdayMode;
+            details = wednesday ? "Watching Cutscene (Wednesday Mode)" : "Watching Cutscene";
             state = sceneName == "OutroCutscene" ? "Victory!" : "Story Intro";
         }
         else

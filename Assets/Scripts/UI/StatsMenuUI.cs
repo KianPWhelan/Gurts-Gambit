@@ -17,6 +17,7 @@ public class StatsMenuUI : MonoBehaviour
     private GameObject panelRoot;
 
     // Header & Hero
+    private TextMeshProUGUI headerTitle;
     private TextMeshProUGUI favoriteMoveTitle;
     private TextMeshProUGUI favoriteMoveDetail;
     private TextMeshProUGUI careerSummaryText;
@@ -31,9 +32,13 @@ public class StatsMenuUI : MonoBehaviour
     // Controls
     private UnityEngine.UI.Button resetButton;
     private TextMeshProUGUI resetButtonLabel;
+    private UnityEngine.UI.Button modeSwitchButton;
+    private TextMeshProUGUI modeSwitchLabel;
+    private Image modeSwitchBg;
     private UnityEngine.UI.Button backButton;
     private bool awaitingResetConfirm;
     private float resetConfirmDeadline;
+    private bool viewingWednesdayStats;
 
     private struct MoveRowUI
     {
@@ -73,6 +78,7 @@ public class StatsMenuUI : MonoBehaviour
         if (panelRoot == null) BuildUI();
         awaitingResetConfirm = false;
         UpdateResetLabel();
+        UpdateModeSwitchVisuals();
 
         transform.SetAsLastSibling();
         panelRoot.SetActive(true);
@@ -121,54 +127,62 @@ public class StatsMenuUI : MonoBehaviour
     public void Refresh()
     {
         GameSaveData data = SaveSystem.Load(forceReload: true);
+        ModeCareerStats stats = SaveSystem.GetCareerStats(data, viewingWednesdayStats);
+        UpdateModeSwitchVisuals();
 
         // Favorite Move Banner
-        string favName = SaveSystem.ComputeFavoriteMove(data.moveStats, out int favSel, out int favUsed);
+        string favName = SaveSystem.ComputeFavoriteMove(stats.moveStats, out int favSel, out int favUsed);
         if (favoriteMoveTitle != null)
         {
-            favoriteMoveTitle.text = $"FAVORITE MOVE:  <color=#FFD859>{favName.ToUpperInvariant()}</color>";
+            string favColor = viewingWednesdayStats ? "#FF5C5C" : "#FFD859";
+            favoriteMoveTitle.text = $"FAVORITE MOVE:  <color={favColor}>{favName.ToUpperInvariant()}</color>";
         }
         if (favoriteMoveDetail != null)
         {
             if (favSel + favUsed > 0)
             {
-                int weighted = SaveSystem.CalculateMoveMasteryScore(FindMoveIdByDisplayName(favName), favSel, favUsed);
-                favoriteMoveDetail.text = $"Selected {favSel}x  |  Used {favUsed}x  |  Weighted Affinity: {weighted}";
+                string favId = FindMoveIdByDisplayName(favName);
+                int weighted = SaveSystem.CalculateMoveMasteryScore(favId, favSel, favUsed);
+                string selLabel = SaveSystem.GetSelectedColumnLabelForMove(favId, favSel);
+                string sourcePrefix = favSel > 0 ? $"Selected {favSel}x" : selLabel;
+                favoriteMoveDetail.text = $"{sourcePrefix}  |  Used {favUsed}x  |  Weighted Affinity: {weighted}";
             }
             else
             {
-                favoriteMoveDetail.text = "Play runs and pick cards to discover your signature move!";
+                favoriteMoveDetail.text = viewingWednesdayStats
+                    ? "Play Wednesday Mode runs to discover your signature move!"
+                    : "Play runs and pick cards to discover your signature move!";
             }
         }
 
         if (careerSummaryText != null)
         {
-            string fastestStr = data.fastestWinTimeSeconds > 0.01f
-                ? GameManager.FormatTime(data.fastestWinTimeSeconds)
+            string fastestStr = stats.fastestWinTimeSeconds > 0.01f
+                ? GameManager.FormatTime(stats.fastestWinTimeSeconds)
                 : "--:--.--";
             careerSummaryText.text =
-                $"Total Runs: <b>{data.totalRunsPlayed}</b>    " +
-                $"Wins: <color=#6BFF8B><b>{data.totalWins}</b></color>    " +
-                $"Best Score: <color=#FFD859><b>{data.highestScore}</b></color>    " +
-                $"Most Floors: <color=#7BE0FF><b>{data.mostFloorsCompleted}</b></color>    " +
+                $"Total Runs: <b>{stats.totalRunsPlayed}</b>    " +
+                $"Wins: <color=#6BFF8B><b>{stats.totalWins}</b></color>    " +
+                $"Best Score: <color=#FFD859><b>{stats.highestScore}</b></color>    " +
+                $"Most Floors: <color=#7BE0FF><b>{stats.mostFloorsCompleted}</b></color>    " +
                 $"Fastest Win: <color=#FFD859><b>{fastestStr}</b></color>";
         }
 
         if (bestRunBody != null)
         {
-            bestRunBody.text = FormatRunSnapshot(data.bestRun, isBestCard: true);
+            bestRunBody.text = FormatRunSnapshot(stats.bestRun, isBestCard: true);
         }
 
         if (lastRunBody != null)
         {
-            lastRunBody.text = FormatRunSnapshot(data.lastRun, isBestCard: false);
+            lastRunBody.text = FormatRunSnapshot(stats.lastRun, isBestCard: false);
         }
 
         // Move rows & bar normalization
         int maxActivity = 1;
-        for (int i = 0; i < data.moveStats.Count; i++)
+        for (int i = 0; i < stats.moveStats.Count; i++)
         {
-            MoveStatEntry e = data.moveStats[i];
+            MoveStatEntry e = stats.moveStats[i];
             if (e != null)
             {
                 int activity = SaveSystem.CalculateMoveMasteryScore(e.moveId, e.timesSelected, e.timesUsed);
@@ -179,18 +193,21 @@ public class StatsMenuUI : MonoBehaviour
         for (int i = 0; i < moveRows.Count; i++)
         {
             MoveRowUI row = moveRows[i];
-            MoveStatEntry entry = SaveSystem.FindOrCreateMoveStat(data, row.moveId);
+            MoveStatEntry entry = stats.FindOrCreateMoveStat(row.moveId);
             int sel = entry != null ? entry.timesSelected : 0;
             int used = entry != null ? entry.timesUsed : 0;
 
-            row.selectedLabel.text = row.moveId == "Jump" ? "Base" : $"{sel}";
+            row.selectedLabel.text = SaveSystem.GetSelectedColumnLabelForMove(row.moveId, sel);
             row.usedLabel.text = $"{used}";
 
             float fill = Mathf.Clamp01(SaveSystem.CalculateMoveMasteryScore(row.moveId, sel, used) / (float)maxActivity);
             row.fillBar.fillAmount = fill;
-            row.fillBar.color = row.moveId == "Jump"
-                ? new Color(0.45f, 0.78f, 1f, 0.9f)
-                : Color.Lerp(new Color(0.24f, 0.56f, 0.95f, 0.85f), new Color(1f, 0.78f, 0.25f, 0.95f), fill);
+            bool isNonCardSubMove = row.moveId == "Jump" || row.moveId == "Slide" || row.moveId == "Backflip" || row.moveId == "LongJump" || row.moveId == "JumpChain" || row.moveId == "WallJump";
+            row.fillBar.color = viewingWednesdayStats
+                ? Color.Lerp(new Color(0.68f, 0.14f, 0.18f, 0.88f), new Color(1f, 0.38f, 0.24f, 0.96f), fill)
+                : (isNonCardSubMove
+                    ? Color.Lerp(new Color(0.32f, 0.65f, 0.96f, 0.88f), new Color(1f, 0.78f, 0.25f, 0.95f), fill)
+                    : Color.Lerp(new Color(0.24f, 0.56f, 0.95f, 0.85f), new Color(1f, 0.78f, 0.25f, 0.95f), fill));
         }
     }
 
@@ -248,9 +265,37 @@ public class StatsMenuUI : MonoBehaviour
         }
 
         awaitingResetConfirm = false;
-        SaveSystem.ResetStatsOnly();
+        SaveSystem.ResetStatsOnly(viewingWednesdayStats);
         UpdateResetLabel();
         Refresh();
+    }
+
+    private void OnModeSwitchClicked()
+    {
+        viewingWednesdayStats = !viewingWednesdayStats;
+        awaitingResetConfirm = false;
+        UpdateResetLabel();
+        Refresh();
+    }
+
+    private void UpdateModeSwitchVisuals()
+    {
+        if (headerTitle != null)
+        {
+            headerTitle.text = viewingWednesdayStats ? "WEDNESDAY MODE — CAREER STATS" : "HIGH SCORES & CAREER STATS";
+            headerTitle.color = viewingWednesdayStats ? new Color(1f, 0.30f, 0.30f, 1f) : new Color(1f, 0.85f, 0.35f, 1f);
+        }
+
+        if (modeSwitchLabel != null)
+        {
+            modeSwitchLabel.text = viewingWednesdayStats ? "Stats: Wednesday Mode (Swap)" : "Stats: Normal Mode (Swap)";
+            modeSwitchLabel.color = viewingWednesdayStats ? new Color(1f, 0.76f, 0.76f, 1f) : Color.white;
+        }
+
+        if (modeSwitchBg != null)
+        {
+            modeSwitchBg.color = viewingWednesdayStats ? new Color(0.45f, 0.08f, 0.10f, 1f) : new Color(0.16f, 0.24f, 0.38f, 1f);
+        }
     }
 
     private void UpdateResetLabel()
@@ -277,12 +322,12 @@ public class StatsMenuUI : MonoBehaviour
             new Color(0.08f, 0.10f, 0.16f, 0.98f));
 
         // Top Title Header
-        TextMeshProUGUI header = CreateTMP("HeaderTitle", frame.transform, "HIGH SCORES & CAREER STATS", 34f, FontStyles.Bold, new Color(1f, 0.85f, 0.35f, 1f), TextAlignmentOptions.Center);
-        StretchRect(header.rectTransform, new Vector2(0.03f, 0.90f), new Vector2(0.97f, 0.98f));
+        headerTitle = CreateTMP("HeaderTitle", frame.transform, "HIGH SCORES & CAREER STATS", 34f, FontStyles.Bold, new Color(1f, 0.85f, 0.35f, 1f), TextAlignmentOptions.Center);
+        StretchRect(headerTitle.rectTransform, new Vector2(0.03f, 0.91f), new Vector2(0.97f, 0.985f));
 
         // Hero Banner: Favorite Move & Career Strip
         GameObject heroCard = CreatePanel("FavoriteHeroCard", frame.transform,
-            new Vector2(0.03f, 0.75f), new Vector2(0.97f, 0.89f), Vector2.zero, Vector2.zero,
+            new Vector2(0.03f, 0.77f), new Vector2(0.97f, 0.90f), Vector2.zero, Vector2.zero,
             new Color(0.12f, 0.15f, 0.23f, 0.96f));
 
         favoriteMoveTitle = CreateTMP("FavoriteMoveTitle", heroCard.transform, "FAVORITE MOVE: NONE YET", 24f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
@@ -296,7 +341,7 @@ public class StatsMenuUI : MonoBehaviour
 
         // Middle Left: Best Run Card
         GameObject bestCard = CreatePanel("BestRunCard", frame.transform,
-            new Vector2(0.03f, 0.41f), new Vector2(0.49f, 0.73f), Vector2.zero, Vector2.zero,
+            new Vector2(0.03f, 0.48f), new Vector2(0.49f, 0.755f), Vector2.zero, Vector2.zero,
             new Color(0.11f, 0.14f, 0.21f, 0.95f));
 
         TextMeshProUGUI bestHeader = CreateTMP("BestHeader", bestCard.transform, "BEST RUN", 21f, FontStyles.Bold, new Color(1f, 0.84f, 0.32f, 1f), TextAlignmentOptions.Left);
@@ -308,7 +353,7 @@ public class StatsMenuUI : MonoBehaviour
 
         // Middle Right: Last Run Card
         GameObject lastCard = CreatePanel("LastRunCard", frame.transform,
-            new Vector2(0.51f, 0.41f), new Vector2(0.97f, 0.73f), Vector2.zero, Vector2.zero,
+            new Vector2(0.51f, 0.48f), new Vector2(0.97f, 0.755f), Vector2.zero, Vector2.zero,
             new Color(0.11f, 0.14f, 0.21f, 0.95f));
 
         TextMeshProUGUI lastHeader = CreateTMP("LastHeader", lastCard.transform, "LAST RUN", 21f, FontStyles.Bold, new Color(0.45f, 0.85f, 1f, 1f), TextAlignmentOptions.Left);
@@ -320,22 +365,22 @@ public class StatsMenuUI : MonoBehaviour
 
         // Lower Panel: Per-Move Breakdown Table
         GameObject movesPanel = CreatePanel("MoveBreakdownPanel", frame.transform,
-            new Vector2(0.03f, 0.11f), new Vector2(0.97f, 0.39f), Vector2.zero, Vector2.zero,
+            new Vector2(0.03f, 0.105f), new Vector2(0.97f, 0.465f), Vector2.zero, Vector2.zero,
             new Color(0.10f, 0.12f, 0.19f, 0.95f));
 
         TextMeshProUGUI colMove = CreateTMP("ColMove", movesPanel.transform, "MOVE", 14f, FontStyles.Bold, new Color(0.65f, 0.75f, 0.88f, 1f), TextAlignmentOptions.Left);
-        StretchRect(colMove.rectTransform, new Vector2(0.03f, 0.84f), new Vector2(0.32f, 0.98f));
+        StretchRect(colMove.rectTransform, new Vector2(0.03f, 0.87f), new Vector2(0.32f, 0.985f));
         TextMeshProUGUI colSel = CreateTMP("ColSel", movesPanel.transform, "SELECTED", 14f, FontStyles.Bold, new Color(0.65f, 0.75f, 0.88f, 1f), TextAlignmentOptions.Center);
-        StretchRect(colSel.rectTransform, new Vector2(0.32f, 0.84f), new Vector2(0.47f, 0.98f));
+        StretchRect(colSel.rectTransform, new Vector2(0.32f, 0.87f), new Vector2(0.47f, 0.985f));
         TextMeshProUGUI colUsed = CreateTMP("ColUsed", movesPanel.transform, "USED", 14f, FontStyles.Bold, new Color(0.65f, 0.75f, 0.88f, 1f), TextAlignmentOptions.Center);
-        StretchRect(colUsed.rectTransform, new Vector2(0.47f, 0.84f), new Vector2(0.62f, 0.98f));
+        StretchRect(colUsed.rectTransform, new Vector2(0.47f, 0.87f), new Vector2(0.62f, 0.985f));
         TextMeshProUGUI colActivity = CreateTMP("ColActivity", movesPanel.transform, "PREFERENCE METER", 14f, FontStyles.Bold, new Color(0.65f, 0.75f, 0.88f, 1f), TextAlignmentOptions.Left);
-        StretchRect(colActivity.rectTransform, new Vector2(0.64f, 0.84f), new Vector2(0.97f, 0.98f));
+        StretchRect(colActivity.rectTransform, new Vector2(0.64f, 0.87f), new Vector2(0.97f, 0.985f));
 
         moveRows.Clear();
-        string[] tracked = SaveSystem.TrackedMoveOrder;
-        float topY = 0.82f;
-        float rowHeight = 0.78f / tracked.Length;
+        string[] tracked = SaveSystem.VisibleStatsMoveOrder;
+        float topY = 0.855f;
+        float rowHeight = 0.825f / tracked.Length;
 
         for (int i = 0; i < tracked.Length; i++)
         {
@@ -378,21 +423,30 @@ public class StatsMenuUI : MonoBehaviour
             });
         }
 
-        // Bottom Buttons: Reset Stats & Back
+        // Bottom Buttons: Reset Stats, Mode Swap, & Back
         resetButton = CreateButton("ResetStatsButton", frame.transform, "Reset Stats",
-            new Vector2(0.03f, 0.025f), new Vector2(0.31f, 0.095f),
+            new Vector2(0.03f, 0.025f), new Vector2(0.29f, 0.095f),
             new Color(0.32f, 0.14f, 0.16f, 1f), out resetButtonLabel);
         resetButton.onClick.AddListener(OnResetClicked);
+
+        modeSwitchButton = CreateButton("WednesdayModeSwitchButton", frame.transform, "Stats: Normal Mode (Swap)",
+            new Vector2(0.32f, 0.025f), new Vector2(0.70f, 0.095f),
+            new Color(0.16f, 0.24f, 0.38f, 1f), out modeSwitchLabel);
+        modeSwitchBg = modeSwitchButton.GetComponent<Image>();
+        modeSwitchButton.onClick.AddListener(OnModeSwitchClicked);
+        UpdateModeSwitchVisuals();
 
         backButton = CreateButton("BackButton", frame.transform, "Back",
             new Vector2(0.73f, 0.025f), new Vector2(0.97f, 0.095f),
             new Color(0.18f, 0.29f, 0.48f, 1f), out _);
         backButton.onClick.AddListener(() => Close());
 
-        // Wire horizontal controller navigation between Reset and Back
-        Navigation resetNav = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = backButton };
-        Navigation backNav = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = resetButton };
+        // Wire horizontal controller navigation across Reset <-> Mode Switch <-> Back
+        Navigation resetNav = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = modeSwitchButton };
+        Navigation modeNav = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = resetButton, selectOnRight = backButton };
+        Navigation backNav = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = modeSwitchButton };
         resetButton.navigation = resetNav;
+        modeSwitchButton.navigation = modeNav;
         backButton.navigation = backNav;
 
         UIControllerNavigation.EnsureSelectedVisuals(panelRoot);

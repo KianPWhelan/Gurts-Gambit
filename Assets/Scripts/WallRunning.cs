@@ -45,9 +45,15 @@ public class WallRunning : MonoBehaviour
     private float originallinearDamp;
     
     private bool canWallRun = true;
+    private int wallRunsThisAirInstance;
+    private Collider lastWallRunCollider;
+    private bool hasLastWallRun;
 
     /// <summary>True when wall-running is unlocked and currently able to engage or active.</summary>
-    public bool CanWallRun => move != null && move.unlockedWallRun && move.movementEnabled && !move.IsDead && !move.crouching && (canWallRun || move.wallRunning);
+    public bool CanWallRun =>
+        move != null && move.unlockedWallRun && move.movementEnabled && !move.IsDead &&
+        !move.crouching && !move.IsGroundPounding && !move.IsLedgeGrabbing && !move.IsMantling &&
+        (move.wallRunning || (!move.grounded && canWallRun && wallRunsThisAirInstance < 2 && GameInput.IsSprintHeld(move.sprintKey)));
 
     // NEW: tracks how long we've been wall running this run
     private float wallRunTimer;
@@ -120,31 +126,62 @@ public class WallRunning : MonoBehaviour
     {
         hasWall = false;
         float best = float.MaxValue;
+        Vector3 origin = position ? position.position : transform.position;
+        Vector3 approachDir = GetHorizontalApproachDirection();
+
         for (int i = 0; i < 8; i++)
         {
-            Vector3 dir  = Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward;
-            if (position)
+            Vector3 dir = Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward;
+            if (!Physics.Raycast(origin, dir, out RaycastHit hit, wallCheckDistance, wallLayer, QueryTriggerInteraction.Ignore))
+                continue;
+
+            if (!move.wallRunning)
             {
-                if (Physics.Raycast(position.position, dir, out RaycastHit hit, wallCheckDistance, wallLayer) &&
-                    hit.distance < best)
-                {
-                    best = hit.distance;
-                    wallHit = hit;
-                    hasWall = true;
-                }
-            }else
-            if (Physics.Raycast(transform.position, dir, out RaycastHit hit, wallCheckDistance, wallLayer)
-                && hit.distance < best)
+                if (wallRunsThisAirInstance >= 2) continue;
+                if (wallRunsThisAirInstance == 1 && hasLastWallRun && hit.collider == lastWallRunCollider) continue;
+
+                Vector3 wallNormalFlat = new Vector3(hit.normal.x, 0f, hit.normal.z);
+                if (wallNormalFlat.sqrMagnitude < 0.001f) continue;
+                wallNormalFlat.Normalize();
+
+                // Wall runs only engage when approaching at a slant greater than 45 degrees from perpendicular;
+                // steeper head-on angles (<= 45 degrees) are left for Wall Jump.
+                float slantAngle = Vector3.Angle(approachDir, -wallNormalFlat);
+                if (slantAngle <= 45f || slantAngle > 115f) continue;
+            }
+
+            if (hit.distance < best)
             {
                 best = hit.distance;
                 wallHit = hit;
                 hasWall = true;
             }
-            if (hasWall)
-            {   wallOnRight = Vector3.Dot(orientation.right, -wallHit.normal) > 0f;}
-           
         }
-        
+
+        if (hasWall)
+        {
+            wallOnRight = Vector3.Dot(orientation.right, -wallHit.normal) > 0f;
+        }
+    }
+
+    private Vector3 GetHorizontalApproachDirection()
+    {
+        Vector3 flatVel = rb != null ? new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z) : Vector3.zero;
+        if (flatVel.sqrMagnitude >= 0.25f)
+        {
+            return flatVel.normalized;
+        }
+
+        Vector3 inputDir = orientation.forward * verticalInput + orientation.right * horizontalInput;
+        inputDir.y = 0f;
+        if (inputDir.sqrMagnitude >= 0.04f)
+        {
+            return inputDir.normalized;
+        }
+
+        Vector3 facing = move != null && move.playerModel != null ? move.playerModel.forward : orientation.forward;
+        facing.y = 0f;
+        return facing.sqrMagnitude > 0.001f ? facing.normalized : Vector3.forward;
     }
 
     private bool AboveGround()
@@ -155,7 +192,13 @@ public class WallRunning : MonoBehaviour
     private float lastWallTime;
     private void StateMachine()
     {
-        if (move.grounded) canWallRun = true;
+        if (move.grounded && !move.wallRunning && (Time.time - move.LastJumpTime > 0.2f))
+        {
+            canWallRun = true;
+            wallRunsThisAirInstance = 0;
+            lastWallRunCollider = null;
+            hasLastWallRun = false;
+        }
         
 
         bool wallDetected = hasWall && AboveGround();
@@ -167,9 +210,9 @@ public class WallRunning : MonoBehaviour
         horizontalInput = moveInput.x;
         verticalInput = moveInput.y;
 
-        // --- Start wall run ---
-       
-        if (wallDetected && !move.wallRunning && canWallRun && move.unlockedWallRun && !move.crouching)
+        // --- Start wall run (requires holding Sprint when colliding with a wall-runnable wall) ---
+        bool sprintHeld = move != null && GameInput.IsSprintHeld(move.sprintKey);
+        if (wallDetected && !move.wallRunning && canWallRun && move.unlockedWallRun && !move.crouching && sprintHeld)
         {
             
             move.canCoyoteJump = false;
@@ -211,8 +254,12 @@ public class WallRunning : MonoBehaviour
         {
             move.CancelDive();
         }
+        move.UnlockWallJumpLock();
         GameManager.instance?.RecordMoveUsed("WallRun");
         move.wallRunning = true;
+        wallRunsThisAirInstance++;
+        lastWallRunCollider = wallHit.collider;
+        hasLastWallRun = true;
         wallRunTimer = 0f;
         rb.useGravity = false;
         isGravOn = false;
@@ -229,7 +276,7 @@ public class WallRunning : MonoBehaviour
     private void WallRunningMovement()
     {
         move.JumpsLeft = move.JumpCount-1; //Gives double jump back if you have it
-        move.grounded = !move.grounded;
+        move.grounded = false;
         move.canCoyoteJump = false;
         animator.SetBool(WRLHash, !wallOnRight);
         animator.SetBool(WRRHash, wallOnRight);
@@ -291,6 +338,9 @@ public class WallRunning : MonoBehaviour
     {
         CancelInvoke(nameof(ResetWallRun));
         canWallRun = true;
+        wallRunsThisAirInstance = 0;
+        lastWallRunCollider = null;
+        hasLastWallRun = false;
         wallRunTimer = 0f;
         if (move != null) move.cantJumpWallRun = false;
     }
